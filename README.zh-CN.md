@@ -4,6 +4,20 @@
 
 **用一句话告诉本地大模型你想建什么，在旁边的三维窗口里查看原子结构。** 你可以先建一块铜晶体，看过模型后再说“把离中心最近的铜原子删掉”。Atomsk Studio 让这两轮对话围绕同一个结构展开，最后可以把坐标导出，继续用于模拟前处理。
 
+
+**支持 Windows 和 macOS（Apple Silicon 与 Intel）。** [下载 macOS 源码预览版](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.1-macos-preview/AtomskStudio-macOS-preview.zip) · [Mac 安装指南（英文）](https://github.com/lipengtao1985-tech/atomsk-studio/blob/v0.2.1-macos-preview/INSTALL-macOS.md)
+
+### 在 macOS 上开始使用
+
+安装 Python 3.11，解压 Mac 源码包，在解压文件夹中打开终端，依次执行：
+
+```bash
+bash Install-macOS.command
+bash Start-macOS.command
+```
+
+Apple Silicon 与 Intel 的 macOS 15 自动测试已通过依赖安装、无界面 GUI 构造及结构导出回读。目前提供源码预览版；交互式 GPU 显示、AI 完整建模流程及可选模拟引擎仍待验证。[查看 Mac 发布说明](https://github.com/lipengtao1985-tech/atomsk-studio/releases/tag/v0.2.1-macos-preview)。
+
 ### 试试两轮对话，构建一个单空位
 
 安装 Ollama 和可选材料工具后，打开 **AI 协助生成模型**，先发送第一条要求。

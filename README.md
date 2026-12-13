@@ -4,6 +4,20 @@
 
 **Build an atomic structure by describing it to a language model running on your own computer.** In Atomsk Studio, the conversation sits beside the 3D viewer. Ask for a copper crystal, inspect it, then ask for a vacancy at its center. You can carry the structure into the next turn and export the coordinates for use in your simulation workflow.
 
+
+**Available for Windows and macOS (Apple Silicon and Intel).** [Download macOS source preview](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.1-macos-preview/AtomskStudio-macOS-preview.zip) · [macOS installation guide](https://github.com/lipengtao1985-tech/atomsk-studio/blob/v0.2.1-macos-preview/INSTALL-macOS.md)
+
+### Run on macOS
+
+Install Python 3.11, extract the macOS source preview, then open Terminal in the extracted folder and run:
+
+```bash
+bash Install-macOS.command
+bash Start-macOS.command
+```
+
+Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/atomsk-studio/releases/tag/v0.2.1-macos-preview) for details.
+
 ### Try a crystal and a single vacancy
 
 With Ollama and the optional material tools installed, open **AI-assisted Modeling** and try these requests one at a time.
