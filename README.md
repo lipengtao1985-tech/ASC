@@ -31,3 +31,7 @@ Install Python 3.11 x64, extract the download, run `Install-Dependencies.cmd`, t
 **Tested scope.** Isolated environments on the development Windows machine passed GUI startup, Cu structure export and readback, and the crystal-to-vacancy sequence. Open-ended AI planning, fresh Windows installations and large-model GPU performance still need broader testing. [Preview limitations](RELEASE-BLOCKERS.txt)
 
 Atomsk Studio is an independent integration project. Application source is available under GPL-3.0-or-later. [License scope](LICENSE-SCOPE.txt) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+
+## macOS source preview
+
+See [macOS installation](INSTALL-macOS.md) for Apple Silicon and Intel setup and validation limits.

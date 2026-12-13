@@ -1,5 +1,5 @@
 """Explicit local executable selection. Never downloads or executes a selection."""
-import json
+import json, os
 from pathlib import Path
 import sys
 
@@ -12,18 +12,19 @@ def configure():
     from PySide6.QtWidgets import QApplication, QMessageBox, QFileDialog
     from paths import DATA, SETTINGS
     app = QApplication.instance() or QApplication([])
+    engine_name = 'atomsk.exe' if os.name == 'nt' else 'atomsk'
     answer = QMessageBox.question(None, '配置 Atomsk',
-        '尚未找到 Atomsk 引擎。是否选择已安装的 atomsk.exe？\n'
+        f'尚未找到 Atomsk 引擎。是否选择已安装的 {engine_name}？\n'
         '选择“否”可先使用查看和 ASE 功能；以后运行 Configure-Atomsk.cmd 配置。',
         QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
     if answer != QMessageBox.StandardButton.Yes:
         return
-    filename, _ = QFileDialog.getOpenFileName(None, '选择官方 Atomsk 引擎', '', 'Atomsk (atomsk.exe)')
+    filename, _ = QFileDialog.getOpenFileName(None, '选择官方 Atomsk 引擎', '', 'Atomsk (*)')
     if not filename:
         return
     selected = Path(filename).resolve()
-    if not selected.is_file() or selected.name.lower() != 'atomsk.exe':
-        QMessageBox.warning(None, '路径无效', '请选择实际存在的 atomsk.exe。')
+    if not selected.is_file() or selected.name.lower() != engine_name or (os.name != 'nt' and not os.access(selected, os.X_OK)):
+        QMessageBox.warning(None, '路径无效', f'请选择实际存在且可执行的 {engine_name}。')
         return
     settings = dict(SETTINGS, atomsk_engine=str(selected))
     tmp = DATA/'settings.json.tmp'

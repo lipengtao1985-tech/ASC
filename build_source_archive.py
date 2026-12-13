@@ -16,6 +16,7 @@ collect_licenses.py lock_from_report.py build_source_archive.py .gitignore .gita
 
 def files():
     selected = [ROOT/name for name in TOP]
+    selected += [ROOT/name for name in ('Install-macOS.command', 'Start-macOS.command', 'requirements-macos.txt', 'INSTALL-macOS.md')]
     selected += [p for p in (ROOT/'app').iterdir() if p.is_file() and p.suffix in ('.py', '.json')]
     for directory in ('docs', 'licenses', 'ci'):
         selected += [p for p in (ROOT/directory).rglob('*') if p.is_file()]

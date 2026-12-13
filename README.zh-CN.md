@@ -31,3 +31,7 @@ AI 推理通过本机 Ollama 服务完成。安装依赖、下载模型和在线
 **已验证范围。** 开发机上的独立环境已通过窗口启动、铜结构导出回读和单空位操作测试。自由指令建模、全新 Windows 安装和大型结构的 GPU 性能仍待更广泛验证。[预览版说明](RELEASE-BLOCKERS.txt)
 
 Atomsk Studio 是独立集成项目，应用源码采用 GPL-3.0-or-later 许可。[许可范围](LICENSE-SCOPE.txt) · [第三方软件声明](THIRD-PARTY-NOTICES.txt)
+
+## macOS source preview
+
+See [macOS installation](INSTALL-macOS.md) for Apple Silicon and Intel setup and validation limits.
