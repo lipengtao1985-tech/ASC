@@ -30,7 +30,7 @@ def main():
         assert len(read(data, format='lammps-data', atom_style='atomic')) == 256
         from ovito.io import import_file
         assert import_file(str(xyz)).compute().particles.count == 256
-        assert PROJECTS.parent == Path(temp)
+        assert PROJECTS.parent.samefile(Path(temp))
         report = {'passed': True, 'gui_constructed': True, 'atoms': 256,
                   'isolated_venv': sys.prefix != sys.base_prefix,
                   'python_version': sys.version.split()[0],
