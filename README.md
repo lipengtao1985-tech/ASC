@@ -16,6 +16,15 @@
 | [Surfaces and interfaces](#surface-and-interface) | Check slab orientation, separation, and overlapping atoms. Exploratory workflow. |
 | [Dislocation inspection](#dislocation-inspection) | Inspect a known defect structure with OVITO DXA. Exploratory workflow. |
 
+### Successful AI modeling examples
+
+These development tests executed saved plans produced by local Qwen 3.5 (\`qwen3.5:4b\`). The example requests summarize the tested tasks.
+
+| Example request | Verified result |
+| --- | --- |
+| Build a Cu FCC supercell with 4 × 5 × 6 repeats. Export LAMMPS data and CFG. | 480 atoms, both files present, and the execution report recorded success. |
+| Build a 2,048-atom Fe–Cr–Ni solid solution with a target ratio of 70:20:10. | All modeling steps completed. Each element count differed from its target by fewer than three atoms. |
+
 ### Run on macOS
 
 Install Python 3.11, extract the macOS source preview, then open Terminal in the extracted folder and run:
