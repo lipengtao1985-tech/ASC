@@ -21,6 +21,10 @@ In development tests, plans from a **local Qwen 3.5 4B model** successfully buil
 
 ### Successful AI modeling examples
 
+**Spherical TiB₂ particle and an edge dislocation in Cu · 88,189 atoms.** The built-in example cuts a 12 Å radius TiB₂ particle from its own crystal lattice and embeds it in an FCC Cu matrix with an edge dislocation. The final 90° side view shows Ti in orange, B in blue, and the OVITO DXA dislocation line in green. The Cu atoms are hidden to show the interior. [Reproduce this example](docs/ai-examples/cu-tib2-dislocation.md)
+
+![Final 90° side view of a spherical TiB₂ particle and a separate DXA dislocation line in copper](docs/ai-examples/Cu-TiB2-side-90deg.png)
+
 **Cu/Ni coherent interface with defects and Au/Al blocks · 14,275 atoms.** Qwen 3.5 9B planned a Cu vacancy, a 6 Å spherical pore in Ni, rotation and placement of separate Au/Al blocks, and sinusoidal displacement before exporting XYZ and LAMMPS data.
 
 ![Final Cu/Ni interface with Au/Al blocks, XZ and XY projections](docs/ai-examples/cu-ni-interface.png)
@@ -29,7 +33,7 @@ In development tests, plans from a **local Qwen 3.5 4B model** successfully buil
 
 ![Final Fe/Cu polycrystal and nanotube, XZ and XY projections](docs/ai-examples/polycrystal-cnt.png)
 
-Both figures are element-colored projections of the final XYZ exports from successful development runs.
+The Cu/Ni and Fe/Cu figures are element-colored projections of the final XYZ exports from successful development runs.
 
 ### Run on macOS
 

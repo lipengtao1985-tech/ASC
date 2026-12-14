@@ -38,4 +38,11 @@ RULES+='\npolycrystal_cnt(target=new)用于全新Fe/Cu双相Voronoi多晶嵌单�
 
 from geometry_program import BUILD as G_BUILD, EDIT as G_EDIT, PARAMS as G_PARAMS, REQUIRED as G_REQUIRED, ALLOWED as G_ALLOWED, RULES as G_RULES
 BUILDERS.update(G_BUILD);PARAMS.update(G_PARAMS);REQUIRED.update(G_REQUIRED);ALLOWED.update(G_ALLOWED)
+
+BUILDERS.add('cu_tib2_edge')
+ENGINES['cu_tib2_edge']='Atomsk + ASE'
+REQUIRED['cu_tib2_edge']=set()
+PARAMS.update(box_size={'type':'number','minimum':60,'maximum':150},particle_radius={'type':'number','minimum':3,'maximum':25},offset_x={'type':'number','minimum':0,'maximum':40},poisson={'type':'number','minimum':0,'maximum':.49},a_tib2={'type':'number','minimum':2.8,'maximum':3.3},c_tib2={'type':'number','minimum':3,'maximum':3.5})
+ALLOWED['cu_tib2_edge']={'a_cu','a_tib2','c_tib2','box_size','particle_radius','clearance','offset_x','poisson'}
+RULES+='\ncu_tib2_edge创建有限非周期Cu/TiB2刃型位错复合体；包含matrix和particle两个组件，内部完成Cu定向扩胞、Atomsk edge位移、TiB2 P6/mmm基元、颗粒裁剪与挖孔合并。默认a_cu=3.615,a_tib2=3.03,c_tib2=3.23,box_size=100,particle_radius=12,clearance=2,offset_x=22,poisson=.34；所有长度Å，位错线z、法向y、b沿x，x[1-10] y[111] z[-1-12]。只支持这组材料取向，不能冒充其他体系。后续导出即可。'
 ENGINES.update({name:'ASE + SciPy' for name in G_BUILD|G_EDIT});RULES+='\n'+G_RULES

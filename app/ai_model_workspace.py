@@ -59,11 +59,19 @@ class AIModelWorkspace(AIPanel):
     def show_joint_templates(self):
         from PySide6.QtWidgets import QDialog,QVBoxLayout,QComboBox,QTextBrowser,QPushButton
         from lammps_methods import TEMPLATES
+        from ceramic_inclusion import example_request
         examples=list(TEMPLATES)+[
             {'title':'pymatgen + atomman + Atomsk + ASE + LAMMPS 混合构建','method':'匹配Cu/Ni界面 → Ni单空位 → 新建Al组件并定位 → 平移 → 正弦位移 → 逐步校验','requires':['有限非周期几何模型；不执行混合元素势函数弛豫'],'status':'五工具事务已实际执行验证','sources':['https://pymatgen.org/pymatgen.analysis.interfaces.html','https://www.ctcms.nist.gov/potentials/atomman/']},
             {'title':'atomman 铝刃型位错（NIST教学例）','method':'FCC晶胞 → 弹性位错解 → 单位错构型 → 显示，可继续DXA分析','requires':['默认Al教学弹性常数105/70/45 GPa；位错线方向周期，未弛豫'],'status':'4320原子样例通过DXA位错识别','sources':['https://www.ctcms.nist.gov/potentials/atomman/tutorial/4.9._Dislocation_configurations_generator.html']},
             {'title':'pymatgen SrTiO3 指定晶面表面','method':'理想钙钛矿晶胞 → 选择晶面 → 薄板/真空层 → 面内扩胞','requires':['默认晶格3.905 Å及首个终止方案仅作初始几何；非表面能最优结论'],'status':'SrTiO3 (001)薄板已实际执行验证','sources':['https://pymatgen.org/pymatgen.core.html']},
         ]
+        examples.append({
+            'title':'Cu/TiB₂ 球形纳米颗粒与刃型位错',
+            'method':'定向扩胞 → 植入 Cu 刃型位错 → 独立生成并裁剪 TiB₂ 球形颗粒 → 挖孔嵌入 → DXA 检查与导出',
+            'requires':['已配置 Atomsk；新建对话；12 Å 颗粒半径；有限非周期几何模型'],
+            'status':'原始示例已实际生成 88,189 个原子，DXA 识别出 1 条位错线，结构未弛豫',
+            'sources':['https://atomsk.univ-lille.fr/doc/en/option_disloc.html'],
+        })
         dialog=QDialog(self);dialog.setWindowTitle('多工具建模示例与适用条件');dialog.resize(760,580)
         layout=QVBoxLayout(dialog);choice=QComboBox();choice.addItems([t['title'] for t in examples]);layout.addWidget(choice)
         info=QTextBrowser();layout.addWidget(info)
@@ -73,6 +81,7 @@ class AIModelWorkspace(AIPanel):
         button=QPushButton('将示例要求放入输入框');layout.addWidget(button)
         samples=['用LAMMPS将铜单晶裁成半径10Å的球体','在当前模型上方10Å添加一个半径5Å的铜球','构建正弦波状石墨烯，振幅2Å，波长20Å','创建铜纳米球并使用纯Cu示例EAM做能量最小化']
         samples+=['用pymatgen构建非周期Cu(001)/Ni(001)共格界面，各厚8Å，间距2Å，应变不超过5%；用atomman在Ni组件中心附近生成单空位；用Atomsk在界面上方5Å添加2x2x2晶胞Al块，用ASE把Al沿X平移2Å，最后用LAMMPS对全部原子施加沿x变化的z向正弦位移，振幅0.2Å，波长20Å，不弛豫。','用atomman构建铝刃型位错，采用NIST教学例的弹性常数，尺寸至少20x50x50Å，保留位错线方向周期，不弛豫。','用pymatgen构建SrTiO3 (001)表面，薄板厚度10Å、真空12Å、面内重复2x2，采用默认终止面。']
+        samples.append(example_request())
         def use():self.query.setPlainText(samples[choice.currentIndex()]);dialog.accept()
         button.clicked.connect(use);dialog.exec()
 

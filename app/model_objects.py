@@ -5,6 +5,7 @@ def created_objects(op):
     p=op['params'];kind=op['op']
     if kind=='pmg_interface':return [p['material'],p['film']]
     if kind=='polycrystal_cnt':return ['grain_'+str(i+1) for i in range(p.get('grains',12))]+['C']
+    if kind=='cu_tib2_edge':return ['matrix','particle']
     if kind=='ase_nanotube':return ['C']
     return [p.get('material',p.get('element','object'))]
 

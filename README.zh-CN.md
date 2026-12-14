@@ -21,6 +21,10 @@
 
 ### AI 建模成功案例
 
+**Cu/TiB₂ 球形纳米颗粒与刃型位错 · 88,189 个原子。** 程序从独立的 TiB₂ 晶格裁剪出半径 12 Å 的球形颗粒，并将其嵌入含刃型位错的 FCC Cu 基体。最终的 90° 侧视图隐藏了 Cu 原子，橙色和蓝色显示颗粒中的 Ti 和 B，绿线是 OVITO DXA 识别出的位错。[查看建模步骤](docs/ai-examples/cu-tib2-dislocation.md)
+
+![球形 TiB₂ 颗粒与刃型位错的最终 90° 侧视图](docs/ai-examples/Cu-TiB2-side-90deg.png)
+
 **Cu/Ni 共格界面、缺陷及 Au/Al 块体 · 14,275 个原子。** Qwen 3.5 9B 规划了在 Cu 中造单空位、在 Ni 中挖半径 6 Å 的球形孔、分别旋转和平移 Au/Al 块体，以及对整体施加正弦位移，最后导出 XYZ 和 LAMMPS 数据。
 
 ![Cu/Ni 界面及 Au/Al 块体最终结果的 XZ 和 XY 投影](docs/ai-examples/cu-ni-interface.png)
@@ -29,7 +33,7 @@
 
 ![Fe/Cu 多晶与碳纳米管最终结果的 XZ 和 XY 投影](docs/ai-examples/polycrystal-cnt.png)
 
-两张图均由开发环境成功运行后导出的最终 XYZ 坐标绘制，按元素着色。
+Cu/Ni 和 Fe/Cu 两个案例的投影均由最终导出的 XYZ 坐标绘制，按元素着色。
 
 ### 在 macOS 上开始使用
 

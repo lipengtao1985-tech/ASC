@@ -46,7 +46,8 @@ def execute(project,resume=False):
         if op not in BUILDERS and not mask.any():raise ValueError('目标组件不存在：'+target)
         atoms=Atoms(symbols=g['species'].tolist(),positions=g['positions'],cell=g['cell'][:,:3].T,pbc=g['pbc']) if g is not None else None
         if op in BUILDERS:
-            if op=='polycrystal_cnt' and g is not None:raise ValueError('双相多晶碳管构造器需要全新任务，不能覆盖已有模型')
+            if op in ('polycrystal_cnt','cu_tib2_edge') and g is not None:
+                raise ValueError('复合结构构造器需要全新任务，不能覆盖已有模型：'+op)
             new,report=invoke(op,params,project/f'material-{i}')
             g,next_id,next_component,placement=append_component(g,new,params,next_id,next_component);audit.append(dict(report,placement=placement))
         elif op in ['crop_region','place_relative','clean_overlap']:

@@ -15,6 +15,9 @@ def invoke(op,params,folder,g=None):
     if op in G_BUILD:
         from geometry_program import build
         return build(op,params)
+    if op=='cu_tib2_edge':
+        from ceramic_inclusion import build
+        return build(params,folder)
     if op=='polycrystal_cnt':
         from polycrystal_cnt import build
         return build(params,folder)
