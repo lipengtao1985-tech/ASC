@@ -5,7 +5,16 @@
 **Build an atomic structure by describing it to a language model running on your own computer.** In Atomsk Studio, the conversation sits beside the 3D viewer. Ask for a copper crystal, inspect it, then ask for a vacancy at its center. You can carry the structure into the next turn and export the coordinates for use in your simulation workflow.
 
 
-**Available for Windows and macOS (Apple Silicon and Intel).** [Download macOS source preview](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.1-macos-preview/AtomskStudio-macOS-preview.zip) · [macOS installation guide](https://github.com/lipengtao1985-tech/atomsk-studio/blob/v0.2.1-macos-preview/INSTALL-macOS.md)
+| Platform | Download | Setup |
+| --- | --- | --- |
+| Windows x64 | [English ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.0-preview/AtomskStudio-en.zip) · [Chinese ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.0-preview/AtomskStudio-zh.zip) | [Windows guide](INSTALL.md) |
+| macOS (Apple Silicon and Intel) | [Source preview ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.1-macos-preview/AtomskStudio-macOS-preview.zip) | [Mac guide](https://github.com/lipengtao1985-tech/atomsk-studio/blob/v0.2.1-macos-preview/INSTALL-macOS.md) |
+
+| Example | What to check |
+| --- | --- |
+| [Copper crystal and single vacancy](#try-a-crystal-and-a-single-vacancy) | 108 → 107 atoms, with all surviving coordinates preserved. The tool sequence was tested. |
+| [Surfaces and interfaces](#surface-and-interface) | Check slab orientation, separation, and overlapping atoms. Exploratory workflow. |
+| [Dislocation inspection](#dislocation-inspection) | Inspect a known defect structure with OVITO DXA. Exploratory workflow. |
 
 ### Run on macOS
 
@@ -19,6 +28,8 @@ bash Start-macOS.command
 Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/atomsk-studio/releases/tag/v0.2.1-macos-preview) for details.
 
 ### Try a crystal and a single vacancy
+
+**FCC copper (108 atoms) → Remove one atom (107 atoms) → Export XYZ or LAMMPS data**
 
 With Ollama and the optional material tools installed, open **AI-assisted Modeling** and try these requests one at a time.
 
@@ -45,3 +56,13 @@ Install Python 3.11 x64, extract the download, run `Install-Dependencies.cmd`, t
 **Tested scope.** Isolated environments on the development Windows machine passed GUI startup, Cu structure export and readback, and the crystal-to-vacancy sequence. Open-ended AI planning, fresh Windows installations and large-model GPU performance still need broader testing. [Preview limitations](RELEASE-BLOCKERS.txt)
 
 Atomsk Studio is an independent integration project. Application source is available under GPL-3.0-or-later. [License scope](LICENSE-SCOPE.txt) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+
+### Surface and interface
+
+In the modeling workspace, prepare two slabs with specified orientations. Set the intended interface separation, then inspect the cell and check for overlapping atoms before export. See the [operation manual](OPERATION_MANUAL.md).
+
+### Dislocation inspection
+
+Open a reference structure with a known dislocation. Run DXA using its crystal type and compare the detected lines with the reference. See the [operation manual](OPERATION_MANUAL.md).
+
+If Atomsk Studio helps with your research, consider starring the repository. To report a problem, include your platform, version and reproduction steps in [GitHub Issues](https://github.com/lipengtao1985-tech/atomsk-studio/issues).

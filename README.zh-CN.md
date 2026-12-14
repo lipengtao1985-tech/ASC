@@ -5,7 +5,16 @@
 **用一句话告诉本地大模型你想建什么，在旁边的三维窗口里查看原子结构。** 你可以先建一块铜晶体，看过模型后再说“把离中心最近的铜原子删掉”。Atomsk Studio 让这两轮对话围绕同一个结构展开，最后可以把坐标导出，继续用于模拟前处理。
 
 
-**支持 Windows 和 macOS（Apple Silicon 与 Intel）。** [下载 macOS 源码预览版](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.1-macos-preview/AtomskStudio-macOS-preview.zip) · [Mac 安装指南（英文）](https://github.com/lipengtao1985-tech/atomsk-studio/blob/v0.2.1-macos-preview/INSTALL-macOS.md)
+| 平台 | 下载 | 安装 |
+| --- | --- | --- |
+| Windows x64 | [中文版 ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.0-preview/AtomskStudio-zh.zip) · [英文版 ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.0-preview/AtomskStudio-en.zip) | [Windows 指南](INSTALL.md) |
+| macOS（Apple Silicon 与 Intel） | [源码预览版 ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.1-macos-preview/AtomskStudio-macOS-preview.zip) | [Mac 指南](https://github.com/lipengtao1985-tech/atomsk-studio/blob/v0.2.1-macos-preview/INSTALL-macOS.md) |
+
+| 案例 | 检查结果 |
+| --- | --- |
+| [铜晶体单空位](#试试两轮对话构建一个单空位) | 原子数从 108 降到 107，其余坐标保持不变。工具操作已验证。 |
+| [表面与界面](#表面与界面) | 检查晶面取向、界面间距与原子重叠。探索流程。 |
+| [位错分析](#位错分析) | 用 OVITO DXA 检查已知缺陷结构。探索流程。 |
 
 ### 在 macOS 上开始使用
 
@@ -19,6 +28,8 @@ bash Start-macOS.command
 Apple Silicon 与 Intel 的 macOS 15 自动测试已通过依赖安装、无界面 GUI 构造及结构导出回读。目前提供源码预览版；交互式 GPU 显示、AI 完整建模流程及可选模拟引擎仍待验证。[查看 Mac 发布说明](https://github.com/lipengtao1985-tech/atomsk-studio/releases/tag/v0.2.1-macos-preview)。
 
 ### 试试两轮对话，构建一个单空位
+
+**FCC 铜晶体（108 个原子）→ 删除中心附近的一个原子（107 个）→ 导出 XYZ 或 LAMMPS 数据**
 
 安装 Ollama 和可选材料工具后，打开 **AI 协助生成模型**，先发送第一条要求。
 
@@ -45,3 +56,13 @@ AI 推理通过本机 Ollama 服务完成。安装依赖、下载模型和在线
 **已验证范围。** 开发机上的独立环境已通过窗口启动、铜结构导出回读和单空位操作测试。自由指令建模、全新 Windows 安装和大型结构的 GPU 性能仍待更广泛验证。[预览版说明](RELEASE-BLOCKERS.txt)
 
 Atomsk Studio 是独立集成项目，应用源码采用 GPL-3.0-or-later 许可。[许可范围](LICENSE-SCOPE.txt) · [第三方软件声明](THIRD-PARTY-NOTICES.txt)
+
+### 表面与界面
+
+在建模工作台按指定晶面取向准备两个薄片，设定界面间距。导出前检查晶胞和原子是否重叠。参见[操作手册](OPERATION_MANUAL.md)。
+
+### 位错分析
+
+打开含已知位错的参考结构，按其晶体类型运行 DXA，并将识别出的位错线与参考结果比较。参见[操作手册](OPERATION_MANUAL.md)。
+
+如果 Atomsk Studio 对你的研究有帮助，欢迎点 Star。遇到问题时，可在 [GitHub Issues](https://github.com/lipengtao1985-tech/atomsk-studio/issues) 附上平台、版本和复现步骤。
