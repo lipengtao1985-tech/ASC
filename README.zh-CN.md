@@ -2,8 +2,10 @@
 
 [English](README.md) · [下载中文源码预览版](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.0-preview/AtomskStudio-zh.zip) · [安装指南（英文）](INSTALL.md) · [操作手册（英文）](OPERATION_MANUAL.md)
 
-**用一句话告诉本地大模型你想建什么，在旁边的三维窗口里查看原子结构。** 你可以先建一块铜晶体，看过模型后再说“把离中心最近的铜原子删掉”。Atomsk Studio 让这两轮对话围绕同一个结构展开，最后可以把坐标导出，继续用于模拟前处理。
+**用部署在自己电脑上的小模型建原子结构。** 用自然语言描述要建的模型，在三维窗口中检查结果，再在同一对话里继续修改。
 
+- **本地小模型负责规划。** Atomsk Studio 通过本机 Ollama 调用模型，把建模要求转成操作步骤。开发测试中，本地 Qwen 3.5 4B 生成的方案已成功构建 480 原子的铜超晶胞和 2,048 原子的 Fe–Cr–Ni 固溶体。规划推理在本机完成。
+- **专业建模工具负责执行。** Atomsk Studio 检查方案，再调用已安装的 Atomsk、ASE、pymatgen、atomman 或 LAMMPS 等工具，由工具计算原子坐标并写出文件。你可以查看三维结构，再导出用于后续模拟。
 
 | 平台 | 下载 | 安装 |
 | --- | --- | --- |

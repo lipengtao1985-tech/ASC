@@ -2,8 +2,10 @@
 
 [中文版](README.zh-CN.md) · [Download the English source preview](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.0-preview/AtomskStudio-en.zip) · [Installation](INSTALL.md) · [Operation manual](OPERATION_MANUAL.md)
 
-**Build an atomic structure by describing it to a language model running on your own computer.** In Atomsk Studio, the conversation sits beside the 3D viewer. Ask for a copper crystal, inspect it, then ask for a vacancy at its center. You can carry the structure into the next turn and export the coordinates for use in your simulation workflow.
+**Build atomic structures with a small AI model running on your own computer.** Describe the structure you want, inspect it in the 3D viewer, and refine it in the same conversation.
 
+- **Local small model for planning.** Atomsk Studio uses a local Ollama model to interpret your request and propose modeling steps. In development tests, Qwen 3.5 4B produced plans that successfully built a 480-atom Cu supercell and a 2,048-atom Fe–Cr–Ni solid solution. Model inference runs locally.
+- **Modeling tools for execution.** Atomsk Studio checks the plan and calls installed tools such as Atomsk, ASE, pymatgen, atomman, and LAMMPS. These tools calculate the coordinates and write the outputs. You can inspect the structure and export files for your simulation workflow.
 
 | Platform | Download | Setup |
 | --- | --- | --- |
