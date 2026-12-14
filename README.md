@@ -18,12 +18,15 @@
 
 ### Successful AI modeling examples
 
-These development tests executed saved plans produced by local Qwen 3.5 (\`qwen3.5:4b\`). The example requests summarize the tested tasks.
+**Cu/Ni coherent interface with defects and Au/Al blocks · 14,275 atoms.** Qwen 3.5 9B planned a Cu vacancy, a 6 Å spherical pore in Ni, rotation and placement of separate Au/Al blocks, and sinusoidal displacement before exporting XYZ and LAMMPS data.
 
-| Example request | Verified result |
-| --- | --- |
-| Build a Cu FCC supercell with 4 × 5 × 6 repeats. Export LAMMPS data and CFG. | 480 atoms, both files present, and the execution report recorded success. |
-| Build a 2,048-atom Fe–Cr–Ni solid solution with a target ratio of 70:20:10. | All modeling steps completed. Each element count differed from its target by fewer than three atoms. |
+![Final Cu/Ni interface with Au/Al blocks, XZ and XY projections](docs/ai-examples/cu-ni-interface.png)
+
+**Fe/Cu polycrystal with a (10,10) carbon nanotube · 141,480 atoms.** GPT-OSS 20B planned a 12-grain matrix in a 120 Å cube. The audit measured a minimum metal–carbon distance of 2.528 Å. The nanotube is green in both views.
+
+![Final Fe/Cu polycrystal and nanotube, XZ and XY projections](docs/ai-examples/polycrystal-cnt.png)
+
+Both figures are element-colored projections of the final XYZ exports from successful development runs.
 
 ### Run on macOS
 
