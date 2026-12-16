@@ -1,0 +1,56 @@
+name: Verify and package ASC 0.3
+on:
+  push:
+    branches: [codex/asc-03-package]
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.repository == 'lipengtao1985-tech/atomsk-studio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b3d824c9e9fb2fea4c6b91b0d24a9a4104800773
+          persist-credentials: false
+      - name: Build and compare every file with the committed manifest
+        run: |
+          python3 build_source_archive.py
+          python3 - <<'PY'
+          import json, hashlib, zipfile
+          from pathlib import Path
+          contents = Path('public-manifest.json').read_bytes()
+          entries = json.loads(contents)
+          path = Path('../ASC-v0.3.0-preview.zip')
+          with zipfile.ZipFile(path) as z:
+              assert z.read('ASC-preview/public-manifest.json') == contents
+              assert len(z.namelist()) == len(entries)+1 == 458
+              for item in entries:
+                  assert hashlib.sha256(z.read('ASC-preview/'+item['path'])).hexdigest() == item['sha256']
+          print('Verified',len(entries),'entries',hashlib.sha256(path.read_bytes()).hexdigest())
+          PY
+      - name: Attach only to the intended draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/lipengtao1985-tech/atomsk-studio/releases/484578957 --jq '[.draft,.target_commitish,.tag_name] | @tsv')" = $'true\tb3d824c9e9fb2fea4c6b91b0d24a9a4104800773\tv0.3.0-preview'
+          gh release upload v0.3.0-preview ../ASC-v0.3.0-preview.zip --repo lipengtao1985-tech/atomsk-studio
+  apple:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b3d824c9e9fb2fea4c6b91b0d24a9a4104800773
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: test "$(uname -m)" = arm64
+      - run: bash Install-macOS.command
+      - run: PYTHONPATH=app PYTHONUTF8=1 .venv/bin/python -m unittest discover -s tests
+      - run: .venv/bin/python preflight.py
+      - run: .venv/bin/python smoke_release.py
