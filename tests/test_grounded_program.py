@@ -7,6 +7,7 @@ from task_dispatcher import generate
 from task_understanding import discussion_only
 from structure_state import load
 from tool_worker import execute
+from paths import ENGINE
 from component_planner import normalize
 from requirement_contract import match
 
@@ -48,8 +49,19 @@ class Programs(unittest.TestCase):
             self.assertEqual(len(b['components']),count)
             if count==1:self.assertFalse(b['interfaces'])
     def test_offline_and_growth(self):
+        self.check_offline_growth('ASE')
+
+    def test_atomsk_selection(self):
+        plan=compile_program('使用 Atomsk 创建 FCC Ni，重复 3×3×3。',{})[0]
+        self.assertEqual(plan['operations'][0]['op'],'atomsk_bulk')
+
+    @unittest.skipUnless(ENGINE.is_file(), 'Optional Atomsk executable is not installed')
+    def test_atomsk_offline_and_growth(self):
+        self.check_offline_growth('Atomsk')
+
+    def check_offline_growth(self,engine):
         with tempfile.TemporaryDirectory() as d,patch('task_dispatcher.tags',side_effect=ValueError('offline')):
-            p=Path(d);task=dict(query='使用 Atomsk 创建 FCC Ni，重复 3×3×3。沿 z 轴平移 30 Å。导出 XYZ 和 LAMMPS atomic data。')
+            p=Path(d);task=dict(query=f'使用 {engine} 创建 FCC Ni，重复 3×3×3。沿 z 轴平移 30 Å。导出 XYZ 和 LAMMPS atomic data。')
             result=generate(task,p)
             self.assertEqual(result['task_state']['fallback'],'offline')
             execute(p);g,meta=load(p);self.assertEqual(len(g['ids']),108)
