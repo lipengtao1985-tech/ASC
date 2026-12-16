@@ -115,6 +115,7 @@ def equal(a,b):
 
 def match(requirements,plan,registry):
     matches=[]
+    last_bound=-1
     for req in requirements:
         if req['kind']=='review':continue
         target=req['target'];names=registry.get(target,[target])
@@ -128,7 +129,10 @@ def match(requirements,plan,registry):
         for i,op in enumerate(plan['operations']):
             if op['op']!=req['op'] or op['target']!=names[0]:continue
             if all(key in op['params'] and equal(value,op['params'][key]) for key,value in expected.items()):candidates.append(i)
+        ordered=req.get('origin') in ('semantic_task_graph','grounded_program')
+        if ordered:candidates=[i for i in candidates if i>last_bound]
         if not candidates:raise ValueError('计划未满足原文要求：'+req['quote']+'；需要'+json.dumps(req,ensure_ascii=False))
+        if ordered:last_bound=candidates[0]
         matches.append((req,candidates[0]))
     return matches
 

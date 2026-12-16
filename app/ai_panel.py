@@ -50,7 +50,7 @@ class AIPanel(QWidget):
         self.restoring=True
         try:
             state=json.loads(path.read_text(encoding='utf-8'));self.model.setCurrentText(state.get('backend','qwen3.5:9b'));root=validate(state['project']) if state.get('project') else None
-            if root and (root/'ai-plan.json').is_file():self.restore_plan(root/'ai-plan.json')
+            if root and (root/'ai-plan.json').is_file() and 'plan' in json.loads((root/'ai-plan.json').read_text(encoding='utf8')):self.restore_plan(root/'ai-plan.json')
             else:
                 self.project=root;self.last_plan=state.get('last_plan');self.plan=None
                 if self.last_plan:validate_plan(self.last_plan)
@@ -61,7 +61,9 @@ class AIPanel(QWidget):
             self.requirements_state=state.get('requirements_state');self.discussion.render(self.requirements_state,state.get('interface_choices',[]))
             self.history=state.get('history',[]);self.render_history();self.query.blockSignals(True);self.query.setPlainText(state.get('draft',''));self.query.blockSignals(False)
             if (self.plan is None or not self.plan.get('commands')) and self.last_plan and self.last_plan.get('route') in ['commands','tools'] and self.previous_project and (self.previous_project/'ai-plan.json').is_file():
-                self.owner.commands.load_plan(self.last_plan,self.previous_project);self.builder=self.owner.commands.runner
+                baseline=json.loads((self.previous_project/'ai-plan.json').read_text(encoding='utf8')).get('plan')
+                if baseline and baseline.get('route') in ('commands','tools'):
+                    self.owner.commands.load_plan(baseline,self.previous_project);self.builder=self.owner.commands.runner
             self.model.setCurrentText(state.get('backend',self.model.currentText()))
             self.status.setText('已恢复上次对话和工程；可以直接继续修改。');self.update_controls()
         except (ValueError,TypeError,KeyError,OSError):self.status.setText('上次会话未能完整恢复，可通过打开项目继续。')
@@ -123,7 +125,8 @@ class AIPanel(QWidget):
             result=json.loads((self.project/'ai-plan.json').read_text(encoding='utf-8'));self.plan=result['plan'];steps=validate_plan(self.plan)
             self.requirements_state=result.get('requirements');self.discussion.render(self.requirements_state,self.plan.get('interface_decisions',[]));self.plan_tabs.setCurrentIndex(0 if self.requirements_state else 1)
             if self.plan.get('route')!='commands' or self.plan.get('commands'):self.builder=None;self.last_plan=self.plan
-            self.history.append({'role':'assistant','content':self.plan['summary']+'\n待补充：'+'；'.join(self.plan['questions'])});self.render_history();self.save_conversation()
+            questions=self.plan['questions']
+            self.history.append({'role':'assistant','content':'建模计划\n'+self.plan['summary']+('\n待补充：'+'；'.join(questions) if questions else '')});self.render_history();self.save_conversation()
             visible={'route':self.plan['route'],'steps':{s['key']:dict(s['params']) for s in steps}};normalize_inactive(visible)
             for i,s in enumerate(steps):
                 top=QTreeWidgetItem(self.tree,[f'{i+1}. {s["title"]}',''])
@@ -171,7 +174,27 @@ class AIPanel(QWidget):
         report={'success':success,'project':str(b.project),'status':b.status.text(),'steps':[{'key':s['key'],'status':s['status'],'output':s.get('output'),'summary':s.get('summary')} for s in b.steps]}
         if b.project:(b.project/'ai-execution.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
         self.status.setText(('构建完成。' if success else '构建停止或失败。')+b.status.text());self.update_controls()
-        self.history.append({'role':'assistant','content':('结构构建与执行器检查完成，仍需核对科学要求。' if success else '执行反馈：'+b.status.text())})
+        message='执行反馈：'+b.status.text()
+        if success:
+            self.previous_project=b.project
+            message='结构已生成。'
+            audit=b.project/'model-result-audit.json'
+            if audit.is_file():
+                data=json.loads(audit.read_text(encoding='utf8'))
+                counts=data['counts'];distance=data['distances']
+                message+=f"共 {sum(counts.values()):,} 个原子，{len(data['components'])} 个组件。\n"+' · '.join(f'{k} {v:,}' for k,v in counts.items())
+                if distance['min_cartesian_distance_A'] is not None:
+                    message+=f"\n最小直线距离 {distance['min_cartesian_distance_A']:.3f} Å（未计周期镜像）。"
+                files=[c['export']['file'] for c in data['checks'] if 'export' in c]
+                if files:message+='\n已导出并回读 '+ '、'.join(files)
+                for step in b.steps:
+                    checks=(step.get('summary') or {}).get('adapter_checks') or {}
+                    dxa=checks.get('dxa')
+                    if dxa:
+                        message+=f"\nDXA 识别到 {dxa['segments']} 条位错线段。" if dxa.get('status')=='analyzed' else '\nDXA 未能确认位错，详见分析记录。'
+                message+='\n'+b.status.text()
+            message+='\n项目目录 '+str(b.project)
+        self.history.append({'role':'assistant','content':message})
         self.render_history();self.save_conversation()
         failed=any(s['status']=='failed' for s in b.steps)
         if failed and (b.project/'execution-repair.json').exists():

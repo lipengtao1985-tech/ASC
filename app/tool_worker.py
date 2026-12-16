@@ -93,6 +93,16 @@ def execute(project,resume=False):
                 from ase.io import write
                 atoms.info['origin_A']=g['cell'][:,3].tolist();write(str(project/f'export-{i}.xyz'),atoms,format='extxyz')
             else:write_structure(g,project/f'export-{i}.lmp')
+        if op in ('translate','rotate') and not g['pbc'].any():
+            # Grow only the crossed faces of a finite orthogonal cell.
+            box=g['cell'][:,:3];origin=g['cell'][:,3]
+            if np.allclose(box,np.diag(np.diag(box))) and np.all(np.diag(box)>0):
+                low=g['positions'].min(0);high=g['positions'].max(0)
+                end=origin+np.diag(box)
+                if np.any(low<origin) or np.any(high>=end):
+                    lo=np.where(low<origin,low-3,origin);hi=np.where(high>=end,high+3,end)
+                    g['cell']=np.column_stack([np.diag(hi-lo),lo])
+                    audit.append(dict(operation=op,box_policy='expand_crossed_nonperiodic_faces',padding_A=3))
         check(g)
         # Prove every atom outside the requested scope survives unchanged, by stable ID.
         untouched=before['ids'][~mask];index={int(v):j for j,v in enumerate(g['ids'])}

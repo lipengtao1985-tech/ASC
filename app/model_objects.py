@@ -3,9 +3,9 @@ import copy
 
 def created_objects(op):
     p=op['params'];kind=op['op']
+    if kind=='cu_tib2_edge':return ['matrix','particle']
     if kind=='pmg_interface':return [p['material'],p['film']]
     if kind=='polycrystal_cnt':return ['grain_'+str(i+1) for i in range(p.get('grains',12))]+['C']
-    if kind=='cu_tib2_edge':return ['matrix','particle']
     if kind=='ase_nanotube':return ['C']
     return [p.get('material',p.get('element','object'))]
 
@@ -33,6 +33,8 @@ def resolve(plan,meta):
                 if op['target'] in registry or op['target']=='all':raise ValueError('创建不能覆盖已有对象')
                 op.setdefault('name',op['target']);op['target']='new'
             labels=created_objects(op);name=op.get('name')
+            if name and (name in ('new','all','current_model') or name.startswith('component_')):
+                raise ValueError('组件名称与系统标识冲突：'+name)
             if name and name in registry:raise ValueError('对象名称已存在：'+name)
             for j,label in enumerate(labels):
                 component='component_'+str(next_id);next_id+=1

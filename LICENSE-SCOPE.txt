@@ -1,4 +1,4 @@
-Atomsk Studio application source is offered under GPL-3.0-or-later.
+ASC (Atomistic Structure Construction) application source is offered under GPL-3.0-or-later.
 Third-party files retain their own notices and licenses.
 The GPL text in LICENSE is not an assertion that all external software uses GPLv3.
 Atomsk-derived catalog/manual resources: Pierre Hirel and contributors, GPL-3.0-or-later.

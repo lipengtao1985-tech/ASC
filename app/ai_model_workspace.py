@@ -41,7 +41,11 @@ class AIModelWorkspace(AIPanel):
         detail=QPushButton('方案与执行详情');detail.setCheckable(True);actions.addWidget(detail)
         right=QWidget();r=QVBoxLayout(right);split.addWidget(right)
         self.preview_label=QLabel('模型画布 · 等待第一次构建');self.preview_label.setWordWrap(True);r.addWidget(self.preview_label)
-        self.versions=QComboBox();self.versions.setPlaceholderText('结果版本 · 切换仅查看');r.addWidget(self.versions)
+        row=QHBoxLayout();r.addLayout(row)
+        self.versions=QComboBox();self.versions.setPlaceholderText('结果版本 · 切换仅查看');row.addWidget(self.versions,1)
+        self.branch_button=QPushButton('从此版本继续');row.addWidget(self.branch_button)
+        self.branch_button.clicked.connect(self.use_version)
+        self.branch_button.setEnabled(False)
         self.view=View();self.view.theme.setCurrentIndex(0);r.addWidget(self.view,1)
         hint=QLabel('旋转：拖动  ·  缩放：滚轮  ·  平移：Shift + 拖动\n完整原子结构保存在项目中；画布可能采用抽样显示。');hint.setWordWrap(True);r.addWidget(hint)
         self.drawer=QWidget();dl=QVBoxLayout(self.drawer);dl.addWidget(self.plan_tabs);dl.addWidget(self.details);dl.addWidget(self.execute_button);dl.addWidget(self.retry_box);dl.addWidget(self.allow_assumptions);outer.addWidget(self.drawer);self.drawer.hide();detail.toggled.connect(self.drawer.setVisible)
@@ -114,6 +118,8 @@ class AIModelWorkspace(AIPanel):
     def update_controls(self):
         super().update_controls()
         if hasattr(self,'send'):self.send.setEnabled(not self.busy() and not self.executing)
+        if hasattr(self,'branch_button'):
+            self.branch_button.setEnabled(bool(self.preview_paths) and not self.busy() and not self.executing)
 
     def send_message(self):
         self.allow_assumptions.setChecked(True)
@@ -165,14 +171,13 @@ class AIModelWorkspace(AIPanel):
             if result['assistant_action']=='undo':
                 baseline=self.previous_project
                 index=next((i for i,p in enumerate(self.preview_paths) if p.parent==baseline),len(self.preview_paths)-1)
+                meta=baseline/'structure-state.json' if baseline else None
+                if meta and meta.is_file():
+                    parent=json.loads(meta.read_text(encoding='utf8')).get('parent')
+                    if parent:index=next((i+1 for i,p in enumerate(self.preview_paths) if str(p.parent)==parent),0)
                 if index<1:reply='没有更早的已完成版本可撤销；当前模型保留。'
                 else:
-                    target=self.preview_paths[index-1].parent
-                    history=list(self.history)
-                    self.restore_plan(target/'ai-plan.json')
-                    self.builder=None;self.history=history
-                    self.versions.setCurrentIndex(index-1)
-                    reply='已恢复上一个完成版本作为后续修改基线；已有文件保留。'
+                    reply='已恢复上一个完成版本作为后续修改基线；已有文件保留。' if self.use_version(index=index-1) else self.status.text()
             self.history.append({'role':'assistant','content':reply});self.render_history();self.status.setText(reply);self.save_session();self.update_controls();return
         super().finished(code,status)
 
@@ -193,7 +198,36 @@ class AIModelWorkspace(AIPanel):
         self.seen.add(str(project));self.preview_paths.append(paths[-1])
         self.versions.addItem(f'已完成版本 {len(self.preview_paths)} · {project.name}')
         self.versions.setCurrentIndex(len(self.preview_paths)-1)
+        self.update_controls()
         self.save_session()
+
+    def use_version(self,checked=False,*,index=None):
+        """Choose a verified parent without editing its session, model or chat."""
+        if self.busy() or self.executing:return False
+        if index is None:index=self.versions.currentIndex()
+        if not 0<=index<len(self.preview_paths):return False
+        from project_lifecycle import validate
+        from structure_state import load
+        from ai_planner import validate_plan
+        try:
+            root=validate(self.preview_paths[index].parent)
+            if not json.loads((root/'ai-execution.json').read_text(encoding='utf8'))['success']:
+                raise ValueError('所选版本未成功完成')
+            _,meta=load(root)
+            result=json.loads((root/'ai-plan.json').read_text(encoding='utf8'))
+            plan=result['plan'];validate_plan(plan)
+            if plan['route'] in ('tools','commands'):
+                self.owner.commands.load_plan(plan,root)
+        except (OSError,KeyError,TypeError,ValueError) as error:
+            self.status.setText('无法切换，保留当前版本。'+str(error));return False
+        self.plan=None;self.last_plan=plan;self.previous_project=self.project=root
+        self.builder=self.owner.commands.runner if plan['route'] in ('tools','commands') else None
+        self.task_state=dict(result.get('task_state',{}),status='executed',executed_project=str(root))
+        self.owner.current=root/meta['file'];self.requirements_state=None;self.discussion.render(None)
+        self.tree.clear();self.details.setPlainText(plan['summary'])
+        self.versions.setCurrentIndex(index);self.show_version(index)
+        self.status.setText(f'后续操作基于版本 {index+1}，保留其他版本。')
+        self.update_controls();self.save_session();return True
 
     def save_session(self):
         super().save_session()
@@ -213,6 +247,8 @@ class AIModelWorkspace(AIPanel):
             path=self.preview_paths[index];data=json.loads(path.read_text(encoding='utf-8'))
             self.view.load(data)
             self.preview_label.setText(f'版本 {index+1} · {data["count"]:,} 原子\n{path.parent}')
+            if self.previous_project and path.parent!=self.previous_project:
+                self.preview_label.setText(self.preview_label.text()+'\n仅预览。点击“从此版本继续”可切换修改对象。')
             state_file=path.parent/'structure-state.json'
             if state_file.is_file():
                 meta=json.loads(state_file.read_text(encoding='utf-8'))
@@ -319,9 +355,14 @@ class AIModelWorkspace(AIPanel):
         try:self.task_state=json.loads((DATA/os.environ.get('ATOMSK_SESSION_FILE','ai-session.json')).read_text(encoding='utf-8')).get('task_state',{})
         except (OSError,ValueError):self.task_state={}
         super().restore_session()
-        for project in [*[Path(p) for p in projects],self.previous_project,self.project]:
-            try:self.capture_preview(project)
-            except (OSError,ValueError,KeyError):pass
+        self.restoring=True
+        try:
+            for project in [*[Path(p) for p in projects if isinstance(p,str)],self.previous_project,self.project]:
+                try:self.capture_preview(project)
+                except (OSError,ValueError,KeyError):pass
+            active=next((i for i,p in enumerate(self.preview_paths) if p.parent==self.previous_project),None)
+            if active is not None:self.versions.setCurrentIndex(active)
+        finally:self.restoring=False
 
     def new_chat(self):
         if self.owner.busy():return

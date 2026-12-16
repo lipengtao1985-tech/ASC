@@ -4,7 +4,7 @@ from pathlib import Path
 from model_recipes import BY_ID,new_steps,validate_stage,species,axes_valid,LATTICES
 from paths import BASE,DOC
 
-RULES='''你是 Atomsk Studio 的本地建模规划器。你只能选择现有路线并设置参数，不能输出或执行命令、代码、路径或安装操作。
+RULES='''你是 ASC（Atomistic Structure Construction） 的本地建模规划器。你只能选择现有路线并设置参数，不能输出或执行命令、代码、路径或安装操作。
 优先 five_step 通用路线，只有纳米管、位错、裂纹等通用路线没有的功能才用专用路线。
 需求不支持或信息相互冲突时列出 questions，不要把别的模型冒充目标。能量弛豫不是几何去重，不能承诺稳定、共格或特定位错保留。
 用户给定的元素、晶格、晶格常数、重复数、尺寸、成分、晶粒数、输出格式必须忠实保留。不要把 8x8x8 扩胞换成近似原子数。长度单位为 Å，应变无量纲，成分为百分比。

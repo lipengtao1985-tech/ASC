@@ -9,7 +9,7 @@ if errorlevel 1 goto failed
 if errorlevel 1 goto failed
 ".venv\Scripts\python.exe" -m pip check
 if errorlevel 1 goto failed
-echo Installation finished. Start with Start-AtomskStudio.cmd
+echo Installation finished. Start with Start-ASC.cmd
 pause
 exit /b 0
 :failed

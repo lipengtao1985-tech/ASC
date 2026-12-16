@@ -4,11 +4,11 @@ NUM=r'([+−-]?\d+(?:\.\d+)?)'
 def values(op,text):
  out={}
  def length(pattern,key):
-  matches=list(re.finditer(pattern+NUM+r'\s*(Å|埃|nm)?',text,re.I))
+  matches=list(re.finditer(pattern+NUM+r'\s*(Å|埃|nm|纳米)?',text,re.I))
   if len(matches)==1:
-   m=matches[0];out[key]=float(m[1].replace('−','-'))*(10 if m[2]=='nm' else 1)
+   m=matches[0];out[key]=float(m[1].replace('−','-'))*(10 if (m[2] or '').lower() in ('nm','纳米') else 1)
  if op in ('ase_crystal','atomsk_bulk','pmg_bulk'):
-  length(r'晶格常数\s*(?:a\s*[=＝]\s*)?','a')
+  length(r'(?:晶格常数\s*(?:a\s*)?(?:[=＝]|为|取)?|(?<![a-z])a\s*[=＝])\s*','a')
   m=re.search(r'(?:重复|扩胞)\s*(\d+)\s*[×xX*]\s*(\d+)\s*[×xX*]\s*(\d+)',text)
   if m:out['repeat']=[int(n) for n in m.groups()]
  if op=='ase_nanotube':
@@ -20,7 +20,7 @@ def values(op,text):
   m=re.search(r'旋转\s*'+NUM+r'\s*(?:°|度)',text)
   if m:out['angle']=float(m[1].replace('−','-'))
  if op=='translate':
-  m=re.search(r'沿\s*([xyz])\s*(?:轴|方向)?\s*平移\s*'+NUM+r'\s*(Å|埃|nm)?',text,re.I)
+  m=re.search(r'沿\s*([xyz])\s*(?:轴|方向)?\s*(?:平移|移动)\s*'+NUM+r'\s*(Å|埃|nm|纳米)?',text,re.I)
   if m:
-   vector=[0.,0.,0.];vector['xyz'.index(m[1].lower())]=float(m[2].replace('−','-'))*(10 if m[3]=='nm' else 1);out['vector']=vector
+   vector=[0.,0.,0.];vector['xyz'.index(m[1].lower())]=float(m[2].replace('−','-'))*(10 if (m[3] or '').lower() in ('nm','纳米') else 1);out['vector']=vector
  return out

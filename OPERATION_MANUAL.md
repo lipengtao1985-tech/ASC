@@ -1,5 +1,9 @@
 # Operation manual
 
+### Continue from a previous result
+
+In ASC, select a completed version in the 3D viewer to preview it. Click **Continue from this version** to make it the starting point for the next instruction. For example, create a copper base, add a gold sphere, then select the original copper base and ask for a cylindrical hole. The two results remain separate. If a saved structure fails integrity checks, select another completed result before editing.
+
 This manual describes the **source preview**, which offers English and Chinese launchers. It covers the exposed workflows, not every command supported by the underlying scientific packages. Complete the [installation guide](INSTALL.md) before attempting modeling.
 
 ## 1. Understand the three work areas

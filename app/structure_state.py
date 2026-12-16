@@ -52,7 +52,20 @@ def commit(project,filename,g=None,parent=None):
         prev=json.loads((Path(parent)/'structure-state.json').read_text());next_id=max(next_id,prev['next_id']);next_component=max(next_component,prev['next_component'])
     meta=dict(version=1,file=filename,file_sha256=sha(source),snapshot_sha256=sha(p/'structure-state.npz'),parent=parent,count=len(g['ids']),components=components,next_id=next_id,next_component=next_component,pbc=g['pbc'].tolist())
     registry=p/'object-registry.json'
-    if registry.is_file():meta['object_registry']=json.loads(registry.read_text(encoding='utf-8'))
+    if registry.is_file():
+        # Old element aliases (e.g. Au after substitution by Ni) and deleted
+        # components must not survive as valid edit targets in the next turn.
+        from ase.data import atomic_numbers
+        labels=json.loads(registry.read_text(encoding='utf-8'))
+        live={c['id']:c['elements'] for c in components}
+        clean={}
+        for name,values in labels.items():
+            ids=[v for v in values if v in live and (name not in atomic_numbers or live[v]==[name])]
+            if ids:clean[name]=ids
+        for ident,elements in live.items():
+            clean[ident]=[ident]
+            if len(elements)==1 and ident not in clean.setdefault(elements[0],[]):clean[elements[0]].append(ident)
+        meta['object_registry']=clean
     tmp=p/'structure-state.tmp.json';tmp.write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding='utf-8');tmp.replace(p/'structure-state.json');return meta
 
 if __name__=='__main__':

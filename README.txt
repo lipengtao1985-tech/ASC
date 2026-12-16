@@ -1,11 +1,12 @@
-Atomsk Studio - Windows source preview
+ASC (Atomistic Structure Construction) - Windows and macOS source preview
 
 Read README.md first.
-Detailed installation: INSTALL.md
+Windows: INSTALL.md
+macOS: INSTALL-macOS.md (bash Install-macOS.command, then bash Start-macOS.command)
 Detailed operation manual and Chinese UI label glossary: OPERATION_MANUAL.md
 
 Install Python 3.11 x64, then run Install-Dependencies.cmd.
-Start with Start-AtomskStudio.cmd. Configure a separately installed Atomsk engine when prompted, or run Configure-Atomsk.cmd later.
+Start with Start-ASC.cmd. Configure a separately installed Atomsk engine when prompted, or run Configure-Atomsk.cmd later.
 Optional material tools: Install-Materials.cmd from Miniforge Prompt.
 Optional LAMMPS: Install-LAMMPS.cmd.
 AI needs a separately installed Ollama service and model.

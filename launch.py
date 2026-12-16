@@ -18,6 +18,6 @@ if __name__ == '__main__':
             code = subprocess.call([sys.executable, str(ROOT/'configure.py')], env=env)
             if code:
                 sys.exit(code)
-            marker.write_text('Run Configure-Atomsk.cmd to change the engine.\n', encoding='utf8')
+            marker.write_text('Run configure.py with the ASC Python environment to change the engine.\n', encoding='utf8')
     sys.exit(subprocess.call([sys.executable, str(ROOT/'app/app.py'), *sys.argv[1:]],
                              cwd=ROOT, env=env))

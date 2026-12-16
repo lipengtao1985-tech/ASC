@@ -27,7 +27,8 @@ def invoke(op,params,folder,g=None):
         if lattice not in ['fcc','bcc','diamond']:raise ValueError('Atomsk块体适配器不支持此原型，请用pymatgen')
         repeats=params.get('repeat',[4,4,4]);args=['--create',lattice,str(params.get('a',default)),params['material'],'-duplicate',*map(str,repeats),'result.cfg']
         if int(np.prod(repeats))*8>500000:raise ValueError('适配器单次构造预算50万原子，请后续分步扩胞')
-        proc=subprocess.run([str(ENGINE),*args],cwd=folder,capture_output=True,timeout=120,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        args.append('-ow')
+        proc=subprocess.run([str(ENGINE),*args],cwd=folder,capture_output=True,timeout=120,stdin=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         (folder/'engine.log').write_bytes(proc.stdout+proc.stderr)
         if proc.returncode or not (folder/'result.cfg').is_file():raise ValueError('Atomsk块体生成失败：'+proc.stdout.decode(errors='replace')[-1000:])
         result=read_geometry(folder/'result.cfg');result['pbc']=np.array([params.get('periodic',False)]*3);result['components']=np.ones(len(result['positions']),dtype=int)

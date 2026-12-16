@@ -57,7 +57,14 @@ def parameter_schema(outline,clauses):
  for i,a in enumerate(outline['actions']):
   p=copy.deepcopy(branches[a['op']]['properties']['params'])
   quote='；'.join(clauses[j] for j in a['source_indices'])
-  if re.search(r'自身|包围盒中心|几何中心',quote):p['properties'].pop('center',None)
+  if not re.search(r'(?:中心|球心|轴心|center|坐标).{0,10}[\[(（]?\s*[+−-]?\d+\.*\d*\s*[,， ]\s*[+−-]?\d+',quote,re.I):
+   p['properties'].pop('center',None)
+  if 'periodic' in p['properties'] and re.search('非周期|不周期',quote):
+   p['properties']['periodic']={'const':False}
+  if a['op']=='ase_nanotube':
+   if '键长' not in quote:p['properties'].pop('bond',None)
+  if a['op'] in ('ase_nanotube','ase_crystal','atomsk_bulk','pmg_bulk','pmg_slab') and not re.search('间距|上方|下方|旁边|侧|放在|放到|放置',quote):
+   for key in ('axis','gap','side'):p['properties'].pop(key,None)
   if a['op']=='ase_crystal' and re.search(r'\bfcc\b|\bbcc\b|diamond',quote,re.I):p['properties'].pop('c',None)
   from parameter_literals import values
   for key,value in values(a['op'],quote).items():
@@ -116,6 +123,21 @@ def generate_graph(model,messages,allowed,clauses,session,project,attempt,chat,b
  (project/f'intent-outline-raw-{attempt}.json').write_text(json.dumps(topology,ensure_ascii=False,indent=2),encoding='utf8')
  deduplicate_sources(topology)
  jsonschema.validate(topology,oschema)
+ # A final explicit export belongs to the completed scene. Derive its formats
+ # from the source, not from model guesses or two identical generated slots.
+ tail=re.sub(r'^\s*(?:\d+[.、)]\s*)?(?:请|最后|最终)?\s*','',clauses[-1])
+ formats=[]
+ if re.match(r'^(?:导出|输出)',tail) and not re.search('禁止|不要|不导出|不输出|无需|分别|单独|仅导出',tail):
+  rest=re.sub(r'^(?:导出|输出)(?:完整结构的?|全结构的?)?','',tail)
+  for token,fmt in [(r'(?:扩展\s*)?(?:ext)?xyz','xyz'),(r'lammps(?:\s*atomic)?(?:\s*data)?','lammps-data')]:
+   if re.search(token,rest,re.I):
+    formats.append(fmt);rest=re.sub(token,'',rest,flags=re.I)
+  if re.sub(r'[\s、，,+和及与]|格式|文件','',rest):formats=[]
+ if formats and 'export' in allowed and not any('导出' in t or '输出' in t for t in clauses[:-1]):
+  topology['actions']=[a for a in topology['actions'] if a['op']!='export']
+  topology['actions']+= [dict(op='export',target='all',name='',source_indices=[len(clauses)-1]) for fmt in formats]
+  topology['unsupported_indices']=[i for i in topology['unsupported_indices'] if i!=len(clauses)-1]
+ else:formats=[]
  if blueprint:
   blueprint['component_methods']=topology['component_methods']
   (project/'component-blueprint.json').write_text(json.dumps(blueprint,ensure_ascii=False,indent=2),encoding='utf8')
@@ -124,6 +146,8 @@ def generate_graph(model,messages,allowed,clauses,session,project,attempt,chat,b
  (project/f'intent-outline-{attempt}.json').write_text(json.dumps(topology,ensure_ascii=False,indent=2),encoding='utf8')
  print(f'已建立 {len(topology["actions"])} 个有序动作，正在按各工具参数表绑定数值与来源…',flush=True)
  pschema=parameter_schema(topology,clauses)
+ for j,fmt in enumerate(formats,len(topology['actions'])-len(formats)):
+  pschema['properties'][str(j)]['properties']['params']['properties']['format']={'const':fmt}
  request={'role':'user','content':'第二阶段严格为固定动作逐项填写参数，不改变动作或对象。键0、1等对应actions零起始序号。每项source_indices补充引用其参数、固定中心或边界的原文。crop_region球柱必须radius，不能extent；center_from_step是保存裁剪前中心的创建动作序号，两次环裁剪都必须引用该同一序号。参数来源要完整。固定动作：'+json.dumps(topology,ensure_ascii=False)}
  parameters=chat(model,messages+[request],pschema,session,max_tokens=3400,context_tokens=16384)
  (project/f'intent-params-raw-{attempt}.json').write_text(json.dumps(parameters,ensure_ascii=False,indent=2),encoding='utf8')

@@ -13,7 +13,7 @@ The UI has English and Chinese startup entries. English instructions and a UI-la
 Download the repository ZIP from GitHub's **Code → Download ZIP**, or clone the repository using its displayed HTTPS clone URL. Extract the ZIP before running any script. Use a writable folder, for example:
 
 ```text
-C:\AtomskStudio
+C:\ASC
 ```
 
 Avoid running directly from a ZIP, a synchronized temporary folder, or a protected `Program Files` location during installation. Paths containing spaces were tested, but a short path is convenient for external scientific tools.
@@ -49,7 +49,7 @@ Core packages include PySide6, NumPy, SciPy, ASE, OVITO's Python module, PyOpenG
 
 Install Atomsk separately from its [official download page](https://atomsk.univ-lille.fr/dl.php). This source package includes documentation and attribution, but **no Atomsk executable**.
 
-Double-click `Start-AtomskStudio.cmd`. If the engine is not found on the first launch, select the installed `atomsk.exe` in the configuration dialog. You may skip this to inspect the application, but Atomsk-based operations will remain unavailable.
+Double-click `Start-ASC.cmd`. If the engine is not found on the first launch, select the installed `atomsk.exe` in the configuration dialog. You may skip this to inspect the application, but Atomsk-based operations will remain unavailable.
 
 To change the engine later, run `Configure-Atomsk.cmd`. The selected path is saved in your application data directory, not in the repository. Selection checks the file path/name; it does not authenticate the executable. Select the engine you obtained from the official source.
 
@@ -62,7 +62,7 @@ For the current Command Prompt only:
 
 ```bat
 set "ATOMSK_ENGINE=C:\Tools\Atomsk\atomsk.exe"
-Start-AtomskStudio.cmd
+Start-ASC.cmd
 ```
 
 Do not copy credentials, personal configuration, or an entire unrelated installation into this repository.
@@ -128,7 +128,7 @@ Model downloads are separate and potentially large. The application does not aut
 
 ## 8. Launch and diagnose
 
-Double-click `Start-AtomskStudio.cmd`. It uses the adjacent `.venv`, not a developer-specific Python path.
+Double-click `Start-ASC.cmd`. It uses the adjacent `.venv`, not a developer-specific Python path.
 
 Run these checks from the source folder:
 

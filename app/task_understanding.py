@@ -1,5 +1,5 @@
 """Grounded task interpretation shared by all modeling routes."""
-import json,copy,re
+import json,copy,re,jsonschema
 from pathlib import Path
 from ai_planner import chat
 
@@ -31,6 +31,14 @@ def explicit_creation(query):
             if not re.match(r'(?:能量)?弛豫|(?:分子动力学|MD)模拟|优化|最小化',remaining,re.I):return False
     return True
 
+def discussion_only(query):
+    cleaned=re.sub(r'(?:不要|不能|不得)\s*(?:只|仅)(?:提供|给出|输出|解释|描述|讨论|返回|生成)[^，,。；;\n]*','',query)
+    return bool(re.search(r'(?:只|仅)(?:需要|需|要)?(?:解释|讨论|给出方案|提供方案|分析|说明)|(?:暂不|不要|不必|无需|禁止|不需要|先不)\s*(?:实际)?(?:执行|运行|建模|构建|生成|创建)(?!\s*(?:(?:能量)?弛豫|空位|位错|真空|缺陷|优化|最小化))|^(?:请)?(?:解释|分析|如何|怎么|为什么)',cleaned.strip()))
+
+def continuation(query):
+    if re.search(r'^(?:请)?(?:重新开始|从头开始|新建(?:一个)?(?:项目|任务))',query.strip()):return False
+    return bool(re.search(r'(?:保留|保持|不改变|不动|不要移动).{0,35}(?:当前|现有|原有|已有|基底|基体)|(?:在|到).{0,32}(?:上方|下方|旁边|上面|下面|左侧|右侧|基础上)|^(?:请)?(?:再|继续|新增|添加|增加|在原|在当前|在已有|在现有|仅将|只将|只把|仅把|平移|旋转|导出|移除)',query.strip()))
+
 def scene(task):
     result=[];root=task.get('previous_project')
     if not root:return result
@@ -53,10 +61,11 @@ def scene(task):
     except (OSError,ValueError,KeyError):pass
     return result
 
-def interpret(task,session,model,project):
-    evidence=scene(task)
+def interpret(task,session,model,project,evidence=None):
+    if evidence is None:evidence=scene(task)
     memory=task.get('task_state') or {}
-    context={'query':task['query'],'scene':evidence,'memory':memory,'recent_dialogue':task.get('conversation',[])[-6:]}
+    context={'query':task['query'],'scene':evidence,'memory':{'revision':memory.get('revision',0),'status':memory.get('status')},
+             'recent_dialogue':[dict(role=m.get('role'),content=m.get('content','')[:500]) for m in task.get('conversation',[])[-5:] if m.get('content')!=task['query']]}
     catalog=project/'tool-catalog.json'
     if catalog.is_file():context['installed_tools']=json.loads(catalog.read_text(encoding='utf-8'))
     routing='通用受限程序支持ase_crystal任意合法元素的fcc/bcc/diamond/hcp/sc晶体、ase_nanotube碳管、crop_region球柱盒裁剪、place_relative按对象定位、clean_overlap跨对象清理。此类自由组合选tools。另返回workflow选择执行路线：tools支持pymatgen晶体/晶面薄板/共格界面，atomman FCC位错独立组件/单空位，Atomsk单元素块体，ASE编辑与组件拼接，LAMMPS非周期波形及纯Cu弛豫，可以多步骤混用。Fe/Cu双相Voronoi多晶嵌碳管由polycrystal_cnt工具完整构建，选tools；其他多晶Voronoi、晶界、复杂Atomsk切割等未被上述适配器覆盖的新建任务选legacy。对现有结构编辑优先tools。根据任务内容选择，不要求操作者说出工具名称。'
@@ -64,21 +73,23 @@ def interpret(task,session,model,project):
     messages=[{'role':'system','content':SYSTEM+'\n'+routing+'\n'+instructions},{'role':'user','content':json.dumps(context,ensure_ascii=False)}]
     for attempt in range(2):
         try:
-            intent=chat(model,messages,SCHEMA,session,max_tokens=1800 if not attempt else 2800)
-            import jsonschema
+            intent=chat(model,messages,SCHEMA,session,max_tokens=1100 if not attempt else 2200)
             jsonschema.validate(intent,SCHEMA)
-            if explicit_creation(task['query']):
+            if discussion_only(task['query']):
+                if intent['action'] not in ('discuss','compare'):
+                    intent.update(action='discuss',targets=[],reply='本轮仅讨论，未执行建模。')
+            elif explicit_creation(task['query']):
                 intent.update(action='create',targets=[],reply='')
-            if evidence and intent['action']=='create' and re.search(r'(?:保留|保持).{0,40}(?:当前|现有|原有|已有)',task['query']):
+            if evidence and intent['action']=='create' and continuation(task['query']):
                 intent.update(action='add',workflow='tools',reply='')
             allowed={name for x in evidence for name in x.get('object_registry',{})}|{x['id'] for x in evidence}|{c['id'] for x in evidence for c in x.get('components',[])}
             if set(intent['targets'])-allowed:raise ValueError('引用未知对象；targets只能使用这些已存在对象：'+', '.join(sorted(allowed)))
             if intent['action'] in ['modify','add','remove','export'] and not evidence:raise ValueError('当前没有经过执行检查的结构，不能假定对象已经存在')
             if intent['action'] in ['discuss','compare','undo']:intent['defaults']=[]
             break
-        except (ValueError,KeyError) as e:
-            if attempt:raise
-            messages.append({'role':'user','content':'修正输出，保持简短：'+str(e)})
+        except (ValueError,KeyError,jsonschema.ValidationError) as e:
+            if attempt:raise ValueError(str(getattr(e,'message',e))[:500]) from None
+            messages.append({'role':'user','content':'修正输出，保持简短：'+str(getattr(e,'message',e))[:500]})
     state={'revision':int(memory.get('revision',0))+1,'intent':intent,'scene':evidence,'status':'interpreted_not_executed'}
     (project/'task-state.json').write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8')
     return state

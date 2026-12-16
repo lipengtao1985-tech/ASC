@@ -20,6 +20,7 @@ def fragments(query):
 
 def main_clause(text):
     text=re.sub(r'^\s*(?:\d+[.、)]|[-•])\s*','',text)
+    text=re.sub(r'[,，]\s*(?:不要|不重新|禁止|不能|不允许|不得|无需|不做|不再|不得再)[^，,]*','',text)
     return re.sub(r'^(?:在)?(?:旋转|平移|裁剪|创建|构建|生成|建立)(?:完成)?后[，,]\s*','',text)
 
 
@@ -27,6 +28,8 @@ def imperative(text):
     """Conservative syntax guard independent of the model's dispositions."""
     text = main_clause(text)
     if re.match(r'^(?:此后|之后|随后|接下来)?\s*(?:不再|不允许)',text):return False
+    if re.match(r'^(?:检查|核对|验证|报告|记录|确认|若|如果|注意|不得|不要|禁止|不能|不做|不重新|无需|不必)',text):return False
+    if re.search(r'替换|置换|移除|新增|添加|挖去|移动|扩胞|波纹|正弦形变|删除.{0,16}组件|(?:制造|引入|形成|产生|设置).{0,6}空位',text):return True
     if re.search(r'(?:保留|删除)半径|定位到',text):return True
     # A temporal construction clause sets the scope of a preservation rule;
     # it does not request another constructor. Keep mixed active edits visible.
@@ -39,14 +42,15 @@ def imperative(text):
         return False
     if re.match(r'^(?:请实际构建|请构建|请生成|请新建)', text) and re.search(r'完成|以下|按|步骤|模型', text):
         return False  # Task title; specific implementation follows.
-    if re.search(r'创建|建立|生成|新建|构建',text):return True
+    if re.search(r'创建|建立|生成|新建|构建|输出.*(?:xyz|lammps)|export',text,re.I):return True
     return bool(re.search(r'(?:使用\s*[A-Za-z]+\s*)?(?:独立)?(?:创建|生成|建立)\s*(?:名称|名为|FCC|BCC|diamond|hcp|sc|[A-Z][a-z]?\b|晶体|晶胞|纳米|一根)|(?:挖出|挖掉|挖孔|裁剪成|仅保留半径|保留距|删除距|放置|放在|放到|平移|旋转|导出)|(?:删除.{0,10}(?:单个|一个|1个)原子)', text, re.I))
 
 
 def candidate_ops(query, schema):
     """Shrink grammar by capabilities, not material names or a fixed template."""
     rules = {
-        'ase_crystal': r'晶|fcc|bcc|diamond|hcp|单晶|块体',
+        'ase_crystal': r'晶|fcc|bcc|diamond|hcp|单晶|块体|ase|球|颗粒|基底|纳米块',
+        'cu_tib2_edge':r'(?=.*(?:Cu|铜))(?=.*(?:TiB[₂2]|二硼化钛))(?=.*(?:刃型|刃形|edge))',
         'ase_nanotube': r'碳管|纳米管|nanotube',
         'atomsk_bulk': r'atomsk|创建|构建|生成|新建|建立', 'pmg_bulk': r'pymatgen|默认',
         'pmg_slab': r'pymatgen|薄板|晶面|表面', 'pmg_interface': r'共格|相干|界面|pymatgen',
@@ -71,10 +75,14 @@ def demanded_families(text):
     text=main_clause(text)
     if not imperative(text):return []
     families=[]
-    if re.search(r'(?:独立)?(?:创建|生成|建立|新建|构建)',text):families.append(set(BUILDERS))
+    if re.search(r'(?:独立)?(?:创建|生成|建立|新建|构建|添加|新增)',text) and not re.search(r'(?:创建|生成|建立|构建|新增|添加).{0,8}(?:空位|孔洞|球形孔|圆柱孔)',text):families.append(set(BUILDERS))
+    if re.search(r'扩胞',text) and not families:families.append({'repeat'}|set(BUILDERS))
     if re.search(r'挖出|挖掉|挖孔|裁剪成|仅保留半径|保留距|删除距|保留半径|删除半径|球形孔|圆柱孔',text):families.append({'crop_region','delete_sphere','polycrystal_cnt'})
     if re.search(r'放置|放在|放到|移到|定位到',text):families.append({'place_relative'})
-    if re.search(r'平移|translate',text,re.I):families.append({'translate'})
+    if re.search(r'平移|移动|translate',text,re.I):families.append({'translate'})
+    if re.search(r'替换|置换',text):families.append({'substitute'})
+    if re.search(r'波纹|正弦形变',text):families.append({'wave'})
+    if re.search(r'删除.{0,16}组件|移除.{0,16}组件',text):families.append({'remove'})
     if re.search(r'旋转|rotate',text,re.I):families.append({'rotate'})
     if re.search(r'导出|输出.*(?:XYZ|data)|export',text,re.I):families.append({'export'})
     if vacancy_intent(text):families.append({'am_vacancy'})
@@ -147,7 +155,7 @@ def validate_graph(graph, clauses, meta):
         quote = '；'.join(clauses[i] for i in indices)
         if not any(roles[i]=='action' for i in indices):
             raise IntentError('操作必须引用至少一个动作片段，不能把检查或说明变成操作：'+quote)
-        positive='；'.join(clauses[i] for i in indices if roles[i]=='action' and not re.match(r'^(?:\d+[.、)]\s*)?(?:不要|不做|禁止|不得|不能|检查|报告|验证)',clauses[i]))
+        positive='；'.join(main_clause(clauses[i]) for i in indices if roles[i]=='action' and not re.match(r'^(?:\d+[.、)]\s*)?(?:不要|不做|禁止|不得|不能|检查|报告|验证)',clauses[i]))
         authorizations={'translate':r'平移|移动|translate','rotate':r'旋转|rotate','relax':r'弛豫|最小化|relax','wave':r'波纹|正弦|sin','crop_region':r'球|柱|孔|环|裁剪|切割|半径|距.*轴','delete_sphere':r'球|孔','remove':r'删除|移除','substitute':r'替换|置换','place_relative':r'上方|下方|旁边|间距|放置|放在|放到|定位|侧','clean_overlap':r'清理|去除重叠|删除重叠'}
         if op in authorizations and not re.search(authorizations[op],positive,re.I):
             raise IntentError('操作缺少正向动作依据：'+op+'；'+quote)
@@ -155,10 +163,12 @@ def validate_graph(graph, clauses, meta):
         from requirement_batches import vacancy_intent
         if op=='am_vacancy' and not any(vacancy_intent(clauses[i]) for i in indices):
             raise IntentError('空位操作没有原文依据；创建晶体不能变成 am_vacancy：'+quote)
-        if op in BUILDERS and not re.search(r'创建|生成|建立|构建|新建|create|build', quote, re.I):
+        if op in BUILDERS and not re.search(r'创建|生成|建立|构建|新建|添加|新增|create|build', positive, re.I):
             raise IntentError('创建动作缺少对应原文：'+quote)
-        if op in BUILDERS and re.search(r'使用\s*ASE\s*(?:独立)?创建',quote,re.I) and op not in ('ase_crystal','ase_nanotube'):
+        if op in BUILDERS and re.search(r'(?:使用|用)\s*ASE\s*(?:独立)?(?:创建|构建|生成)',quote,re.I) and op not in ('ase_crystal','ase_nanotube'):
             raise IntentError('原文明确指定 ASE 创建，不能替换为其他创建器')
+        if op in ('ase_crystal','pmg_bulk','atomsk_bulk') and re.search(r'碳纳米管|单壁碳管|TiB[₂2]|二硼化钛',positive,re.I) and not re.search(r'(?:另|分别|同时|再|独立)(?:创建|构建|生成)',positive):
+            raise IntentError('单一块体晶格无法表达原文中的管壁或化合物基元，请核对创建器及来源。')
         if op=='export':
             format_word = 'xyz' if action['params']['format']=='xyz' else 'lammps'
             if format_word not in quote.lower() or not re.search(r'导出|输出|export', quote, re.I):
@@ -178,7 +188,8 @@ def validate_graph(graph, clauses, meta):
                 if number==0 and key in ('vector','miller','film_miller'):continue
                 if key=='repeat' and number==1 and re.search(r'不重复|不复制|默认|厚度方向', quote):continue
                 options=list(numbers)
-                if re.search(r'\bnm\b|纳米[，,。\s]|纳米$',quote,re.I):options += [10*n for n in numbers]
+                options += [10*float(n) for n in re.findall(r'([+-]?\d+(?:\.\d+)?)\s*(?:nm|纳米)',clean,re.I)]
+                if key=='max_strain':options += [float(n)/100 for n in re.findall(r'(\d+(?:\.\d+)?)\s*%',clean)]
                 if key=='radius' and '直径' in quote:options += [n/2 for n in options]
                 if not any(math.isclose(number,n,rel_tol=1e-7,abs_tol=1e-9) for n in options):
                     raise IntentError(f'参数 {key}={number} 没有引用片段中的数值来源；可选默认参数应省略，不编造')
@@ -229,7 +240,9 @@ actions 使用受限适配器。每项 action 的 source_indices 引用支持其
 首次创建建立结构；后续创建会添加并保留旧对象。place_relative 会整体移动目标使横向中心对齐并设置实际表面间距，不需要另加补偿平移；只有另行要求平移时才 translate。export 输出全结构。不得遗漏导出格式。只做几何时不能添加 relax。
 无需模拟执行结果，不声明完成。原文若是同一创建器的多个参数句，合成一个创建动作。保持简洁。'''
     payload={'source_fragments':[{'source_index':i,'text':t} for i,t in enumerate(clauses)],'scene':meta.get('components',[]),'object_registry':meta.get('object_registry',{}),'recent_dialogue_for_object_resolution_only':[x for x in task.get('conversation',[])[-2:] if x.get('content')!=task['query']],'available_operations':allowed,'related_verified_experiences_advisory_only':related,'official_notes_advisory_only':notes}
-    payload.pop('related_verified_experiences_advisory_only');payload.pop('official_notes_advisory_only')
+    # Show the operations, never a previous user's complete text or numeric inputs.
+    payload['related_verified_experiences_advisory_only']=[[o['op'] for o in item.get('operations',[])] for item in related]
+    payload['official_notes_advisory_only']=[str(item.get('lesson',''))[:280] for item in notes]
     messages=[{'role':'system','content':prompt+'\n'+RULES},{'role':'user','content':json.dumps(payload,ensure_ascii=False)}]
     messages.append({'role':'user','content':'先分别规划下列实体组件：参考每个组件检索到的例子，说明如何从基础结构得到完整目标（局部特征不能遗漏）。再安排界面加工、定位、组合及后续修改。保持原文规定的先后顺序。复用已有组件，不能重建。组件名必须与分解方案一致。feature_sources对应原文局部目标，以原文为准；不同组件未要求共心时各自使用自身中心：'+json.dumps(component_context(blueprint),ensure_ascii=False)})
     if task.get('planning_feedback'):messages.append({'role':'user','content':'此前编译检查错误，须修正：'+task['planning_feedback']})

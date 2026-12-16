@@ -82,7 +82,7 @@ def validate_requested_steps(query,plan):
     missing=requested-{o['op'] for o in plan['operations']}
     if missing:raise ValueError('遗漏明确要求的操作：'+', '.join(sorted(missing))+'。输出完整operations，保留其他全部步骤。')
 
-def generate(task,state,session,model,project):
+def generate(task,state,session,model,project,program=None):
     from structure_state import load
     source=task.get('previous_project') if state['intent']['action']!='create' else None
     if source:_,meta=load(source)
@@ -102,14 +102,14 @@ def generate(task,state,session,model,project):
         messages.append({'role':'user','content':'可借鉴的官方示例学习笔记（非已验证执行方案，仅供参考，必须满足当前工具接口与原始要求）：'+json.dumps(learned,ensure_ascii=False)})
         (project/'learned-example-references.json').write_text(json.dumps(learned,ensure_ascii=False,indent=2),encoding='utf8')
     from explicit_workflow import compile_workflow
-    compiled=compile_workflow(task['query']) if not source else None
+    compiled=program or (compile_workflow(task['query']) if not source else None)
     if not compiled and not source:
         from geometry_workflow import compile_geometry
         compiled=compile_geometry(task['query'])
     from experience_store import recall
     try:experience=recall(task['query'],meta['snapshot_sha256'])
     except (OSError,ValueError,KeyError):experience=None
-    if experience:
+    if experience and not program:
         compiled=(experience['plan'],experience['requirements'],[])
         print('命中本地已验证经验：复用流程并重新执行验收。',flush=True)
     graph_used=False
@@ -123,7 +123,8 @@ def generate(task,state,session,model,project):
     if compiled:
         requirements=compiled[1]
         print('任务图已通过来源与依赖检查。' if graph_used else '明确的分步指令已直接编译，按原文绑定参数与对象依赖。',flush=True)
-        (project/'requirements.json').write_text(json.dumps({'requirements':requirements,'method':'intent_graph' if graph_used else 'explicit_workflow_compiler'},ensure_ascii=False,indent=2),encoding='utf-8')
+        method='grounded_program' if program else 'intent_graph' if graph_used else 'explicit_workflow_compiler'
+        (project/'requirements.json').write_text(json.dumps({'requirements':requirements,'method':method},ensure_ascii=False,indent=2),encoding='utf-8')
     elif any(x.get('status')=='failed' for x in task.get('execution_feedback',[])) and previous.get('request_text')==task['query'] and previous.get('contract'):
         requirements=previous['contract']
         (project/'requirements.json').write_text(json.dumps({'requirements':requirements,'reused_immutable_contract':True},ensure_ascii=False,indent=2),encoding='utf-8')
@@ -136,7 +137,7 @@ def generate(task,state,session,model,project):
             from explicit_constraints import bind
             from constructor_normalization import normalize
             constructor_repairs=normalize(task['query'],result)
-            bindings=bind(task['query'],result)
+            bindings=[] if program else bind(task['query'],result)
             (project/'explicit-constraints.json').write_text(json.dumps(bindings,ensure_ascii=False,indent=2),encoding='utf-8')
             from model_objects import resolve
             result,registry=resolve(result,meta)
@@ -158,7 +159,10 @@ def generate(task,state,session,model,project):
                 elif not known or op['target'] not in known|{'all'}:raise ValueError('操作依赖尚未创建的组件')
             break
         except (ValueError,KeyError,jsonschema.ValidationError) as error:
-            if attempt:raise
+            if attempt or program:
+                if isinstance(error,jsonschema.ValidationError):
+                    raise ValueError('参数未通过校验：'+error.message[:350]) from None
+                raise
             if compiled:
                 from intent_graph import compile_intent
                 retry_task=dict(task,planning_feedback=str(error))
@@ -192,5 +196,8 @@ def generate(task,state,session,model,project):
         result['summary']='\n'.join(overview)+'\n\n'+result['summary']
     if 'LAMMPS' in engines:result['assumptions'].append('当前已验证的 LAMMPS 编辑模板采用孤立边界 f f f；不作为周期体系弛豫。')
     if any(op['op'] in BUILDERS for op in result['operations']):result['assumptions'].append('未指定晶格常数、弹性常数或终止面时采用适配器声明的几何/教学例值；共格界面会应变匹配薄膜，非最稳定性结论。具体参数和应变见材料适配器audit.json。')
+    if program:
+        result['decomposition']=[o['op']+' · '+o.get('name',o['target']) for o in result['operations']]
+        result['summary']+='\n'+' → '.join(result['decomposition'])
     (project/'tool-job.json').write_text(json.dumps(job,ensure_ascii=False,indent=2),encoding='utf-8')
     return {'model':model,'plan':result,'task_state':state,'tools':[{'operation':o['op'],'engine':engine} for o,engine in zip(result['operations'],engines)]}

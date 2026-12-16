@@ -1,17 +1,19 @@
-# Atomsk Studio
+# ASC · Atomistic Structure Construction
 
-[中文版](README.zh-CN.md) · [Download the English source preview](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.0-preview/AtomskStudio-en.zip) · [Installation](INSTALL.md) · [Operation manual](OPERATION_MANUAL.md)
+[中文版](README.zh-CN.md) · [Download ASC v0.3.0 source preview](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.3.0-preview/ASC-v0.3.0-preview.zip) · [Operation manual](OPERATION_MANUAL.md)
 
 Start with “Build a copper crystal.” Rotate it in the 3D viewer, then say “Remove the atom closest to the center.”
 
-**That’s how you can start your first atomistic model.** Describe the structure you want. A small model running locally with Ollama plans the steps, and Atomsk Studio calls installed tools such as Atomsk and ASE from a single workspace. Inspect the result, revise it in the same conversation, and export it as XYZ or LAMMPS data. This saves you from looking up separate commands and switching between programs. Once your model and tools are installed, AI planning runs on your computer without a cloud model.
+**That’s how you can start your first atomistic model.** Describe the structure you want. A small model running locally with Ollama plans the steps, and ASC calls installed tools such as Atomsk and ASE from a single workspace. Inspect the result, revise it in the same conversation, and export it as XYZ or LAMMPS data. This saves you from looking up separate commands and switching between programs. Once your model and tools are installed, AI planning runs on your computer without a cloud model.
 
 In development tests, plans from a **local Qwen 3.5 4B model** successfully built a 480-atom copper supercell and a 2,048-atom Fe–Cr–Ni solid solution. The gallery shows what more involved builds look like, including a Cu/Ni coherent interface and a **141,480-atom** polycrystal with a carbon nanotube. [Try the copper vacancy example](#try-a-crystal-and-a-single-vacancy) · [See the final structures](#successful-ai-modeling-examples)
 
+**Atomsk Studio is now ASC.** Select a completed result and click **Continue from this version** to try another design. After adding a gold sphere to a copper slab, for example, you can return to the original slab and cut a hole while keeping both results. ASC can also run fully parsed instructions when the local model is unavailable.
+
 | Platform | Download | Setup |
 | --- | --- | --- |
-| Windows x64 | [English ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.0-preview/AtomskStudio-en.zip) · [Chinese ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.0-preview/AtomskStudio-zh.zip) | [Windows guide](INSTALL.md) |
-| macOS (Apple Silicon and Intel) | [Source preview ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.2.1-macos-preview/AtomskStudio-macOS-preview.zip) | [Mac guide](https://github.com/lipengtao1985-tech/atomsk-studio/blob/v0.2.1-macos-preview/INSTALL-macOS.md) |
+| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.3.0-preview/ASC-v0.3.0-preview.zip) | [Windows guide](INSTALL.md) |
+| macOS (Apple Silicon and Intel) | [ASC ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.3.0-preview/ASC-v0.3.0-preview.zip) | [Mac guide](INSTALL-macOS.md) |
 
 | Example | What to check |
 | --- | --- |
@@ -37,14 +39,14 @@ The Cu/Ni and Fe/Cu figures are element-colored projections of the final XYZ exp
 
 ### Run on macOS
 
-Install Python 3.11, extract the macOS source preview, then open Terminal in the extracted folder and run:
+Install Python 3.11, extract the ASC source preview, then open Terminal in the extracted folder and run:
 
 ```bash
 bash Install-macOS.command
 bash Start-macOS.command
 ```
 
-Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/atomsk-studio/releases/tag/v0.2.1-macos-preview) for details.
+Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/atomsk-studio/releases/tag/v0.3.0-preview) for details.
 
 ### Try a crystal and a single vacancy
 
@@ -74,7 +76,7 @@ Install Python 3.11 x64, extract the download, run `Install-Dependencies.cmd`, t
 
 **Tested scope.** Isolated environments on the development Windows machine passed GUI startup, Cu structure export and readback, and the crystal-to-vacancy sequence. Open-ended AI planning, fresh Windows installations and large-model GPU performance still need broader testing. [Preview limitations](RELEASE-BLOCKERS.txt)
 
-Atomsk Studio is an independent integration project. Application source is available under GPL-3.0-or-later. [License scope](LICENSE-SCOPE.txt) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+ASC is an independent integration project. Application source is available under GPL-3.0-or-later. [License scope](LICENSE-SCOPE.txt) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
 
 ### Surface and interface
 
@@ -84,4 +86,4 @@ In the modeling workspace, prepare two slabs with specified orientations. Set th
 
 Open a reference structure with a known dislocation. Run DXA using its crystal type and compare the detected lines with the reference. See the [operation manual](OPERATION_MANUAL.md).
 
-If Atomsk Studio helps with your research, consider starring the repository. To report a problem, include your platform, version and reproduction steps in [GitHub Issues](https://github.com/lipengtao1985-tech/atomsk-studio/issues).
+If ASC helps with your research, consider starring the repository. To report a problem, include your platform, version and reproduction steps in [GitHub Issues](https://github.com/lipengtao1985-tech/atomsk-studio/issues).

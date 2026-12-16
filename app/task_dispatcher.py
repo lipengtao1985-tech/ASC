@@ -1,9 +1,12 @@
-import json,sys,requests
+import json,sys,requests,re
 from pathlib import Path
 from ollama_service import tags
 from task_understanding import interpret
 
 def generate(task,project):
+    project=Path(project)
+    if not isinstance(task.get('query'),str) or not 0<len(task['query'].strip())<=6000:
+        raise ValueError('需求长度应为 1—6000 字符')
     from ceramic_inclusion import known_request
     compiled = known_request(task, project)
     if compiled is not None:
@@ -19,18 +22,55 @@ def generate(task,project):
     catalog['polycrystal_cnt']={'available':find_spec('ase') is not None,'role':'Fe/Cu双相Voronoi多晶与单壁碳管嵌入、金属清理、晶格验收，有限非周期'}
     (project/'tool-catalog.json').write_text(json.dumps(catalog,ensure_ascii=False,indent=2),encoding='utf-8')
     s=requests.Session();s.trust_env=False;model=task.get('model','qwen3.5:9b')
-    if model not in [x['name'] for x in tags(s)]:raise ValueError('模型不可用')
     print('理解当前任务、对象与保留条件…',flush=True)
-    state=interpret(task,s,model,project);intent=state['intent']
+    from task_understanding import scene, continuation, discussion_only
+    from grounded_program import compile_program
+    evidence=scene(task)
+    query=task['query']
+    use_old=bool(evidence) and continuation(query)
+    # A missing or altered baseline must not silently turn an edit into a new model.
+    if task.get('previous_project') and not evidence and continuation(query) and not discussion_only(query):
+        raise ValueError('上次结构未通过完整性检查，已停止本次增量修改。请切换到一个已完成版本。')
+    source_meta={}
+    if evidence:
+        from structure_state import load
+        _,source_meta=load(task['previous_project'])
+    program=None
+    if not discussion_only(query):
+        if source_meta and (use_old or not re.search(r'创建|新建|生成|建立|构建',query)):
+            program=compile_program(query,source_meta)
+            use_old=bool(program) or use_old
+        if not program and not use_old and not (evidence and re.search(r'新增|添加|继续|原有|现有|已有|上方|下方|旁边',query)):
+            program=compile_program(query,{})
+    try:
+        if model not in [x['name'] for x in tags(s)]:raise ValueError('所选本地模型未安装：'+model)
+        state=interpret(task,s,model,project,evidence=evidence)
+    except (ValueError,KeyError,TimeoutError,requests.RequestException) as exc:
+        if not program:raise
+        print('本地模型未能完成意图识别，改用已完整解析的原文指令。',flush=True)
+        state=dict(revision=int((task.get('task_state') or {}).get('revision',0))+1,
+                   scene=evidence,status='interpreted_not_executed',fallback=str(exc)[:300],intent={})
+    intent=state['intent']
+    if program:
+        creates=any(o['target']=='new' for o in program[0]['operations'])
+        action=('add' if creates else 'modify') if use_old else 'create'
+        if all(o['op']=='export' for o in program[0]['operations']):action='export'
+        if intent:state['model_interpretation']=dict(intent)
+        intent.update(action=action,workflow='tools',request=query,reply='',targets=[],preserve=[],defaults=[])
+        state['planner']='grounded_program'
+        (project/'task-state.json').write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf8')
+    if intent['action'] in ('modify','remove','export','add') and not evidence:
+        raise ValueError('没有可编辑的已完成结构')
     if intent['action'] in ['discuss','compare','undo']:
         result={'assistant_action':intent['action'],'reply':intent['reply'],'task_state':state}
         (project/'ai-plan.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');return result
     # Route specialized constructors and mixed recipes into the same transaction runner.
-    specialized=any(word in task['query'].lower() for word in ['相对定位','空心','裁剪','圆柱孔','纳米线','纳米管','碳纳米管','双相','pymatgen','atomman','混合调用','联合调用','共格','晶格匹配','异质界面','指定晶面','切表面','空位','tib2','二硼化钛'])
+    specialized=any(word in task['query'].lower() for word in ['相对定位','空心','裁剪','圆柱孔','纳米线','纳米管','碳纳米管','双相','pymatgen','atomman','混合调用','联合调用','共格','晶格匹配','异质界面','指定晶面','切表面','空位','二硼化钛'])
+    specialized |= bool(re.search(r'\bASE\b|使用\s*ASE|用\s*ASE|TiB[₂2]|ase_crystal',query,re.I))
     if intent['action'] in ['modify','remove','export'] or specialized or intent.get('workflow')=='tools':
         from tool_planner import generate as edit
         print('选择工具、解析步骤依赖并规划结构构建/修改…',flush=True)
-        result=edit(task,state,s,model,project)
+        result=edit(task,state,s,model,project,program=program)
         (project/'tool-selection.json').write_text(json.dumps(result['tools'],ensure_ascii=False,indent=2),encoding='utf-8')
         (project/'ai-plan.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');return result
     from modeling_methods import retrieve

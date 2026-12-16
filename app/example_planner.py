@@ -1,5 +1,5 @@
 """Select a concrete local example, fill parameters, validate, then execute its tested stages."""
-import json,sys,requests
+import json,sys,requests,re
 from pathlib import Path
 from model_recipes import BY_ID,new_steps
 from ai_planner import chat as model_chat,schema_for,knowledge,normalize_inactive,validate_plan,validate_request
@@ -13,7 +13,7 @@ def chat(model,messages,schema,session,**kwargs):
         options=dict(kwargs);options['max_tokens']=min(5000,options.get('max_tokens',2500)*2)
         return model_chat(model,messages+[{'role':'user','content':'上次输出长度超限。只给紧凑JSON，理由一句话，不重复历史，不输出思考过程。'}],schema,session,**options)
 
-POLICY='''你是实例驱动的 Atomsk 建模助手。用户已授权先构建合理的第一版：未指定尺寸、晶向、半径、晶粒数、格式时直接采用所选例子的默认值，写入 assumptions，不询问是否采用默认值。明确给定的要求必须保留。根据材料采用合理的晶格类型和晶格常数，声明示例近似值，不能声称已做能量弛豫。仅输出可由例子真实实现的几何模型。普通缺省参数不得放 questions；只有例子不能表达核心结构或明确要求互相矛盾时才报告具体限制。后续修改沿用 previous_plan 中未要求改变的参数。输出 steps 的参数，不输出任意代码。'''
+POLICY='''你是ASC（Atomistic Structure Construction）的建模助手，依照实例使用 Atomsk。用户已授权先构建合理的第一版：未指定尺寸、晶向、半径、晶粒数、格式时直接采用所选例子的默认值，写入 assumptions，不询问是否采用默认值。明确给定的要求必须保留。根据材料采用合理的晶格类型和晶格常数，声明示例近似值，不能声称已做能量弛豫。仅输出可由例子真实实现的几何模型。普通缺省参数不得放 questions；只有例子不能表达核心结构或明确要求互相矛盾时才报告具体限制。后续修改沿用 previous_plan 中未要求改变的参数。输出 steps 的参数，不输出任意代码。'''
 
 def generate(task,project):
     model=task.get('model','qwen3.5:9b');s=requests.Session();s.trust_env=False
@@ -35,6 +35,7 @@ def generate(task,project):
             (project/f'example-response-{attempt}.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2),encoding='utf-8')
             removed=normalize_inactive(plan)
             (project/f'example-normalization-{attempt}.json').write_text(json.dumps({'inactive_fields_removed':removed},ensure_ascii=False),encoding='utf-8')
+            plan['questions']=[q for q in plan['questions'] if not re.fullmatch(r'\s*(?:无|没有|无需补充|无待补充问题|none|n/a)(?:[（(][^？?()（）]*[)）])?[。.!！]?\s*',q,re.I)]
             validate_request(task['query'],plan);validate_plan(plan)
             if plan['questions']:raise ValueError('请自行采用默认参数完成；仅确实无法表达核心结构才报告失败：'+'；'.join(plan['questions']))
             break

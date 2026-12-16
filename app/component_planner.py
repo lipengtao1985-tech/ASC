@@ -24,10 +24,35 @@ def validate(blueprint,meta):
 
 def normalize(blueprint,clauses):
  """A local rotation belongs to a part; literal placements bind their named sides."""
+ # Some models describe before/after frames as two physical objects. Only
+ # collapse an explicit in-plan reference supported solely by a local edit.
+ kept={};redirect={}
+ for c in blueprint['components']:
+  ref=c.get('existing_ref','')
+  parent=kept.get(redirect.get(ref,ref))
+  ids=c.get('source_indices',[])
+  texts=[clauses[i] for i in ids]
+  if (parent and c.get('state')=='new' and c['name']!=parent['name'] and
+      c.get('material')==parent.get('material') and texts and
+      all(re.search('平移|旋转|移动|translate|rotate',t,re.I) and
+          not re.search('复制|副本|另一个|新建|创建|构建|再建|添加|保留原件|copy|clone',t,re.I) for t in texts)):
+   redirect[c['name']]=parent['name']
+   parent['features'].extend(c['features'] or [dict(goal='；'.join(texts),source_indices=ids)])
+  else:kept[c['name']]=c
+ if redirect:
+  blueprint['components']=[c for c in blueprint['components'] if c['name'] not in redirect]
+  merged=[]
+  for r in blueprint['interfaces']:
+   original=(r['target'],r['reference'])
+   for k in ('target','reference'):r[k]=redirect.get(r[k],r[k])
+   if (r['target']==r['reference'] and original[0]!=original[1] and
+       all(re.search('平移|旋转|移动',clauses[i]) for i in r['source_indices'])):continue
+   merged.append(r)
+  blueprint['interfaces']=merged
  names={c['name']:c for c in blueprint['components']};relations=[];seen=set()
  for r in blueprint['interfaces']:
-  if r['target']==r['reference'] and r['target'] in names and any('旋转' in clauses[i] for i in r['source_indices']):
-   names[r['target']]['features'].append({'goal':'局部旋转：'+'；'.join(clauses[i] for i in r['source_indices']),'source_indices':r['source_indices']});continue
+  if r['target']==r['reference'] and r['target'] in names and all(re.search('旋转|移动|平移',clauses[i]) for i in r['source_indices']):
+   names[r['target']]['features'].append({'goal':'局部修改：'+'；'.join(clauses[i] for i in r['source_indices']),'source_indices':r['source_indices']});continue
   matches=[]
   for i in r['source_indices']:
    m=re.search(r'将\s*([A-Za-z_][\w]*)\s*(?:放到|放在|放置在|定位到)\s*([A-Za-z_][\w]*)',clauses[i])
@@ -43,8 +68,17 @@ def prepare(task,meta,model,session,project,clauses,chat):
  from learned_knowledge import retrieve
  from experience_store import related
  project=Path(project);s=schema(len(clauses))
+ if not meta.get('components'):
+  props=s['properties']['components']['items']['properties']
+  props['state']={'const':'new'};props['existing_ref']={'const':''}
+  if (len(re.findall(r'创建|新建|建立|构建|生成',task['query']))==1
+      and re.search(r'一(?:根|颗|块|粒|个)(?:开口)?(?:单壁碳纳米管|[A-Za-z]{1,2}晶体|金球|铜球|纳米球|单晶块体)',task['query'])
+      and not re.search('基体|基底|合并|多晶|添加|嵌入|复制|另|双层|薄膜|复合|界面|拼接|组合|和一|与一|以及|第二',task['query'])):
+   s['properties']['components']['maxItems']=1
+   s['properties']['interfaces']['maxItems']=0
  prompt='''先做物理建模分解，不写命令。说明使用中文，材料使用元素符号。读取当前真实结构，然后把最终模型拆成独立实体组件。
 孔洞、内腔、空位、位错是所属组件的features，不是独立实体；保留其他对象是preservation，不是创建动作。
+一个组件平移、旋转、裁剪前后始终是同一个组件，只列一次。把这些动作写入它的features，不创建 original/shifted/rotated 副本。只有一个实体时 interfaces 为空。
 同元素的两个对象必须分别命名。新组件state=new且existing_ref为空；已有组件须引用scene的真实id或注册名称。
 每个组件写材料、最终形状及必须完成的局部特征；球壳必须同时列出内腔和外表面，不能只列球体。
 先确定每个组件的目标，再用interfaces表达组件之间的定位、嵌入、匹配、界面清理以及修改后的重新定位，按用户要求顺序保留多次关系操作。

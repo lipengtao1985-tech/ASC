@@ -6,6 +6,8 @@ from paths import BASE
 
 def signature():
  h=hashlib.sha256()
+ for name in ('grounded_program.py','model_objects.py','task_dispatcher.py','task_understanding.py','material_runtime.py','ceramic_inclusion.py'):
+  if (BASE/name).is_file():h.update((BASE/name).read_bytes())
  for name in ('material_operations.py','geometry_program.py','tool_worker.py','tool_planner.py','requirement_contract.py','intent_graph.py','intent_slots.py','parameter_literals.py','region_contracts.py','component_planner.py','model_result_audit.py'):
   if not (BASE/name).exists():continue
   h.update((BASE/name).read_bytes())
@@ -67,6 +69,9 @@ def related(query,limit=2):
  for path in (DATA/'verified-experiences').glob('*.json'):
   try:
    r=json.loads(path.read_text(encoding='utf8'));found=terms(r['query'])
+   ops={o.get('op') for o in r.get('plan',{}).get('operations',[])}
+   if re.search('碳纳米管|碳管|nanotube',query,re.I) and not ops.intersection({'ase_nanotube','polycrystal_cnt'}):continue
+   if re.search('TiB[₂2]|二硼化钛',query,re.I) and 'cu_tib2_edge' not in ops:continue
    score=len(wanted&found)/max(1,len(wanted|found))
    if score<.12:continue
    p=Path(r['project']);acceptance=json.loads((p/'acceptance.json').read_text(encoding='utf8'))

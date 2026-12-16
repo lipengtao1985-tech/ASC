@@ -37,7 +37,7 @@ def cli_chat(messages,schema,project):
            '--toolsearch-mode','off','--workflow-mode','disabled',
            '--disallowed-tools','Bash,Write,Edit,Read,Glob,Grep,Task,ToolSearch,WebSearch,WebFetch',
            '--attach',str(request),'--prompt',
-           '你是 Atomsk Studio 规划后端。附件包含本轮完整消息和输出 JSON Schema。遵循 messages 中的建模规则，只返回符合 output_schema 的 JSON 对象；不要使用工具、执行命令或更改文件。缺少科学参数时提问，不能假装完成模型。']
+           '你是 ASC（Atomistic Structure Construction） 规划后端。附件包含本轮完整消息和输出 JSON Schema。遵循 messages 中的建模规则，只返回符合 output_schema 的 JSON 对象；不要使用工具、执行命令或更改文件。缺少科学参数时提问，不能假装完成模型。']
     stdout=project/f'zcode-output-{stamp}.json';stderr=project/f'zcode-error-{stamp}.log'
     with stdout.open('wb') as out,stderr.open('wb') as err:
         proc=subprocess.Popen(args,cwd=project,env=env,stdin=subprocess.DEVNULL,stdout=out,stderr=err,

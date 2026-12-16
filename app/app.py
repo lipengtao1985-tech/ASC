@@ -10,6 +10,8 @@ from paths import BASE,ENGINE
 from atom_view import View
 from project_lifecycle import mark,validate,erase,stop_process
 
+PRODUCT_NAME = 'ASC · Atomistic Structure Construction'
+
 class WorkspaceTabs(QTabWidget):
     def __init__(self,owner):super().__init__();self.owner=owner
     def setCurrentWidget(self,widget):
@@ -21,9 +23,9 @@ class WorkspaceTabs(QTabWidget):
 
 class Window(QMainWindow):
     def __init__(self):
-        super().__init__();self.setWindowTitle('Atomsk Studio · 建模与本地 AI');self.resize(1440,940);self.current=None;self.oriented=False;self.engine_path=ENGINE
+        super().__init__();QApplication.setApplicationName('ASC');QApplication.setApplicationDisplayName(PRODUCT_NAME);self.setWindowTitle(PRODUCT_NAME);self.resize(1440,940);self.current=None;self.oriented=False;self.engine_path=ENGINE
         root=QWidget();self.setCentralWidget(root);layout=QVBoxLayout(root)
-        title=QLabel('Atomsk Studio    |    建模与本地 AI');title.setStyleSheet('background:#185abd;color:white;padding:12px;font-size:21px;font-weight:600');layout.addWidget(title)
+        title=QLabel(PRODUCT_NAME+'    |    AI 辅助材料建模');title.setStyleSheet('background:#185abd;color:white;padding:12px;font-size:21px;font-weight:600');layout.addWidget(title)
         bar=QHBoxLayout();layout.addLayout(bar)
         for label,fn in [('打开结构',self.open_model),('打开项目',self.open_project),('保存项目',self.save_project),('导出',self.export),('结束本项目',self.end_project),('停止任务',self.stop),('专家工具',self.open_expert),('使用说明',self.help)]:
             button=QPushButton(label);button.clicked.connect(fn);bar.addWidget(button)
