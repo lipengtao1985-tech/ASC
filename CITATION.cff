@@ -1,0 +1,22 @@
+cff-version: "1.2.0"
+message: "If you use ASC in your research, please cite the software version you used."
+type: software
+title: "ASC (Atomistic Structure Construction)"
+authors:
+  - name: "lipengtao1985-tech"
+    website: "https://github.com/lipengtao1985-tech"
+version: "0.3.2-preview"
+date-released: "2026-12-17"
+commit: "1a0398263131d657b965e52b62dd782267c543e4"
+repository-code: "https://github.com/lipengtao1985-tech/ASC"
+url: "https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.2-preview"
+license: GPL-3.0-or-later
+abstract: >-
+  ASC is a desktop application for building, editing and inspecting atomistic
+  structures. It combines local language models with tools such as Atomsk and
+  ASE to turn natural language instructions into modeling operations.
+keywords:
+  - atomistic modeling
+  - materials science
+  - crystal structures
+  - local language models

@@ -1,6 +1,6 @@
 # ASC · Atomistic Structure Construction
 
-[中文版](README.zh-CN.md) · [Download ASC v0.3.2 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) · [Operation manual](OPERATION_MANUAL.md)
+[中文版](README.zh-CN.md) · [Download ASC v0.3.2 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) · [Operation manual](OPERATION_MANUAL.md) · [Cite ASC](#cite-asc)
 
 Start with “Build a copper crystal.” Rotate it in the 3D viewer, then say “Remove the atom closest to the center.”
 
@@ -87,5 +87,15 @@ In the modeling workspace, prepare two slabs with specified orientations. Set th
 ### Dislocation inspection
 
 Open a reference structure with a known dislocation. Run DXA using its crystal type and compare the detected lines with the reference. See the [operation manual](OPERATION_MANUAL.md).
+
+### Cite ASC
+
+If you used ASC in your research, cite the version you ran. For v0.3.2-preview, use the following reference.
+
+> lipengtao1985-tech. (2026). *ASC (Atomistic Structure Construction)* (Version 0.3.2-preview) [Computer software]. GitHub. [https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.2-preview](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.2-preview)
+
+[Citation metadata](CITATION.cff) · [BibTeX](CITATION.bib)
+
+Please also cite the modeling tools you used, such as Atomsk or ASE, according to their authors’ instructions.
 
 If ASC helps with your research, consider starring the repository. To report a problem, include your platform, version and reproduction steps in [GitHub Issues](https://github.com/lipengtao1985-tech/ASC/issues).

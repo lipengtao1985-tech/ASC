@@ -8,6 +8,14 @@
     "sha256": "e8c68114c2b75aaf333d37ef52c2197b142bb42bf9be14a907f54336befb4dde"
   },
   {
+    "path": "CITATION.bib",
+    "sha256": "8de0629fd382884c6382cceea4db954dbd03fbe5931b2407e6336e475662d71f"
+  },
+  {
+    "path": "CITATION.cff",
+    "sha256": "d33ef598e5b9e696e916c3821fb5f056c84e04846e36dc16e9410116e9b6b9df"
+  },
+  {
     "path": "Configure-Atomsk.cmd",
     "sha256": "32b692487ea2291b8b68245bc781b6e5f821df3af7c0f37b9464285f2c2925f3"
   },
@@ -49,7 +57,7 @@
   },
   {
     "path": "README.md",
-    "sha256": "263d05bb63cab024002ef1646f763e062bae7ffd87299eb0d0ff521b3f1098f8"
+    "sha256": "1326117a633680df215c028a0d6215ba9c6f0ff2569a6bd95382283ad748220b"
   },
   {
     "path": "README.txt",
@@ -57,7 +65,7 @@
   },
   {
     "path": "README.zh-CN.md",
-    "sha256": "ebf3cc38cf8cd7dc64365af94f30cdace67019a3a1b068e019329d781f168c2b"
+    "sha256": "e9be26e0809017b1ce325c4ce258c19aefd1950c87892ad873fc6db0cf7eb96f"
   },
   {
     "path": "RELEASE-BLOCKERS.txt",
@@ -413,7 +421,7 @@
   },
   {
     "path": "build_source_archive.py",
-    "sha256": "4a4b08d5337d1ec1fb7d66bc8bd09864546ef7120726f18107578bd25111dd15"
+    "sha256": "e46f7ba649930d5592d804a406db0bd6a7d2a3d6a7c32bf476be6e1c17e0acfd"
   },
   {
     "path": "ci/windows-smoke.yml.example",

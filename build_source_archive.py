@@ -7,7 +7,7 @@ import re
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-TOP = '''README.md README.zh-CN.md INSTALL-macOS.md Install-macOS.command Start-macOS.command requirements-macos.txt Start-EN.cmd Start-ZH.cmd release-default.json INSTALL.md OPERATION_MANUAL.md README.txt LICENSE LICENSE-SCOPE.txt THIRD-PARTY-NOTICES.txt
+TOP = '''README.md README.zh-CN.md CITATION.cff CITATION.bib INSTALL-macOS.md Install-macOS.command Start-macOS.command requirements-macos.txt Start-EN.cmd Start-ZH.cmd release-default.json INSTALL.md OPERATION_MANUAL.md README.txt LICENSE LICENSE-SCOPE.txt THIRD-PARTY-NOTICES.txt
 RELEASE-BLOCKERS.txt resources.json dependency-licenses.json materials-conda-provenance.json
 requirements-core.lock.txt requirements-lammps.lock.txt materials-conda-win64.lock.txt
 Start-ASC.cmd Install-Dependencies.cmd Install-Materials.cmd Install-LAMMPS.cmd
@@ -32,7 +32,7 @@ def build():
     selected = files()
     findings = []
     for p in selected:
-        if p.suffix not in ('.py', '.json', '.txt', '.cmd', '.yml'):
+        if p.suffix not in ('.py', '.json', '.txt', '.cmd', '.yml', '.cff', '.bib'):
             continue
         text = p.read_text(encoding='utf8', errors='replace')
         # Deliberately high-confidence rules; not a full secrets/security audit.
