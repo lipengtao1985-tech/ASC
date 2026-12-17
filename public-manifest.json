@@ -13,11 +13,11 @@
   },
   {
     "path": "INSTALL-macOS.md",
-    "sha256": "503af5c141fd7f774ad00b3be0a1748dd6eee516e869498e75c0b1f0f02477ea"
+    "sha256": "bd10bf426bd9563e54a3e4f693023f6347e1b01bda8712faeb3ba2ab4d445991"
   },
   {
     "path": "INSTALL.md",
-    "sha256": "39e93fcabd4921b0d2728f6471238a00b7cb83f47663ddb67851c1a0c1baa94c"
+    "sha256": "4e2acccbc9f46d68b4c842724688e42f2c6105fe3a2cb5034d6f1edb0f810e57"
   },
   {
     "path": "Install-Dependencies.cmd",
@@ -45,23 +45,23 @@
   },
   {
     "path": "OPERATION_MANUAL.md",
-    "sha256": "f5b546597cbda6e58263b05b486d907c709618cbb9df7b59d202b331adac6746"
+    "sha256": "422d40255822194029bd44b89fca61cc99eaa1b643f648923e3ee5d7fef25d88"
   },
   {
     "path": "README.md",
-    "sha256": "3b01510b5db0ff303fdef833c546ba5bdb9dcbdd95ef36419a4a5f9f81ea33f4"
+    "sha256": "263d05bb63cab024002ef1646f763e062bae7ffd87299eb0d0ff521b3f1098f8"
   },
   {
     "path": "README.txt",
-    "sha256": "de23e6995b4d554c0ecdb0e307f0e743f905cf1c2a989921867e1261b7ddc790"
+    "sha256": "32141d139ae784140d644b47f60f5b36966c1f39525acb948012cf7cca1a7115"
   },
   {
     "path": "README.zh-CN.md",
-    "sha256": "2ae8b39845b2a83a8df4343ca0aac329a71862f8719259203b96078656e446aa"
+    "sha256": "ebf3cc38cf8cd7dc64365af94f30cdace67019a3a1b068e019329d781f168c2b"
   },
   {
     "path": "RELEASE-BLOCKERS.txt",
-    "sha256": "cb31f6756942ae4a239c18e52ef384b0e044e9b6e5afa5d88dfd556da293e943"
+    "sha256": "252753a536a7087b481a9de49b15893027894d21959be59ac855228faaa8b486"
   },
   {
     "path": "Start-ASC.cmd",
@@ -85,15 +85,15 @@
   },
   {
     "path": "app/ai_model_workspace.py",
-    "sha256": "6d2164c5e871dd2c34f049bd4cb516239cc207e8e2e2d796bbc5ac8f73eb935a"
+    "sha256": "30247cc6864d595acf2c0ebe34279d5c73e842f51f2efac580c26a48e1ab9157"
   },
   {
     "path": "app/ai_panel.py",
-    "sha256": "67dd63214d743351462d45274439711e8d751e062f7eec1e27a43c774f87b3d6"
+    "sha256": "798b083465df151355319f1e6e7772950694dc32da963e82d20808e2a7162a43"
   },
   {
     "path": "app/ai_planner.py",
-    "sha256": "7192ddc58444c31855b1aec7e6372aaef880595c70a0d8fdf881fe2317ebbd93"
+    "sha256": "7bb90865d3f877a65ed553886c69db4dbf7674b3b0c0f5e3b599e753504ef68d"
   },
   {
     "path": "app/app.py",
@@ -125,7 +125,7 @@
   },
   {
     "path": "app/command_plan.py",
-    "sha256": "0c0d6a69dbca6b305f3e87502560bd9aa8755704f4cf15fdec814f4f4f00e16c"
+    "sha256": "8f9fbae23ac6b451e64ab319b44d3b43e590e79c59ff8ee636b9ce66d98a59ee"
   },
   {
     "path": "app/command_runner.py",
@@ -149,7 +149,7 @@
   },
   {
     "path": "app/conversation_agent.py",
-    "sha256": "85b8bbf05923ce7c759ee6fee6e4775172c37a33669432e2ca5087286f8dafe6"
+    "sha256": "8f8fd7ccd4aa749b3bcbf3a2b5b3d2545fbedb9bdd3973d9545c435b4e744a16"
   },
   {
     "path": "app/cpu_atom_view.py",
@@ -177,11 +177,11 @@
   },
   {
     "path": "app/example_planner.py",
-    "sha256": "89d13514ae6291b608acfba05ee2b72de51db8d623c7828144a26258b018869f"
+    "sha256": "20304dfa6985d42d3f4cb07b7047240d85b16ab02b7506a3e6f9ebd5df26fedf"
   },
   {
     "path": "app/execution_repair.py",
-    "sha256": "03710ac66ecf11346143a2010ed4e96799c2c46235ddc4f72a2ff514c1f9a802"
+    "sha256": "d41e150f5519ec35e323ef3c10f4b4980ea06ced9e591cf06117f34421961f3e"
   },
   {
     "path": "app/experience_store.py",
@@ -268,8 +268,12 @@
     "sha256": "dee1de3985a9035345b12c17b930d3230a5e3e6d60df3dbe56b382ca9d09032b"
   },
   {
+    "path": "app/local_models.py",
+    "sha256": "e0ef4cd2d07feaff6c65824a1a45d6801b517b6f59523c68df7170f597cc8d53"
+  },
+  {
     "path": "app/locale_en.json",
-    "sha256": "d58acc0ffe8a67d081f0dfed3d267b086dc928e7722a571eb7a0ec2f5097aa56"
+    "sha256": "a6682f3146c1e714d566976ace143ed05c0cfc07fc91e2559c932cc3b8d485b4"
   },
   {
     "path": "app/material_adapter_worker.py",
@@ -286,6 +290,10 @@
   {
     "path": "app/model_objects.py",
     "sha256": "5e97ee2aa27338ead19b6fc4f4a5f01e16f8a79a2d54e265d962ce9587969c3e"
+  },
+  {
+    "path": "app/model_picker.py",
+    "sha256": "562a39729472f3b9eac217879f060b1cf4948ce4e6e790d446aa0761b4a52ef3"
   },
   {
     "path": "app/model_recipes.py",
@@ -309,7 +317,7 @@
   },
   {
     "path": "app/ollama_service.py",
-    "sha256": "b84bee4d42fd8b644c27d3d8105221913d699d6d5c5c49b78ea19e8b774e6a6e"
+    "sha256": "0c71eb0dbb4682a8d62e4e37fffe3aee987e09ffc649e4d5afa01912aa8b646b"
   },
   {
     "path": "app/parameter_literals.py",
@@ -373,7 +381,7 @@
   },
   {
     "path": "app/task_dispatcher.py",
-    "sha256": "9ef72b5aa6269966a20186173f26388bda3885d41b783ee0a029c388cf27db16"
+    "sha256": "c082423fbbdf4e99d7cd9554815aa4c33b57cfc19d2b969a0ec88a7dd98d4bb1"
   },
   {
     "path": "app/task_understanding.py",
@@ -405,7 +413,7 @@
   },
   {
     "path": "build_source_archive.py",
-    "sha256": "0b7a1804cab11b53fb7e3fad79636fd1a3220c337f628707c4148f4107989bc5"
+    "sha256": "4a4b08d5337d1ec1fb7d66bc8bd09864546ef7120726f18107578bd25111dd15"
   },
   {
     "path": "ci/windows-smoke.yml.example",
@@ -1826,5 +1834,9 @@
   {
     "path": "tests/test_intent_graph.py",
     "sha256": "2eeeba57cbacc26a362022b156a0997dc901f3e8a726d0a584308814c907dffc"
+  },
+  {
+    "path": "tests/test_local_models.py",
+    "sha256": "3521478cbbdd855aa0c41f7db19b4ad2c6996268985a8422d7f49a8da5db9317"
   }
 ]

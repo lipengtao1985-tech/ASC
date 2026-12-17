@@ -44,7 +44,7 @@ def build():
         raise ValueError('Public-file scan needs review: '+', '.join(findings))
     manifest = [{'path':p.relative_to(ROOT).as_posix(), 'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
                 for p in selected]
-    destination = ROOT.parent/'ASC-v0.3.1-preview.zip'
+    destination = ROOT.parent/'ASC-v0.3.2-preview.zip'
     with zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED) as archive:
         for p in selected:
             info = zipfile.ZipInfo('ASC-preview/'+p.relative_to(ROOT).as_posix())

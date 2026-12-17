@@ -1,6 +1,7 @@
 import json,sys,requests,re
 from pathlib import Path
 from ollama_service import tags
+from local_models import require_model
 from task_understanding import interpret
 
 def generate(task,project):
@@ -21,7 +22,7 @@ def generate(task,project):
     catalog['cu_tib2_edge']={'available':ENGINE.is_file() and find_spec('ase') is not None,'role':'有限非周期Cu基体内的刃型位错与独立TiB2球形颗粒'}
     catalog['polycrystal_cnt']={'available':find_spec('ase') is not None,'role':'Fe/Cu双相Voronoi多晶与单壁碳管嵌入、金属清理、晶格验收，有限非周期'}
     (project/'tool-catalog.json').write_text(json.dumps(catalog,ensure_ascii=False,indent=2),encoding='utf-8')
-    s=requests.Session();s.trust_env=False;model=task.get('model','qwen3.5:9b')
+    s=requests.Session();s.trust_env=False;model=task.get('model') or ''
     print('理解当前任务、对象与保留条件…',flush=True)
     from task_understanding import scene, continuation, discussion_only
     from grounded_program import compile_program
@@ -43,7 +44,8 @@ def generate(task,project):
         if not program and not use_old and not (evidence and re.search(r'新增|添加|继续|原有|现有|已有|上方|下方|旁边',query)):
             program=compile_program(query,{})
     try:
-        if model not in [x['name'] for x in tags(s)]:raise ValueError('所选本地模型未安装：'+model)
+        model=require_model(tags(s,model),model)
+        task=dict(task,model=model)
         state=interpret(task,s,model,project,evidence=evidence)
     except (ValueError,KeyError,TimeoutError,requests.RequestException) as exc:
         if not program:raise

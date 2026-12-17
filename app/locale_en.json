@@ -928,5 +928,10 @@
   "整数": "Integer",
   "数": "Number",
   " 参数必须为有限": "Parameter must be finite",
+  "刷新模型": "Refresh models",
+  "未发现对话模型，请先安装": "No chat models found. Install a model first.",
+  "请启动 Ollama 或 LM Studio 本地服务": "Start Ollama or the LM Studio server",
+  "就绪 · 本地模型自动检测": "Ready · Automatic local model discovery",
+  "使用本机 Ollama 或 LM Studio 进行规划；需要先安装并选择可用模型。软件校验方案后执行建模。源码预览版不包含 ZCode。": "Plan with Ollama or LM Studio. Choose an installed chat model. ASC checks the plan before execution. This preview excludes ZCode.",
   "正": "Positive"
 }

@@ -95,7 +95,7 @@ An orientation or crystal type is a physical input. Replacing the element label 
 
 ## 5. Starting an AI task
 
-1. Make sure Ollama is running and `ollama list` includes the exact model selected in the UI.
+1. Start Ollama or the LM Studio local server. Select a chat model in ASC. The list updates at startup and every 15 seconds while idle. Click **Refresh models** after adding a model.
 2. Open **AI协助生成模型** and choose that model.
 3. State the structure, component names, essential dimensions, boundary conditions, intended edits, and output formats.
 4. Click **发送**. The conversational workflow can plan and run automatically; it is not necessarily a draft-only action.
@@ -201,7 +201,7 @@ Depending on the route, records may include `ai-task.json`, `ai-plan.json`, `too
 
 ## 11. Privacy, external access, and updates
 
-Ollama requests are sent to the local service at `localhost:11434`. Dependency installation and official-manual retrieval use the network. Some materials workflows or upstream packages can have their own network capabilities; “local AI” does not mean the entire application is guaranteed offline.
+ASC sends model requests to the selected local service. Default ports are 11434 for Ollama and 1234 for LM Studio. Dependency installation and official-manual retrieval use the network. Some materials workflows or upstream packages can have their own network capabilities; “local AI” does not mean the entire application is guaranteed offline.
 
 The public source excludes private conversation histories, saved experiences, credentials, and model weights. Your own projects are stored under the configured user data directory. Do not commit that directory or your environments to a public repository.
 

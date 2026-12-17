@@ -11,7 +11,7 @@ The launcher defaults to the CPU renderer. To try the experimental OpenGL render
 
 Install Atomsk separately and place `atomsk` on PATH, set `ATOMSK_ENGINE` to its executable, or select it in the first-run dialog. You may skip Atomsk setup to use the viewer and ASE features.
 
-For local AI, install and start Ollama separately and download a model appropriate for your memory. No model or engine is bundled. Windows-only Conda and LAMMPS lock files must not be used on macOS. Optional pymatgen/atomman/LAMMPS integration is not validated by this preview; configure a native environment through `ATOMSK_MATERIALS_PYTHON` if testing it.
+For local AI, start Ollama or the LM Studio local server. Install a chat model before or after ASC and click **Refresh models**. See [local model discovery](INSTALL.md#7-optional-local-ai) for ports and requirements. No model or engine is bundled. Windows-only Conda and LAMMPS lock files must not be used on macOS. Optional pymatgen/atomman/LAMMPS integration is not validated by this preview; configure a native environment through `ATOMSK_MATERIALS_PYTHON` if testing it.
 
 New installations use `~/Library/Application Support/ASC`. Existing installations keep their data directory. Set `ASC_DATA` to override it.
 

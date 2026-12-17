@@ -28,7 +28,11 @@ class AIModelWorkspace(AIPanel):
         self.setStyleSheet("QLabel{color:#26364d} QPlainTextEdit,QTextBrowser{border:1px solid #dce4ee;border-radius:10px;padding:10px;background:white} QPushButton{padding:8px 12px;border-radius:7px;background:#e9eff7} QPushButton#send{background:#2463eb;color:white;font-weight:600}")
         header=QHBoxLayout();outer.addLayout(header)
         heading=QLabel('AI 协助生成模型  /  对话实验室');heading.setStyleSheet('font-size:21px;font-weight:600');header.addWidget(heading);header.addStretch()
-        self.model.blockSignals(True);self.model.clear();self.model.addItems(['gpt-oss:20b','gpt-oss:20b-fast','gpt-oss:20b-short','qwen3.5:9b','qwen3.5:4b']);self.model.blockSignals(False);header.addWidget(self.model);header.addWidget(self.new_chat_button)
+        header.addWidget(self.model)
+        self.refresh_models=QPushButton('刷新模型')
+        self.refresh_models.clicked.connect(self.model.refresh)
+        header.addWidget(self.refresh_models)
+        header.addWidget(self.new_chat_button)
         self.phase=QLabel('就绪 · 说出目标，自动匹配例子并构建第一版');outer.addWidget(self.phase)
         split=QSplitter(Qt.Orientation.Horizontal);outer.addWidget(split,1)
         left=QWidget();column=QVBoxLayout(left);split.addWidget(left)
@@ -53,12 +57,9 @@ class AIModelWorkspace(AIPanel):
         self.versions.currentIndexChanged.connect(self.show_version)
         for widget in [self.model,self.new_chat_button,self.query,self.stop_button,self.plan_tabs,self.details,self.execute_button,self.retry_box,self.allow_assumptions,self.status]:widget.show()
         self.render_history()
-        from PySide6.QtNetwork import QNetworkAccessManager
-        from PySide6.QtCore import QTimer
-        self.network=QNetworkAccessManager(self);self.health_pending=False
-        self.health_label=QLabel('本地服务检查中');header.addWidget(self.health_label)
-        self.health_timer=QTimer(self);self.health_timer.timeout.connect(self.check_health);self.health_timer.start(60000)
-        QTimer.singleShot(0,self.check_health)
+        self.health_label=QLabel('本地服务检查中')
+        header.addWidget(self.health_label)
+        self.model.status.connect(self.health_label.setText)
 
     def show_joint_templates(self):
         from PySide6.QtWidgets import QDialog,QVBoxLayout,QComboBox,QTextBrowser,QPushButton
@@ -89,21 +90,6 @@ class AIModelWorkspace(AIPanel):
         def use():self.query.setPlainText(samples[choice.currentIndex()]);dialog.accept()
         button.clicked.connect(use);dialog.exec()
 
-    def check_health(self):
-        if self.health_pending or self.busy():return
-        from PySide6.QtNetwork import QNetworkRequest
-        from PySide6.QtCore import QUrl
-        request=QNetworkRequest(QUrl('http://localhost:11434/api/tags'));request.setTransferTimeout(3000)
-        reply=self.network.get(request);self.health_pending=True
-        def done():
-            try:
-                data=json.loads(bytes(reply.readAll()).decode('utf-8'))
-                ready=self.model.currentText() in [m['name'] for m in data.get('models',[])]
-                self.health_label.setText('● 本地模型可用' if ready else '所选模型未安装')
-            except (ValueError,KeyError):self.health_label.setText('服务离线 · 发送时尝试启动')
-            finally:self.health_pending=False;reply.deleteLater()
-        reply.finished.connect(done)
-
     def render_history(self):
         super().render_history()
         if not hasattr(self,'chat'):return
@@ -117,6 +103,7 @@ class AIModelWorkspace(AIPanel):
 
     def update_controls(self):
         super().update_controls()
+        if hasattr(self,'refresh_models'):self.refresh_models.setEnabled(not self.busy() and not self.executing)
         if hasattr(self,'send'):self.send.setEnabled(not self.busy() and not self.executing)
         if hasattr(self,'branch_button'):
             self.branch_button.setEnabled(bool(self.preview_paths) and not self.busy() and not self.executing)
@@ -133,7 +120,7 @@ class AIModelWorkspace(AIPanel):
         from PySide6.QtCore import QProcess,QProcessEnvironment
         self.advisor_query=query
         self.advisor_dir=self.owner.directory()
-        task={'query':query,'model':self.model.currentText(),'history':self.history[-8:],'current_summary':(self.last_plan or {}).get('summary',''),'status':self.status.text()}
+        task={'query':query,'model':self.model.selected(),'history':self.history[-8:],'current_summary':(self.last_plan or {}).get('summary',''),'status':self.status.text()}
         path=self.advisor_dir/'conversation-task.json';path.write_text(json.dumps(task,ensure_ascii=False),encoding='utf-8')
         self.process=QProcess(self);env=QProcessEnvironment.systemEnvironment();env.insert('PYTHONIOENCODING','utf-8');self.process.setProcessEnvironment(env)
         self.process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)

@@ -1,19 +1,21 @@
 # ASC · Atomistic Structure Construction
 
-[English](README.md) · [下载 ASC v0.3.1 源码预览版](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.1-preview/ASC-v0.3.1-preview.zip) · [操作手册](OPERATION_MANUAL.md)
+[English](README.md) · [下载 ASC v0.3.2 源码预览版](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) · [操作手册](OPERATION_MANUAL.md)
 
 先说「建一块铜晶体」。在三维窗口里转动晶体看一看，再接着说「把最靠近中心的那个铜原子删掉」。
 
-**第一次做原子建模，就可以从这样的两轮对话开始。** 你描述想要的结构，ASC 通过本机 Ollama 小模型规划步骤，再在同一个工作台调用 Atomsk、ASE 等已安装的工具来建模。你可以边看边改，确认后导出 XYZ 或 LAMMPS 数据，省去查找多套命令和来回切换软件的时间。装好模型和工具后，AI 规划就在本机完成，无需在线大模型。
+**第一次做原子建模，就可以从这样的两轮对话开始。** 你描述想要的结构，ASC 通过本机 Ollama 或 LM Studio 中的小模型规划步骤，再在同一个工作台调用 Atomsk、ASE 等已安装的工具来建模。你可以边看边改，确认后导出 XYZ 或 LAMMPS 数据，省去查找多套命令和来回切换软件的时间。装好模型和工具后，AI 规划就在本机完成，无需在线大模型。
 
 在开发实测中，**本地 Qwen 3.5 4B 小模型**生成的方案已成功构建 480 原子的铜超晶胞和 2,048 原子的 Fe–Cr–Ni 固溶体。想看看复杂结构长什么样？下面的案例展示了 Cu/Ni 共格界面，以及含 **141,480 个原子**的多晶与碳纳米管组合。[试做铜晶体单空位](#试试两轮对话构建一个单空位) · [查看复杂建模结果图](#ai-建模成功案例)
+
+**先装模型还是先装 ASC 都可以。** 启动 Ollama 或 LM Studio 本地服务后，ASC 会在启动时读取对话模型列表，空闲时每 15 秒自动更新。刚装好新模型，点一下「刷新模型」就能选择，无需重装 ASC。
 
 **从历史版本继续建模。** 选中任一已完成的版本，就能在此基础上尝试新方案。例如，给铜基底加上金球后，可以回到最初的铜基底，另做一个带孔的版本。原有结果仍可查看。对于能够完整解析的指令，程序在本地模型不可用时也能执行。
 
 | 平台 | 下载 | 安装 |
 | --- | --- | --- |
-| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.1-preview/ASC-v0.3.1-preview.zip) | [Windows 指南](INSTALL.md) |
-| macOS（Apple Silicon 与 Intel） | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.1-preview/ASC-v0.3.1-preview.zip) | [Mac 指南](INSTALL-macOS.md) |
+| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) | [Windows 指南](INSTALL.md) |
+| macOS（Apple Silicon 与 Intel） | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) | [Mac 指南](INSTALL-macOS.md) |
 
 | 案例 | 检查结果 |
 | --- | --- |
@@ -46,13 +48,13 @@ bash Install-macOS.command
 bash Start-macOS.command
 ```
 
-Apple Silicon 与 Intel 的 macOS 15 自动测试已通过依赖安装、无界面 GUI 构造及结构导出回读。目前提供源码预览版；交互式 GPU 显示、AI 完整建模流程及可选模拟引擎仍待验证。[查看 Mac 发布说明](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.1-preview)。
+Apple Silicon 与 Intel 的 macOS 15 自动测试已通过依赖安装、无界面 GUI 构造及结构导出回读。目前提供源码预览版；交互式 GPU 显示、AI 完整建模流程及可选模拟引擎仍待验证。[查看 Mac 发布说明](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.2-preview)。
 
 ### 试试两轮对话，构建一个单空位
 
 **FCC 铜晶体（108 个原子）→ 删除中心附近的一个原子（107 个）→ 导出 XYZ 或 LAMMPS 数据**
 
-安装 Ollama 和可选材料工具后，打开 **AI 协助生成模型**，先发送第一条要求。
+准备好本地对话模型和可选材料工具后，打开 **AI 协助生成模型**，先发送第一条要求。
 
 > 用 pymatgen 建一个名为 copper_block 的 FCC 铜晶体，晶格常数 3.615 Å，常规晶胞重复 3×3×3，三个方向均为非周期边界。显示结构。
 
@@ -65,14 +67,14 @@ Apple Silicon 与 Intel 的 macOS 15 自动测试已通过依赖安装、无界�
 ### 本地 AI 如何调用建模工具
 
 - **根据已有结构规划。** 助手可以识别独立组件、参考建模实例，并从支持的操作中选择步骤。你可以直接说明“保留基底”“只旋转颗粒”，也可以指定两个表面之间的距离。
-- **让工具实际生成坐标。** 本机 Ollama 模型提出步骤，工作台校验参数和依赖，再调用已安装的工具。Atomsk 和 ASE 提供晶体构建与几何操作，可选的 pymatgen、atomman 和 LAMMPS 分别补充表面与界面、缺陷以及特定形变等能力。
+- **让工具实际生成坐标。** 所选的本地模型提出步骤，工作台校验参数和依赖，再调用已安装的工具。Atomsk 和 ASE 提供晶体构建与几何操作，可选的 pymatgen、atomman 和 LAMMPS 分别补充表面与界面、缺陷以及特定形变等能力。
 - **看过结果再修改。** 三维预览、中间结构、执行日志和导出文件都可用于检查。对于支持修复的执行错误，助手可以查阅手册并从检查点重试。你可以用原子数、组件间距或导出回读结果判断这次修改是否符合要求。
 
-AI 推理通过本机 Ollama 服务完成。安装依赖、下载模型和在线查阅手册需要联网。你也可以使用五步建模工作台手动构建结构，或使用基于 OVITO 的 DXA 工具分析位错。
+AI 推理通过本机 Ollama 或 LM Studio 服务完成。安装依赖、下载模型和在线查阅手册需要联网。你也可以使用五步建模工作台手动构建结构，或使用基于 OVITO 的 DXA 工具分析位错。
 
 ### 在 Windows 上开始使用
 
-安装 64 位 Python 3.11，解压源码包，运行 `Install-Dependencies.cmd`，再双击 `Start-ZH.cmd`。使用 AI 时，启动 Ollama 并在界面选择本机已有的模型。要运行上面的空位示例，请在 Miniforge Prompt 中运行 `Install-Materials.cmd`。Atomsk 引擎需单独安装，LAMMPS 按需安装。[详细安装步骤](INSTALL.md)
+安装 64 位 Python 3.11，解压源码包，运行 `Install-Dependencies.cmd`，再双击 `Start-ZH.cmd`。使用 AI 时，启动 Ollama 或 LM Studio 本地服务，并在界面选择本机已有的模型。要运行上面的空位示例，请在 Miniforge Prompt 中运行 `Install-Materials.cmd`。Atomsk 引擎需单独安装，LAMMPS 按需安装。[详细安装步骤](INSTALL.md)
 
 **已验证范围。** 开发机上的独立环境已通过窗口启动、铜结构导出回读和单空位操作测试。自由指令建模、全新 Windows 安装和大型结构的 GPU 性能仍待更广泛验证。[预览版说明](RELEASE-BLOCKERS.txt)
 

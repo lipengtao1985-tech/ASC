@@ -1,19 +1,21 @@
 # ASC · Atomistic Structure Construction
 
-[中文版](README.zh-CN.md) · [Download ASC v0.3.1 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.1-preview/ASC-v0.3.1-preview.zip) · [Operation manual](OPERATION_MANUAL.md)
+[中文版](README.zh-CN.md) · [Download ASC v0.3.2 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) · [Operation manual](OPERATION_MANUAL.md)
 
 Start with “Build a copper crystal.” Rotate it in the 3D viewer, then say “Remove the atom closest to the center.”
 
-**That’s how you can start your first atomistic model.** Describe the structure you want. A small model running locally with Ollama plans the steps, and ASC calls installed tools such as Atomsk and ASE from a single workspace. Inspect the result, revise it in the same conversation, and export it as XYZ or LAMMPS data. This saves you from looking up separate commands and switching between programs. Once your model and tools are installed, AI planning runs on your computer without a cloud model.
+**That’s how you can start your first atomistic model.** Describe the structure you want. A small model running locally with Ollama or LM Studio plans the steps, and ASC calls installed tools such as Atomsk and ASE from a single workspace. Inspect the result, revise it in the same conversation, and export it as XYZ or LAMMPS data. This saves you from looking up separate commands and switching between programs. Once your model and tools are installed, AI planning runs on your computer without a cloud model.
 
 In development tests, plans from a **local Qwen 3.5 4B model** successfully built a 480-atom copper supercell and a 2,048-atom Fe–Cr–Ni solid solution. The gallery shows what more involved builds look like, including a Cu/Ni coherent interface and a **141,480-atom** polycrystal with a carbon nanotube. [Try the copper vacancy example](#try-a-crystal-and-a-single-vacancy) · [See the final structures](#successful-ai-modeling-examples)
+
+**Already have a local model?** Start Ollama or the LM Studio local server. ASC lists your chat models at launch and checks again every 15 seconds while idle. If you install a model later, click **Refresh models** to use it right away. No reinstall is needed.
 
 **Explore another version.** Select a completed result and click **Continue from this version** to try another design. After adding a gold sphere to a copper slab, for example, you can return to the original slab and cut a hole while keeping both results. ASC can also run fully parsed instructions when the local model is unavailable.
 
 | Platform | Download | Setup |
 | --- | --- | --- |
-| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.1-preview/ASC-v0.3.1-preview.zip) | [Windows guide](INSTALL.md) |
-| macOS (Apple Silicon and Intel) | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.1-preview/ASC-v0.3.1-preview.zip) | [Mac guide](INSTALL-macOS.md) |
+| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) | [Windows guide](INSTALL.md) |
+| macOS (Apple Silicon and Intel) | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) | [Mac guide](INSTALL-macOS.md) |
 
 | Example | What to check |
 | --- | --- |
@@ -46,13 +48,13 @@ bash Install-macOS.command
 bash Start-macOS.command
 ```
 
-Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.1-preview) for details.
+Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.2-preview) for details.
 
 ### Try a crystal and a single vacancy
 
 **FCC copper (108 atoms) → Remove one atom (107 atoms) → Export XYZ or LAMMPS data**
 
-With Ollama and the optional material tools installed, open **AI-assisted Modeling** and try these requests one at a time.
+With a local chat model and the optional material tools installed, open **AI-assisted Modeling** and try these requests one at a time.
 
 > Use pymatgen to build an FCC copper crystal named copper_block. Use a lattice constant of 3.615 Å and repeat the conventional cell 3 × 3 × 3. Use nonperiodic boundaries in all directions. Show the structure.
 
@@ -65,14 +67,14 @@ You can check the result yourself. A conventional FCC cell contains four atoms, 
 ### How local AI builds the model
 
 - **Plan from the current structure.** The assistant can separate a request into components, choose from supported operations and consult modeling examples. You can specify what to preserve, which component to move and the gap between two surfaces.
-- **Run the tools on your computer.** The selected Ollama model proposes the steps. The workbench checks parameters and dependencies, then calls the installed tools. Atomsk and ASE handle crystal and geometry operations. Optional adapters add pymatgen surfaces and interfaces, atomman defects and selected LAMMPS transformations.
+- **Run the tools on your computer.** The selected local model proposes the steps. The workbench checks parameters and dependencies, then calls the installed tools. Atomsk and ASE handle crystal and geometry operations. Optional adapters add pymatgen surfaces and interfaces, atomman defects and selected LAMMPS transformations.
 - **Inspect before the next edit.** Review the preview, intermediate structures, logs and output files. For supported failures, the assistant can consult manuals and retry from a checkpoint. Use the saved result and the checks for your task to decide whether the structure is ready.
 
-Model inference uses your local Ollama service at `localhost:11434`. Dependency installation, model downloads and online manual lookup need network access. You can also build step by step in the manual workbench and inspect defects with the OVITO-based DXA tools.
+ASC connects to local Ollama or LM Studio for inference. Dependency installation, model downloads and online manual lookup need network access. You can also build step by step in the manual workbench and inspect defects with the OVITO-based DXA tools.
 
 ### Run the Windows preview
 
-Install Python 3.11 x64, extract the download, run `Install-Dependencies.cmd`, then launch `Start-EN.cmd`. For AI, start Ollama and select a model already installed on your machine. For the vacancy example, run `Install-Materials.cmd` from a Miniforge Prompt. The guide covers separate Atomsk installation and optional LAMMPS support. [Installation guide](INSTALL.md)
+Install Python 3.11 x64, extract the download, run `Install-Dependencies.cmd`, then launch `Start-EN.cmd`. For AI, start Ollama or the LM Studio server and select a local chat model. For the vacancy example, run `Install-Materials.cmd` from a Miniforge Prompt. The guide covers separate Atomsk installation and optional LAMMPS support. [Installation guide](INSTALL.md)
 
 **Tested scope.** Isolated environments on the development Windows machine passed GUI startup, Cu structure export and readback, and the crystal-to-vacancy sequence. Open-ended AI planning, fresh Windows installations and large-model GPU performance still need broader testing. [Preview limitations](RELEASE-BLOCKERS.txt)
 

@@ -4,6 +4,7 @@ from pathlib import Path
 from model_recipes import BY_ID,new_steps
 from ai_planner import chat as model_chat,schema_for,knowledge,normalize_inactive,validate_plan,validate_request
 from ollama_service import tags
+from local_models import require_model
 
 def chat(model,messages,schema,session,**kwargs):
     try:return model_chat(model,messages,schema,session,**kwargs)
@@ -16,8 +17,8 @@ def chat(model,messages,schema,session,**kwargs):
 POLICY='''你是ASC（Atomistic Structure Construction）的建模助手，依照实例使用 Atomsk。用户已授权先构建合理的第一版：未指定尺寸、晶向、半径、晶粒数、格式时直接采用所选例子的默认值，写入 assumptions，不询问是否采用默认值。明确给定的要求必须保留。根据材料采用合理的晶格类型和晶格常数，声明示例近似值，不能声称已做能量弛豫。仅输出可由例子真实实现的几何模型。普通缺省参数不得放 questions；只有例子不能表达核心结构或明确要求互相矛盾时才报告具体限制。后续修改沿用 previous_plan 中未要求改变的参数。输出 steps 的参数，不输出任意代码。'''
 
 def generate(task,project):
-    model=task.get('model','qwen3.5:9b');s=requests.Session();s.trust_env=False
-    if model not in [m['name'] for m in tags(s)]:raise ValueError('本地模型不可用')
+    model=task.get('model') or '';s=requests.Session();s.trust_env=False
+    model=require_model(tags(s,model),model)
     menu=[{'id':k,'title':v['title'],'summary':v['summary']} for k,v in BY_ID.items()]
     schema={'type':'object','properties':{'route':{'type':'string','enum':list(BY_ID)},'reason':{'type':'string','maxLength':100}},'required':['route','reason'],'additionalProperties':False}
     context={k:task.get(k) for k in ['query','previous_plan','execution_feedback','task_state','modeling_methods']}

@@ -140,16 +140,16 @@ def generate(task,project):
     from command_knowledge import build
     import requests
     context=conversation_context(task)
-    project=Path(project);model=task.get('model','qwen3.5:9b');query=task['query']
-    if model not in ['gpt-oss:20b','gpt-oss:20b-fast','gpt-oss:20b-short','qwen3.5:9b','qwen3:8b','qwen3.5:4b','ZCode'] or not isinstance(query,str) or not 0<len(query)<=6000:raise ValueError('无效任务')
+    project=Path(project);model=task.get('model') or '';query=task['query']
+    from local_models import require_model, unload
+    if not isinstance(query,str) or not 0<len(query)<=6000:raise ValueError('无效任务')
     if model=='ZCode':
         from zcode_backend import Session,runtime
         runtime();session=Session(project)
     else:
         session=requests.Session();session.trust_env=False
         from ollama_service import tags as ollama_tags
-        tags=ollama_tags(session)
-        if model not in [m['name'] for m in tags]:raise ValueError('本机模型不可用')
+        model=require_model(ollama_tags(session,model),model)
     from requirement_planner import analyze
     print('整理独立要求、组件五步路线和界面选项…',flush=True)
     requirements=analyze(task,context,model,session,project);analysis=requirements['analysis']
@@ -163,7 +163,7 @@ def generate(task,project):
         plan={'route':'commands','summary':'需要先澄清模拟空间与原子组件，已保留已有材料与几何要求，未执行任何构建命令。','assumptions':[],'questions':clarification,'files':[],'commands':[]}
         result={'plan':plan,'model':model,'status':'needs_input','requirements':None,'reuse':{'steps':0}}
         (project/'ai-plan.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
-        session.post('http://localhost:11434/api/generate',json={'model':model,'keep_alive':0},timeout=5)
+        unload(session,model)
         print('模拟盒被误列为组件，已暂停并保留需求，等待澄清盒子类型与尺寸。',flush=True);return result
     pending=[i for i in analysis['interfaces'] if i['id'] not in requirements['accepted']]
     if pending:
@@ -171,7 +171,7 @@ def generate(task,project):
         plan={'route':'commands','summary':f"已整理 {len(analysis['requirements'])} 条要求、{len(analysis['components'])} 个组件；先确认界面处理，再生成组合命令。",'assumptions':[],'questions':questions,'files':[],'commands':[],'requirements':analysis,'interface_decisions':requirements.get('interface_decisions',[])}
         result={'plan':plan,'model':model,'status':'needs_interface','requirements':requirements,'reuse':{'steps':0}}
         (project/'ai-plan.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
-        session.post('http://localhost:11434/api/generate',json={'model':model,'keep_alive':0},timeout=5)
+        unload(session,model)
         print('已列出界面候选方案，等待操作者选择。',flush=True);return result
     path=DATA/'command-knowledge.json';data=json.loads(path.read_text(encoding='utf-8')) if path.exists() else build()
     entries=[e for e in data['entries'] if not e.get('unsupported')]
@@ -185,7 +185,7 @@ def generate(task,project):
         plan={'route':'commands','summary':'已保留当前需求；补充以下参数后继续当前建模。','assumptions':[],'questions':selected['questions'],'files':[],'commands':[]}
         result={'plan':plan,'model':model,'status':'needs_input','requirements':requirements,'reuse':{'steps':0}}
         (project/'ai-plan.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
-        session.post('http://localhost:11434/api/generate',json={'model':model,'keep_alive':0},timeout=5)
+        unload(session,model)
         print('需求已记住，等待补充必要参数。',flush=True);return result
     ids=selected['ids'];sources=[]
     audit_path=BASE/'command-audit.json'
@@ -217,7 +217,7 @@ def generate(task,project):
         (project/'ai-plan.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');print('命令依赖检查通过。',flush=True)
         return result
     finally:
-        try:session.post('http://localhost:11434/api/generate',json={'model':model,'keep_alive':0},timeout=5)
+        try:unload(session,model)
         except requests.RequestException:pass
 
 if __name__=='__main__':

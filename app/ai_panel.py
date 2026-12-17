@@ -2,19 +2,21 @@ from paths import DATA
 import json,sys,time,os
 from pathlib import Path
 from PySide6.QtCore import QProcess,QTimer,QProcessEnvironment
-from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,QPushButton,QPlainTextEdit,QTreeWidget,QTreeWidgetItem,QSplitter,QMessageBox,QCheckBox,QTabWidget
+from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QPlainTextEdit,QTreeWidget,QTreeWidgetItem,QSplitter,QMessageBox,QCheckBox,QTabWidget
 from paths import BASE
 from ai_planner import validate_plan,normalize_inactive
 from project_lifecycle import stop_process,validate
+
+from model_picker import ModelPicker
 
 class AIPanel(QWidget):
     def __init__(self,owner):
         super().__init__();self.owner=owner;self.process=None;self.project=None;self.plan=None;self.builder=None;self.auto=False;self.executing=False;self.logs='';self.history=[];self.last_plan=None;self.previous_project=None;self.restoring=False;self.requirements_state=None;self.repair_attempt=0;self.retry_epoch=0
         layout=QVBoxLayout(self);title=QLabel('AI 建模助手');title.setStyleSheet('font-size:20px;font-weight:bold;color:#185abd');layout.addWidget(title)
-        note=QLabel('使用本机 Ollama 进行规划；需要先安装并选择可用模型。软件校验方案后执行建模。源码预览版不包含 ZCode。');note.setWordWrap(True);layout.addWidget(note)
+        note=QLabel('使用本机 Ollama 或 LM Studio 进行规划；需要先安装并选择可用模型。软件校验方案后执行建模。源码预览版不包含 ZCode。');note.setWordWrap(True);layout.addWidget(note)
         self.conversation=QPlainTextEdit();self.conversation.setReadOnly(True);self.conversation.setMaximumHeight(85);self.conversation.setPlaceholderText('连续对话记录：可以补充尺寸、修改元素，或根据运行结果修订方案。');layout.addWidget(self.conversation)
         self.query=QPlainTextEdit();self.query.setPlaceholderText('例如：构建 Cu FCC 单晶，a=3.615 Å，重复 8×8×8，保留完整块体，不删除原子，输出 LAMMPS 和 CFG。');self.query.setMaximumHeight(90);layout.addWidget(self.query)
-        row=QHBoxLayout();layout.addLayout(row);self.model=QComboBox();self.model.addItems(['gpt-oss:20b','gpt-oss:20b-fast','gpt-oss:20b-short','qwen3.5:9b','qwen3.5:4b','qwen3:8b']);row.addWidget(self.model)
+        row=QHBoxLayout();layout.addLayout(row);self.model=ModelPicker(self);row.addWidget(self.model)
         self.new_chat_button=QPushButton('新对话');self.new_chat_button.clicked.connect(self.new_chat);row.addWidget(self.new_chat_button)
         self.plan_button=QPushButton('发送 / 修订方案');self.plan_button.clicked.connect(lambda:self.start(False));row.addWidget(self.plan_button)
         self.auto_button=QPushButton('修订并运行');self.auto_button.clicked.connect(lambda:self.start(True));row.addWidget(self.auto_button)
@@ -25,7 +27,7 @@ class AIPanel(QWidget):
         from requirement_ui import RequirementDiscussion
         self.plan_tabs=QTabWidget();layout.addWidget(self.plan_tabs,1);self.discussion=RequirementDiscussion(self);self.plan_tabs.addTab(self.discussion,'需求与界面讨论');body=QSplitter();self.plan_tabs.addTab(body,'命令方案');self.tree=QTreeWidget();self.tree.setHeaderLabels(['构建步骤 / 参数','方案值']);body.addWidget(self.tree)
         self.details=QPlainTextEdit();self.details.setReadOnly(True);body.addWidget(self.details);body.setSizes([700,550])
-        self.status=QLabel('就绪 · Ollama 使用 localhost:11434');self.status.setWordWrap(True);layout.addWidget(self.status)
+        self.status=QLabel('就绪 · 本地模型自动检测');self.status.setWordWrap(True);layout.addWidget(self.status)
         row=QHBoxLayout();layout.addLayout(row);b=QPushButton('在建模工作台查看 / 调整');b.clicked.connect(self.show_builder);row.addWidget(b)
         b=QPushButton('查看使用规则与来源');b.clicked.connect(self.show_knowledge);row.addWidget(b);row.addStretch()
         self.timer=QTimer(self);self.timer.timeout.connect(self.monitor);self.timer.start(300)
@@ -43,13 +45,13 @@ class AIPanel(QWidget):
         filename=os.environ.get('ATOMSK_SESSION_FILE','ai-session.json')
         if Path(filename).name!=filename:return
         path=DATA/filename;tmp=path.with_suffix('.tmp')
-        tmp.write_text(json.dumps({'project':str(self.project) if self.project else None,'previous_project':str(self.previous_project) if self.previous_project else None,'history':self.history,'last_plan':self.last_plan,'draft':self.query.toPlainText(),'requirements_state':self.requirements_state,'interface_choices':self.discussion.snapshot(),'backend':self.model.currentText()},ensure_ascii=False,indent=2),encoding='utf-8');tmp.replace(path)
+        tmp.write_text(json.dumps({'project':str(self.project) if self.project else None,'previous_project':str(self.previous_project) if self.previous_project else None,'history':self.history,'last_plan':self.last_plan,'draft':self.query.toPlainText(),'requirements_state':self.requirements_state,'interface_choices':self.discussion.snapshot(),'backend':self.model.preferred or self.model.currentText()},ensure_ascii=False,indent=2),encoding='utf-8');tmp.replace(path)
     def restore_session(self):
         path=DATA/os.environ.get('ATOMSK_SESSION_FILE','ai-session.json')
         if not path.is_file():return
         self.restoring=True
         try:
-            state=json.loads(path.read_text(encoding='utf-8'));self.model.setCurrentText(state.get('backend','qwen3.5:9b'));root=validate(state['project']) if state.get('project') else None
+            state=json.loads(path.read_text(encoding='utf-8'));self.model.restore(state.get('backend'));root=validate(state['project']) if state.get('project') else None
             if root and (root/'ai-plan.json').is_file() and 'plan' in json.loads((root/'ai-plan.json').read_text(encoding='utf8')):self.restore_plan(root/'ai-plan.json')
             else:
                 self.project=root;self.last_plan=state.get('last_plan');self.plan=None
@@ -64,7 +66,7 @@ class AIPanel(QWidget):
                 baseline=json.loads((self.previous_project/'ai-plan.json').read_text(encoding='utf8')).get('plan')
                 if baseline and baseline.get('route') in ('commands','tools'):
                     self.owner.commands.load_plan(baseline,self.previous_project);self.builder=self.owner.commands.runner
-            self.model.setCurrentText(state.get('backend',self.model.currentText()))
+            self.model.restore(state.get('backend'))
             self.status.setText('已恢复上次对话和工程；可以直接继续修改。');self.update_controls()
         except (ValueError,TypeError,KeyError,OSError):self.status.setText('上次会话未能完整恢复，可通过打开项目继续。')
         finally:self.restoring=False
@@ -104,7 +106,7 @@ class AIPanel(QWidget):
         self.render_history()
         self.project=self.owner.directory();self.plan=None;self.executing=False;self.auto=auto;self.logs='';self.tree.clear();self.details.clear()
         self.save_conversation()
-        path=self.project/'ai-task.json';path.write_text(json.dumps({'query':query,'task_state':getattr(self,'task_state',{}),'model':self.model.currentText(),'conversation':self.history[-12:],'previous_plan':previous,'execution_feedback':feedback,'previous_project':str(self.previous_project) if self.previous_project else None,'previous_requirements':self.requirements_state['analysis'] if self.requirements_state else None,'confirmed_constraints':(self.requirements_state or {}).get('confirmed_constraints',{}),'action':action,'interface_decisions':interface_decisions or []},ensure_ascii=False,indent=2),encoding='utf-8')
+        path=self.project/'ai-task.json';path.write_text(json.dumps({'query':query,'task_state':getattr(self,'task_state',{}),'model':self.model.selected(),'conversation':self.history[-12:],'previous_plan':previous,'execution_feedback':feedback,'previous_project':str(self.previous_project) if self.previous_project else None,'previous_requirements':self.requirements_state['analysis'] if self.requirements_state else None,'confirmed_constraints':(self.requirements_state or {}).get('confirmed_constraints',{}),'action':action,'interface_decisions':interface_decisions or []},ensure_ascii=False,indent=2),encoding='utf-8')
         task_payload=json.loads(path.read_text(encoding='utf-8'));task_payload['auto_repair']=self.retry_box.isChecked();path.write_text(json.dumps(task_payload,ensure_ascii=False,indent=2),encoding='utf-8')
         self.process=QProcess(self);proc=self.process;proc.setWorkingDirectory(str(self.project));env=QProcessEnvironment.systemEnvironment();env.insert('PYTHONIOENCODING','utf-8');proc.setProcessEnvironment(env);proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         proc.readyReadStandardOutput.connect(self.read_output);proc.finished.connect(self.finished);proc.errorOccurred.connect(self.failed_start)
@@ -266,8 +268,8 @@ class AIPanel(QWidget):
                 query=json.loads(taskfile.read_text(encoding='utf-8')).get('query','')
                 if isinstance(query,str) and len(query)<=6000:self.submitted_query=query
             except (ValueError,OSError):pass
-        if result.get('model') in ['gpt-oss:20b','gpt-oss:20b-fast','gpt-oss:20b-short','qwen3:8b','qwen3.5:4b','qwen3.5:9b','ZCode']:
-            self.model.blockSignals(True);self.model.setCurrentText(result['model']);self.model.blockSignals(False)
+        if result.get('model'):
+            self.model.blockSignals(True);self.model.restore(result['model']);self.model.blockSignals(False)
         visible={'route':plan['route'],'steps':{s['key']:dict(s['params']) for s in steps}};normalize_inactive(visible)
         for i,s in enumerate(steps):
             top=QTreeWidgetItem(self.tree,[f'{i+1}. {s["title"]}',''])

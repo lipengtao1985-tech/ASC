@@ -165,7 +165,11 @@ def check_budget(steps,index,limit):
         if p['kind'] in ['三维多晶','柱状多晶','双晶粒界面']:count=math.ceil(count*1.2)
     if count>limit:raise ValueError(f'AI 自动构建预计 {count:,} 个原子，超过 {limit:,} 上限；请减小规模或在手动工作台评估后执行。')
 
+from local_models import LM_PREFIX, base_url, lm_chat, local_request, require_model, unload
+
 def chat(model,messages,schema,session,keep='3m',max_tokens=2600,context_tokens=None):
+    if model.startswith(LM_PREFIX):
+        return lm_chat(session,model,messages,schema,max_tokens)
     if model=='ZCode':
         from zcode_backend import chat as zchat
         return zchat(messages,schema,session.project)
@@ -175,7 +179,7 @@ def chat(model,messages,schema,session,keep='3m',max_tokens=2600,context_tokens=
     is_oss=model.startswith('gpt-oss:')
     limit=420 if is_oss else 180
     payload=dict(model=model,messages=messages,format=schema,stream=True,think='low' if is_oss else False,keep_alive=keep,options={'temperature':0,'num_ctx':context_tokens,'num_predict':max_tokens+2048 if is_oss else max_tokens})
-    with session.post('http://localhost:11434/api/chat',json=payload,stream=True,timeout=(5,300 if is_oss else 150)) as response:
+    with local_request(session,'POST',base_url('ollama')+'/api/chat',json=payload,stream=True,timeout=(5,300 if is_oss else 150)) as response:
         response.raise_for_status()
         for line in response.iter_lines():
             if time.monotonic()-start>limit:raise TimeoutError(f'本地模型生成超过 {limit} 秒')
@@ -192,13 +196,13 @@ def chat(model,messages,schema,session,keep='3m',max_tokens=2600,context_tokens=
 
 def generate(task,project):
     import requests
-    project=Path(project);query=task['query'];model=task.get('model','qwen3.5:9b')
+    project=Path(project);query=task['query'];model=task.get('model') or ''
     if not isinstance(query,str) or not query.strip() or len(query)>6000:raise ValueError('需求长度应为 1—6000 字符')
-    if model not in ['gpt-oss:20b','gpt-oss:20b-fast','gpt-oss:20b-short','qwen3.5:9b','qwen3.5:4b','qwen3:8b']:raise ValueError('仅支持已配置的本地模型')
     session=requests.Session();session.trust_env=False
     from ollama_service import tags as ollama_tags
-    models={m['name']:m for m in ollama_tags(session)}
-    if model not in models:raise ValueError('本机模型不可用：'+model)
+    entries=ollama_tags(session,model)
+    model=require_model(entries,model)
+    models={m['name']:m for m in entries}
     special=['graphene','nanotube','vacancy','interstitial','edge','screw','loop','crack','official_boolean','official_box_pillar','official_box_array']
     routes=['five_step',*special]
     route_schema={'type':'object','properties':{'route':{'type':'string','enum':routes}},'required':['route'],'additionalProperties':False}
@@ -222,7 +226,7 @@ def generate(task,project):
             messages.extend([{'role':'assistant','content':json.dumps(raw,ensure_ascii=False)},{'role':'user','content':'程序校验失败，请仅修正方案，不改变需求：'+str(e)}]);print('正在进行一次本地修正…',flush=True)
     result=dict(status='needs_input' if raw['questions'] else 'ready',plan=raw,model=model,model_digest=models[model].get('digest'),trace=trace)
     (project/'ai-plan.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
-    try:session.post('http://localhost:11434/api/generate',json={'model':model,'keep_alive':0},timeout=5)
+    try:unload(session,model)
     except requests.RequestException:pass
     print('方案已保存并通过参数校验。',flush=True);return result
 

@@ -4,7 +4,7 @@
 
 This preview targets **64-bit Windows with Python 3.11 x64**. Its lock files select Windows/Python 3.11 artifacts. They are not general Linux, macOS, ARM, or arbitrary Python-version requirements.
 
-You receive source code and installation scripts, not a self-contained EXE. Internet access is needed to install dependencies. The application and optional environments can occupy several gigabytes; allow additional space for generated structures and checkpoints. No fixed memory or GPU minimum has been validated. Start with small structures and choose an Ollama model appropriate for your hardware.
+You receive source code and installation scripts, not a self-contained EXE. Internet access is needed to install dependencies. The application and optional environments can occupy several gigabytes; allow additional space for generated structures and checkpoints. No fixed memory or GPU minimum has been validated. Start with small structures and choose a local chat model appropriate for your hardware.
 
 The UI has English and Chinese startup entries. English instructions and a UI-label glossary are provided in the [operation manual](OPERATION_MANUAL.md).
 
@@ -104,25 +104,13 @@ Only exposed, validated adapter operations are available through the application
 
 ## 7. Optional local AI
 
-Install [Ollama](https://ollama.com/) separately, start its service, and install a model appropriate for your machine. The application uses:
+Install a chat model before or after ASC. Start [Ollama](https://ollama.com/) or enable the [LM Studio local server](https://lmstudio.ai/docs/developer/rest/list) on your computer. Choose a model that fits your memory and supports structured JSON replies.
 
-```text
-http://localhost:11434
-```
+ASC checks both services at startup and every 15 seconds when idle. Click **Refresh models** after installing or removing a model to update the list immediately. Your last selection is restored when available. The model stays fixed during an active job.
 
-Check installed models with:
-
-```bat
-ollama list
-```
-
-The current AI selector includes `gpt-oss:20b`, `qwen3.5:9b`, and `qwen3.5:4b`, plus locally defined `gpt-oss:20b-fast` and `gpt-oss:20b-short` names. **A selector entry is not an installed model.** The `-fast` and `-short` entries are local aliases and should not be assumed to exist in the public Ollama registry. Select only a model reported by your local service.
-
-For example, if you deliberately choose the 20B model and have sufficient hardware and storage:
-
-```bat
-ollama pull gpt-oss:20b
-```
+- Ollama uses the local `/api/tags` list on port `11434`. Check it with `ollama list`. A local `OLLAMA_HOST` can specify another port. ASC may try to start Ollama when you send a request.
+- LM Studio requires the native `/api/v1/models` endpoint and structured responses at `/v1/chat/completions`. The default port is `1234`. Set `ASC_LM_STUDIO_PORT` before launching ASC for another port. Entries start with `LM Studio ·`. Authenticated servers are not supported.
+- Discovery only queries loopback addresses. It does not search model folders, install weights, start inference or scan your network. Known embedding and cloud-only entries are filtered. If a model appears but cannot produce structured output, select another chat model.
 
 Model downloads are separate and potentially large. The application does not automatically install weights. No model benchmark or universal AI success rate is promised by this preview. ZCode integration is not distributed as a usable provider in this release.
 
