@@ -1,6 +1,6 @@
 # ASC · Atomistic Structure Construction
 
-[中文版](README.zh-CN.md) · [Download ASC v0.3.0 source preview](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.3.0-preview/ASC-v0.3.0-preview.zip) · [Operation manual](OPERATION_MANUAL.md)
+[中文版](README.zh-CN.md) · [Download ASC v0.3.1 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.1-preview/ASC-v0.3.1-preview.zip) · [Operation manual](OPERATION_MANUAL.md)
 
 Start with “Build a copper crystal.” Rotate it in the 3D viewer, then say “Remove the atom closest to the center.”
 
@@ -8,12 +8,12 @@ Start with “Build a copper crystal.” Rotate it in the 3D viewer, then say �
 
 In development tests, plans from a **local Qwen 3.5 4B model** successfully built a 480-atom copper supercell and a 2,048-atom Fe–Cr–Ni solid solution. The gallery shows what more involved builds look like, including a Cu/Ni coherent interface and a **141,480-atom** polycrystal with a carbon nanotube. [Try the copper vacancy example](#try-a-crystal-and-a-single-vacancy) · [See the final structures](#successful-ai-modeling-examples)
 
-**Atomsk Studio is now ASC.** Select a completed result and click **Continue from this version** to try another design. After adding a gold sphere to a copper slab, for example, you can return to the original slab and cut a hole while keeping both results. ASC can also run fully parsed instructions when the local model is unavailable.
+**Explore another version.** Select a completed result and click **Continue from this version** to try another design. After adding a gold sphere to a copper slab, for example, you can return to the original slab and cut a hole while keeping both results. ASC can also run fully parsed instructions when the local model is unavailable.
 
 | Platform | Download | Setup |
 | --- | --- | --- |
-| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.3.0-preview/ASC-v0.3.0-preview.zip) | [Windows guide](INSTALL.md) |
-| macOS (Apple Silicon and Intel) | [ASC ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.3.0-preview/ASC-v0.3.0-preview.zip) | [Mac guide](INSTALL-macOS.md) |
+| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.1-preview/ASC-v0.3.1-preview.zip) | [Windows guide](INSTALL.md) |
+| macOS (Apple Silicon and Intel) | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.1-preview/ASC-v0.3.1-preview.zip) | [Mac guide](INSTALL-macOS.md) |
 
 | Example | What to check |
 | --- | --- |
@@ -46,7 +46,7 @@ bash Install-macOS.command
 bash Start-macOS.command
 ```
 
-Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/atomsk-studio/releases/tag/v0.3.0-preview) for details.
+Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.1-preview) for details.
 
 ### Try a crystal and a single vacancy
 
@@ -86,4 +86,4 @@ In the modeling workspace, prepare two slabs with specified orientations. Set th
 
 Open a reference structure with a known dislocation. Run DXA using its crystal type and compare the detected lines with the reference. See the [operation manual](OPERATION_MANUAL.md).
 
-If ASC helps with your research, consider starring the repository. To report a problem, include your platform, version and reproduction steps in [GitHub Issues](https://github.com/lipengtao1985-tech/atomsk-studio/issues).
+If ASC helps with your research, consider starring the repository. To report a problem, include your platform, version and reproduction steps in [GitHub Issues](https://github.com/lipengtao1985-tech/ASC/issues).

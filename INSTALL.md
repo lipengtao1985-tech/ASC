@@ -150,7 +150,7 @@ After installing material tools:
 
 | Setting | Purpose |
 |---|---|
-| `ATOMSK_STUDIO_DATA` | Project, session, and cache root; defaults to `%LOCALAPPDATA%\AtomskStudioPreview` |
+| `ASC_DATA` | Project, session, and cache root; new installations use `%LOCALAPPDATA%\ASC`. Existing installations keep their data directory unless overridden. |
 | `ATOMSK_ENGINE` | Full path to an independently installed Atomsk executable |
 | `ATOMSK_DOCS` | Optional replacement Atomsk HTML manual directory |
 | `ATOMSK_MATERIALS_PYTHON` | Optional material-tool interpreter override |
@@ -172,7 +172,7 @@ Source can be relocated, but Python virtual environments and Conda prefixes are 
 | Atomsk cannot be found | Run `Configure-Atomsk.cmd`, or check `ATOMSK_ENGINE` and `PATH`. |
 | Cannot connect to port 11434 | Start Ollama, check `ollama list`, and verify the selected model exists. The app may attempt a bounded local service start. |
 | Empty/failed OpenGL view | Update the graphics driver or try `set ATOMSK_RENDERER=cpu` before launching. Broad GPU compatibility remains unvalidated. |
-| Access denied while saving | Choose a writable `ATOMSK_STUDIO_DATA` directory; retain its existing contents before changing it. |
+| Access denied while saving | Choose a writable `ASC_DATA` directory; retain its existing contents before changing it. |
 | AI validation or execution error | Preserve the last successful version and inspect the project log. See the operation manual before retrying or changing the request. |
 
 ## 11. Scope of clean-environment testing

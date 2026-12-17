@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT/'app'))
 
 def main():
     with tempfile.TemporaryDirectory(prefix='atomsk-release-') as temp:
-        os.environ['ATOMSK_STUDIO_DATA'] = temp
+        os.environ['ASC_DATA'] = temp
         from PySide6.QtWidgets import QApplication
         from app import Window
         from paths import PROJECTS

@@ -1,6 +1,6 @@
 # ASC · Atomistic Structure Construction
 
-[English](README.md) · [下载 ASC v0.3.0 源码预览版](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.3.0-preview/ASC-v0.3.0-preview.zip) · [操作手册](OPERATION_MANUAL.md)
+[English](README.md) · [下载 ASC v0.3.1 源码预览版](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.1-preview/ASC-v0.3.1-preview.zip) · [操作手册](OPERATION_MANUAL.md)
 
 先说「建一块铜晶体」。在三维窗口里转动晶体看一看，再接着说「把最靠近中心的那个铜原子删掉」。
 
@@ -8,12 +8,12 @@
 
 在开发实测中，**本地 Qwen 3.5 4B 小模型**生成的方案已成功构建 480 原子的铜超晶胞和 2,048 原子的 Fe–Cr–Ni 固溶体。想看看复杂结构长什么样？下面的案例展示了 Cu/Ni 共格界面，以及含 **141,480 个原子**的多晶与碳纳米管组合。[试做铜晶体单空位](#试试两轮对话构建一个单空位) · [查看复杂建模结果图](#ai-建模成功案例)
 
-**Atomsk Studio 现已更名为 ASC。** 新版支持从已完成的历史版本继续建模。例如，给铜基底加上金球后，可以回到最初的铜基底，另做一个带孔的版本。原有结果仍可查看。对于能够完整解析的指令，程序在本地模型不可用时也能执行。
+**从历史版本继续建模。** 选中任一已完成的版本，就能在此基础上尝试新方案。例如，给铜基底加上金球后，可以回到最初的铜基底，另做一个带孔的版本。原有结果仍可查看。对于能够完整解析的指令，程序在本地模型不可用时也能执行。
 
 | 平台 | 下载 | 安装 |
 | --- | --- | --- |
-| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.3.0-preview/ASC-v0.3.0-preview.zip) | [Windows 指南](INSTALL.md) |
-| macOS（Apple Silicon 与 Intel） | [ASC ZIP](https://github.com/lipengtao1985-tech/atomsk-studio/releases/download/v0.3.0-preview/ASC-v0.3.0-preview.zip) | [Mac 指南](INSTALL-macOS.md) |
+| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.1-preview/ASC-v0.3.1-preview.zip) | [Windows 指南](INSTALL.md) |
+| macOS（Apple Silicon 与 Intel） | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.1-preview/ASC-v0.3.1-preview.zip) | [Mac 指南](INSTALL-macOS.md) |
 
 | 案例 | 检查结果 |
 | --- | --- |
@@ -46,7 +46,7 @@ bash Install-macOS.command
 bash Start-macOS.command
 ```
 
-Apple Silicon 与 Intel 的 macOS 15 自动测试已通过依赖安装、无界面 GUI 构造及结构导出回读。目前提供源码预览版；交互式 GPU 显示、AI 完整建模流程及可选模拟引擎仍待验证。[查看 Mac 发布说明](https://github.com/lipengtao1985-tech/atomsk-studio/releases/tag/v0.3.0-preview)。
+Apple Silicon 与 Intel 的 macOS 15 自动测试已通过依赖安装、无界面 GUI 构造及结构导出回读。目前提供源码预览版；交互式 GPU 显示、AI 完整建模流程及可选模拟引擎仍待验证。[查看 Mac 发布说明](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.1-preview)。
 
 ### 试试两轮对话，构建一个单空位
 
@@ -86,4 +86,4 @@ ASC 是独立集成项目，应用源码采用 GPL-3.0-or-later 许可。[许可
 
 打开含已知位错的参考结构，按其晶体类型运行 DXA，并将识别出的位错线与参考结果比较。参见[操作手册](OPERATION_MANUAL.md)。
 
-如果 ASC 对你的研究有帮助，欢迎点 Star。遇到问题时，可在 [GitHub Issues](https://github.com/lipengtao1985-tech/atomsk-studio/issues) 附上平台、版本和复现步骤。
+如果 ASC 对你的研究有帮助，欢迎点 Star。遇到问题时，可在 [GitHub Issues](https://github.com/lipengtao1985-tech/ASC/issues) 附上平台、版本和复现步骤。

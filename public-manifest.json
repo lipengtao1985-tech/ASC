@@ -8,6 +8,82 @@
     "sha256": "e8c68114c2b75aaf333d37ef52c2197b142bb42bf9be14a907f54336befb4dde"
   },
   {
+    "path": "Configure-Atomsk.cmd",
+    "sha256": "32b692487ea2291b8b68245bc781b6e5f821df3af7c0f37b9464285f2c2925f3"
+  },
+  {
+    "path": "INSTALL-macOS.md",
+    "sha256": "503af5c141fd7f774ad00b3be0a1748dd6eee516e869498e75c0b1f0f02477ea"
+  },
+  {
+    "path": "INSTALL.md",
+    "sha256": "39e93fcabd4921b0d2728f6471238a00b7cb83f47663ddb67851c1a0c1baa94c"
+  },
+  {
+    "path": "Install-Dependencies.cmd",
+    "sha256": "924d6d4e84125f7855cc47ce7f01ec5dad4cdc4cb35def66bc6ff9cd38357188"
+  },
+  {
+    "path": "Install-LAMMPS.cmd",
+    "sha256": "ebcf30d621536cbcb3f1668f8f7c0ba191ef8383d5768e540764a0acbde46a25"
+  },
+  {
+    "path": "Install-Materials.cmd",
+    "sha256": "b915b10eb3ba266cd7adf313954da1e323748e758476df43b7afb99cb42951a5"
+  },
+  {
+    "path": "Install-macOS.command",
+    "sha256": "375b9dac78e93085e6efd2fa79b54646586149b89444932e9ed3c3482e63193c"
+  },
+  {
+    "path": "LICENSE",
+    "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+  },
+  {
+    "path": "LICENSE-SCOPE.txt",
+    "sha256": "6fe9ea488cd6c35380da7f1f7911fb8151fea9630e39f52fa58f598327528771"
+  },
+  {
+    "path": "OPERATION_MANUAL.md",
+    "sha256": "f5b546597cbda6e58263b05b486d907c709618cbb9df7b59d202b331adac6746"
+  },
+  {
+    "path": "README.md",
+    "sha256": "3b01510b5db0ff303fdef833c546ba5bdb9dcbdd95ef36419a4a5f9f81ea33f4"
+  },
+  {
+    "path": "README.txt",
+    "sha256": "de23e6995b4d554c0ecdb0e307f0e743f905cf1c2a989921867e1261b7ddc790"
+  },
+  {
+    "path": "README.zh-CN.md",
+    "sha256": "2ae8b39845b2a83a8df4343ca0aac329a71862f8719259203b96078656e446aa"
+  },
+  {
+    "path": "RELEASE-BLOCKERS.txt",
+    "sha256": "cb31f6756942ae4a239c18e52ef384b0e044e9b6e5afa5d88dfd556da293e943"
+  },
+  {
+    "path": "Start-ASC.cmd",
+    "sha256": "42000d9132c5c5bf56d0413e5c2fd6cac59fc490ab8a71567fe2c6d401645402"
+  },
+  {
+    "path": "Start-EN.cmd",
+    "sha256": "4dba4eb9f564ead4bf219823b699d6719760a1def16701d86eb8bfe062a9e259"
+  },
+  {
+    "path": "Start-ZH.cmd",
+    "sha256": "2ac9a0c76b83890d29e640627bd5261d629b19f8cd3f4d0c1c61d8901defbc17"
+  },
+  {
+    "path": "Start-macOS.command",
+    "sha256": "580c5711b4cc5e30aa904673d5ed16f33966fe7f1d03d58742b5ec09c5d26d15"
+  },
+  {
+    "path": "THIRD-PARTY-NOTICES.txt",
+    "sha256": "f1175bb0b3bfe3fb7edb87597f4d07f3aec4737269cee8b874bfb251ed290aff"
+  },
+  {
     "path": "app/ai_model_workspace.py",
     "sha256": "6d2164c5e871dd2c34f049bd4cb516239cc207e8e2e2d796bbc5ac8f73eb935a"
   },
@@ -241,7 +317,7 @@
   },
   {
     "path": "app/paths.py",
-    "sha256": "ede67e0adaeb2b22f609fb8774b28df01e333eb993d90e892a3a7bfe577b6f66"
+    "sha256": "fd466331d2c8bf447d13d1ff61f5d0ab88256755955206c9efe93d49425858c6"
   },
   {
     "path": "app/polycrystal_cnt.py",
@@ -253,7 +329,7 @@
   },
   {
     "path": "app/project_lifecycle.py",
-    "sha256": "fdd78ce13eb1983432f514c09408b0d74a98daf0c2c645d9900db249ed57e6d5"
+    "sha256": "5cab8b79a3684509ab3e446bdedd9c7a7b059fe969772c6bf4aa27836c750b4c"
   },
   {
     "path": "app/region_contracts.py",
@@ -329,7 +405,7 @@
   },
   {
     "path": "build_source_archive.py",
-    "sha256": "09e339d526f7d8ed2334e31c180b2cd5721c72c3aefdc055f883b5c2c827cb79"
+    "sha256": "0b7a1804cab11b53fb7e3fad79636fd1a3220c337f628707c4148f4107989bc5"
   },
   {
     "path": "ci/windows-smoke.yml.example",
@@ -340,10 +416,6 @@
     "sha256": "dccdf6187ca7de4fd5a8a42ecd01bdfba95f9f4a9441d2192ee3c58376ef6c02"
   },
   {
-    "path": "Configure-Atomsk.cmd",
-    "sha256": "32b692487ea2291b8b68245bc781b6e5f821df3af7c0f37b9464285f2c2925f3"
-  },
-  {
     "path": "configure.py",
     "sha256": "e32497abec157e896b803718f499727e00622c1983b535ba666e7cf49fa52ca5"
   },
@@ -352,16 +424,16 @@
     "sha256": "e6ed0df746c74f20a1e51dfc300ccb72f1211363a86feaa5ebaed6fba3cde9da"
   },
   {
+    "path": "docs/ai-examples/Cu-TiB2-side-90deg.png",
+    "sha256": "b709c0c096a1cd98947724c777d789400b0dc8811ac6a463512752091c243d12"
+  },
+  {
     "path": "docs/ai-examples/cu-ni-interface.png",
     "sha256": "3d02f2fb5f51e0686099d22dd6a0c34f182ec5cabca5d58368e4c4a64593a747"
   },
   {
     "path": "docs/ai-examples/cu-tib2-dislocation.md",
     "sha256": "1fcb64555c9d8fdb87c0eab3d840f05277e6853c236874599e12f9bc288ac8b8"
-  },
-  {
-    "path": "docs/ai-examples/Cu-TiB2-side-90deg.png",
-    "sha256": "b709c0c096a1cd98947724c777d789400b0dc8811ac6a463512752091c243d12"
   },
   {
     "path": "docs/ai-examples/polycrystal-cnt.png",
@@ -808,6 +880,10 @@
     "sha256": "acbdce060710e7d0433f468060a37b4dee543a2be91ebc4c6641a9e2440e5251"
   },
   {
+    "path": "docs/en/progbe_Nthreads.html",
+    "sha256": "92a66c19d7dc0b739399170ef375d4779c67284e052664817b010b39c17d7d53"
+  },
+  {
     "path": "docs/en/progbe_configfile.html",
     "sha256": "3e8494a9c24d482ac1a4a952dcb8b08583a33bc26a89ce19f20f6c7c80cf1d29"
   },
@@ -822,10 +898,6 @@
   {
     "path": "docs/en/progbe_log.html",
     "sha256": "869e958d3994f98e506752dcfd15bfa50118d2760d18484fcd191fdde68bf559"
-  },
-  {
-    "path": "docs/en/progbe_Nthreads.html",
-    "sha256": "92a66c19d7dc0b739399170ef375d4779c67284e052664817b010b39c17d7d53"
   },
   {
     "path": "docs/en/progbe_ow.html",
@@ -1284,6 +1356,10 @@
     "sha256": "ac33ce7f489d80f29d056963c672d609cb348fc7d2201080125c6dcd16c339c6"
   },
   {
+    "path": "docs/fr/progbe_Nthreads.html",
+    "sha256": "77e2cd989c8e4ba7a1209cac2b08209d7dd1821b516772020bab32e578e91ae2"
+  },
+  {
     "path": "docs/fr/progbe_configfile.html",
     "sha256": "3ac71ddba3f948dc2860a13b35f391b36b398532e7687ed3340252fac80a600c"
   },
@@ -1298,10 +1374,6 @@
   {
     "path": "docs/fr/progbe_log.html",
     "sha256": "6eeb055f7e93f8d6b51ac090291011db445d75b69046afd85561a514d173eb6e"
-  },
-  {
-    "path": "docs/fr/progbe_Nthreads.html",
-    "sha256": "77e2cd989c8e4ba7a1209cac2b08209d7dd1821b516772020bab32e578e91ae2"
   },
   {
     "path": "docs/fr/progbe_ow.html",
@@ -1424,40 +1496,8 @@
     "sha256": "824d26c125e3f946fb7d575a70a8a7ed501a4aedc4200acc02e16a542c7cb176"
   },
   {
-    "path": "Install-Dependencies.cmd",
-    "sha256": "924d6d4e84125f7855cc47ce7f01ec5dad4cdc4cb35def66bc6ff9cd38357188"
-  },
-  {
-    "path": "Install-LAMMPS.cmd",
-    "sha256": "ebcf30d621536cbcb3f1668f8f7c0ba191ef8383d5768e540764a0acbde46a25"
-  },
-  {
-    "path": "Install-macOS.command",
-    "sha256": "375b9dac78e93085e6efd2fa79b54646586149b89444932e9ed3c3482e63193c"
-  },
-  {
-    "path": "INSTALL-macOS.md",
-    "sha256": "6b0ec534e1e853be1896e395f6ed882459ba24db5dcbb3bcdafbf159576fb77e"
-  },
-  {
-    "path": "Install-Materials.cmd",
-    "sha256": "b915b10eb3ba266cd7adf313954da1e323748e758476df43b7afb99cb42951a5"
-  },
-  {
-    "path": "INSTALL.md",
-    "sha256": "f9c085dcaa25b3fdc82fc04af83c18debf554182e50eb376cee70f84e4af8174"
-  },
-  {
     "path": "launch.py",
     "sha256": "0ca05779ab3b4b05a40c66e2379ccca6e905eba0b7660c2d3a12a95cf02c02a5"
-  },
-  {
-    "path": "LICENSE",
-    "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
-  },
-  {
-    "path": "LICENSE-SCOPE.txt",
-    "sha256": "6fe9ea488cd6c35380da7f1f7911fb8151fea9630e39f52fa58f598327528771"
   },
   {
     "path": "licenses/Atomsk-GPL-3.0.txt",
@@ -1466,6 +1506,18 @@
   {
     "path": "licenses/Atomsk-README.txt",
     "sha256": "7619fbfe4b65f6d067d8f4048ae430a0d57b3e2c2a8ff604d3596406ed5679cf"
+  },
+  {
+    "path": "licenses/python-packages/PySide6/PySide6-6.6.2.dist-info/LicenseRef-Qt-Commercial.txt",
+    "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3"
+  },
+  {
+    "path": "licenses/python-packages/PySide6_Addons/PySide6_Addons-6.6.2.dist-info/LicenseRef-Qt-Commercial.txt",
+    "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3"
+  },
+  {
+    "path": "licenses/python-packages/PySide6_Essentials/PySide6_Essentials-6.6.2.dist-info/LicenseRef-Qt-Commercial.txt",
+    "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3"
   },
   {
     "path": "licenses/python-packages/ase/ase-3.26.0.dist-info/licenses/LICENSE",
@@ -1512,12 +1564,12 @@
     "sha256": "1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04"
   },
   {
-    "path": "licenses/python-packages/jsonschema/jsonschema-4.19.2.dist-info/licenses/COPYING",
-    "sha256": "4f92a015a13c4d1a040bef018aa13430b4f1bc73b41b16bb846c346766de7439"
-  },
-  {
     "path": "licenses/python-packages/jsonschema-specifications/jsonschema_specifications-2025.9.1.dist-info/licenses/COPYING",
     "sha256": "42dcd63495f87b4eb7c7757afa379bb55a53f94afd7a5f657d9adf57236e515c"
+  },
+  {
+    "path": "licenses/python-packages/jsonschema/jsonschema-4.19.2.dist-info/licenses/COPYING",
+    "sha256": "4f92a015a13c4d1a040bef018aa13430b4f1bc73b41b16bb846c346766de7439"
   },
   {
     "path": "licenses/python-packages/kiwisolver/kiwisolver-1.5.1.dist-info/licenses/LICENSE",
@@ -1644,18 +1696,6 @@
     "sha256": "a5425f9dc14ac74d4c5f0b679e941f2442e32cca7452a4418d5b1a49893ebe4e"
   },
   {
-    "path": "licenses/python-packages/PySide6/PySide6-6.6.2.dist-info/LicenseRef-Qt-Commercial.txt",
-    "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3"
-  },
-  {
-    "path": "licenses/python-packages/PySide6_Addons/PySide6_Addons-6.6.2.dist-info/LicenseRef-Qt-Commercial.txt",
-    "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3"
-  },
-  {
-    "path": "licenses/python-packages/PySide6_Essentials/PySide6_Essentials-6.6.2.dist-info/LicenseRef-Qt-Commercial.txt",
-    "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3"
-  },
-  {
     "path": "licenses/python-packages/python-dateutil/python_dateutil-4.0.0.dist-info/licenses/AUTHORS.md",
     "sha256": "56004c45a95e9ee5582ea60f9a7ee42179c8594c7b9c245bbfb4a3445b4af640"
   },
@@ -1732,28 +1772,8 @@
     "sha256": "3cf060059617d3f19e971e5263b0f8694453adbbc4d05cbcce5e05d49c2aec53"
   },
   {
-    "path": "OPERATION_MANUAL.md",
-    "sha256": "f5b546597cbda6e58263b05b486d907c709618cbb9df7b59d202b331adac6746"
-  },
-  {
     "path": "preflight.py",
     "sha256": "cc6adb02f8faec550a3b69e91b6e11e3f69d430c3b1ca90d8f12675ee7ec58fd"
-  },
-  {
-    "path": "README.md",
-    "sha256": "7d3700d1f618aba58d6c1ed96eca816925864c28e33a210713cbd95627bd7a4f"
-  },
-  {
-    "path": "README.txt",
-    "sha256": "de23e6995b4d554c0ecdb0e307f0e743f905cf1c2a989921867e1261b7ddc790"
-  },
-  {
-    "path": "README.zh-CN.md",
-    "sha256": "5edef65c5a6801b007ab7bb02a4eb2c1ec2c39ff936994faba7435faef89d420"
-  },
-  {
-    "path": "RELEASE-BLOCKERS.txt",
-    "sha256": "cb31f6756942ae4a239c18e52ef384b0e044e9b6e5afa5d88dfd556da293e943"
   },
   {
     "path": "release-default.json",
@@ -1781,31 +1801,15 @@
   },
   {
     "path": "smoke_materials.py",
-    "sha256": "18bda166a53c9a63bdde7a616be820e415ed83505311ed0f0fb91fc7144b48e6"
+    "sha256": "a93106ac0b6d2d3d3d357da8eeb9a958391f4b51302b81c7ac1b7e1b1283b5f1"
   },
   {
     "path": "smoke_release.py",
-    "sha256": "63a718f0f19feac519c8ed2d2fa8460c351373fa940bfa830011b6b87f525fd9"
+    "sha256": "4c27d6ef88f8095a44e35aa71cf23d3c5e0024e34a628d34e4a55961345584a9"
   },
   {
-    "path": "Start-ASC.cmd",
-    "sha256": "42000d9132c5c5bf56d0413e5c2fd6cac59fc490ab8a71567fe2c6d401645402"
-  },
-  {
-    "path": "Start-AtomskStudio.cmd",
-    "sha256": "5ade766c5dbb1ab91a3e90d27439ad5b51c441910a4641d4b85706869ed15294"
-  },
-  {
-    "path": "Start-EN.cmd",
-    "sha256": "4dba4eb9f564ead4bf219823b699d6719760a1def16701d86eb8bfe062a9e259"
-  },
-  {
-    "path": "Start-macOS.command",
-    "sha256": "580c5711b4cc5e30aa904673d5ed16f33966fe7f1d03d58742b5ec09c5d26d15"
-  },
-  {
-    "path": "Start-ZH.cmd",
-    "sha256": "2ac9a0c76b83890d29e640627bd5261d629b19f8cd3f4d0c1c61d8901defbc17"
+    "path": "tests/test_asc_profile.py",
+    "sha256": "c88d6169a33ee0e9ffb01f7b9bf5f4caed8d3a7ad6465f3a53298983013fcfb4"
   },
   {
     "path": "tests/test_component_planner.py",
@@ -1822,9 +1826,5 @@
   {
     "path": "tests/test_intent_graph.py",
     "sha256": "2eeeba57cbacc26a362022b156a0997dc901f3e8a726d0a584308814c907dffc"
-  },
-  {
-    "path": "THIRD-PARTY-NOTICES.txt",
-    "sha256": "f1175bb0b3bfe3fb7edb87597f4d07f3aec4737269cee8b874bfb251ed290aff"
   }
 ]

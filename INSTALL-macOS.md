@@ -13,6 +13,6 @@ Install Atomsk separately and place `atomsk` on PATH, set `ATOMSK_ENGINE` to its
 
 For local AI, install and start Ollama separately and download a model appropriate for your memory. No model or engine is bundled. Windows-only Conda and LAMMPS lock files must not be used on macOS. Optional pymatgen/atomman/LAMMPS integration is not validated by this preview; configure a native environment through `ATOMSK_MATERIALS_PYTHON` if testing it.
 
-User data is stored under `~/Library/Application Support/AtomskStudioPreview`; override with `ATOMSK_STUDIO_DATA` when needed.
+New installations use `~/Library/Application Support/ASC`. Existing installations keep their data directory. Set `ASC_DATA` to override it.
 
 Dependencies use a separate macOS requirements file. It pins direct dependencies but is not a complete hashed platform lock. Keep the installation log when reporting a problem.

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT/'app'))
 
 with tempfile.TemporaryDirectory(prefix='materials-release-') as temp:
-    os.environ['ATOMSK_STUDIO_DATA'] = temp
+    os.environ['ASC_DATA'] = temp
     from material_runtime import invoke, capabilities
     assert all(capabilities().values()), capabilities()
     g, audit = invoke('pmg_bulk', {'material': 'Cu', 'repeat': [3,3,3], 'periodic': False}, Path(temp)/'bulk')

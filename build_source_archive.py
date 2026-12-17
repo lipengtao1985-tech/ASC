@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 TOP = '''README.md README.zh-CN.md INSTALL-macOS.md Install-macOS.command Start-macOS.command requirements-macos.txt Start-EN.cmd Start-ZH.cmd release-default.json INSTALL.md OPERATION_MANUAL.md README.txt LICENSE LICENSE-SCOPE.txt THIRD-PARTY-NOTICES.txt
 RELEASE-BLOCKERS.txt resources.json dependency-licenses.json materials-conda-provenance.json
 requirements-core.lock.txt requirements-lammps.lock.txt materials-conda-win64.lock.txt
-Start-ASC.cmd Start-AtomskStudio.cmd Install-Dependencies.cmd Install-Materials.cmd Install-LAMMPS.cmd
+Start-ASC.cmd Install-Dependencies.cmd Install-Materials.cmd Install-LAMMPS.cmd
 Configure-Atomsk.cmd launch.py configure.py preflight.py smoke_release.py smoke_materials.py
 collect_licenses.py lock_from_report.py build_source_archive.py .gitignore .gitattributes release-validation.json'''.split()
 
@@ -26,7 +26,7 @@ def files():
             raise ValueError('Missing public artifact: '+str(p.relative_to(ROOT)))
         if p.suffix == '.py':
             ast.parse(p.read_text(encoding='utf8'), filename=p.name)
-    return sorted(set(selected))
+    return sorted(set(selected), key=lambda p: p.relative_to(ROOT).as_posix())
 
 def build():
     selected = files()
@@ -44,11 +44,17 @@ def build():
         raise ValueError('Public-file scan needs review: '+', '.join(findings))
     manifest = [{'path':p.relative_to(ROOT).as_posix(), 'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
                 for p in selected]
-    destination = ROOT.parent/'ASC-v0.3.0-preview.zip'
+    destination = ROOT.parent/'ASC-v0.3.1-preview.zip'
     with zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED) as archive:
         for p in selected:
-            archive.write(p, 'ASC-preview/'+p.relative_to(ROOT).as_posix())
-        archive.writestr('ASC-preview/public-manifest.json', json.dumps(manifest, indent=2))
+            info = zipfile.ZipInfo('ASC-preview/'+p.relative_to(ROOT).as_posix())
+            info.create_system = 3
+            info.external_attr = (0o100755 if p.suffix == '.command' else 0o100644) << 16
+            archive.writestr(info, p.read_bytes(), zipfile.ZIP_DEFLATED)
+        info = zipfile.ZipInfo('ASC-preview/public-manifest.json')
+        info.create_system = 3
+        info.external_attr = 0o100644 << 16
+        archive.writestr(info, json.dumps(manifest, indent=2), zipfile.ZIP_DEFLATED)
     report = {'archive':destination.name, 'files':len(manifest)+1,
               'bytes':destination.stat().st_size, 'sha256':hashlib.sha256(destination.read_bytes()).hexdigest(),
               'scan':'limited high-confidence pattern scan passed',

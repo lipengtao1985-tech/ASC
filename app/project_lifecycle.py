@@ -9,14 +9,14 @@ def mark(path):
     if path.parent!=PROJECTS.resolve():raise ValueError('工程必须位于工作台 projects 目录内。')
     path.mkdir(parents=True,exist_ok=True)
     marker=path/MARKER
-    if not marker.exists():marker.write_text(json.dumps({'application':'AtomskStudio','id':uuid.uuid4().hex}),encoding='utf-8')
+    if not marker.exists():marker.write_text(json.dumps({'application':'ASC','id':uuid.uuid4().hex}),encoding='utf-8')
     return path
 
 def validate(path):
     raw=Path(path)
     if raw.is_symlink() or raw.resolve().parent!=PROJECTS.resolve():raise ValueError('不能清理工程目录以外的位置。')
     path=raw.resolve()
-    if json.loads((path/MARKER).read_text())['application']!='AtomskStudio':raise ValueError('工程归属标记无效。')
+    if json.loads((path/MARKER).read_text())['application'] not in ('ASC','AtomskStudio'):raise ValueError('工程归属标记无效。')
     for p in [path,*path.rglob('*')]:
         if p.is_symlink() or getattr(p.lstat(),'st_file_attributes',0)&stat.FILE_ATTRIBUTE_REPARSE_POINT:
             raise ValueError('工程含链接或目录联接，请先人工检查：'+str(p))
