@@ -7,3 +7,5 @@ pymatgen: MIT; https://github.com/materialsproject/pymatgen
 atomman: see installed package license and NIST notices; https://github.com/usnistgov/atomman
 LAMMPS: GPLv2; https://docs.lammps.org/stable/Intro_opensource.html ; optional separate installation, not bundled.
 All direct and transitive installed package metadata and license files will be inventoried by collect_licenses.py. Missing metadata is a review item, not a grant of rights.
+
+For project credits and package inventories, see docs/ACKNOWLEDGEMENTS.md.

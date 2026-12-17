@@ -1,6 +1,6 @@
 # ASC · Atomistic Structure Construction
 
-[中文版](README.zh-CN.md) · [Download ASC v0.3.2 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) · [Operation manual](OPERATION_MANUAL.md) · [Cite ASC](#cite-asc)
+[中文版](README.zh-CN.md) · [Download ASC v0.3.2 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) · [Operation manual](OPERATION_MANUAL.md) · [Cite ASC](#cite-asc) · [Acknowledgements](docs/ACKNOWLEDGEMENTS.md)
 
 Start with “Build a copper crystal.” Rotate it in the 3D viewer, then say “Remove the atom closest to the center.”
 
@@ -87,6 +87,10 @@ In the modeling workspace, prepare two slabs with specified orientations. Set th
 ### Dislocation inspection
 
 Open a reference structure with a known dislocation. Run DXA using its crystal type and compare the detected lines with the reference. See the [operation manual](OPERATION_MANUAL.md).
+
+### Acknowledgements
+
+We thank Pierre Hirel and the Atomsk contributors for the manuals behind ASC’s command catalog. We also thank the teams behind ASE, OVITO, pymatgen, atomman, LAMMPS, Ollama and the many libraries that support ASC. [See all project and package credits](docs/ACKNOWLEDGEMENTS.md).
 
 ### Cite ASC
 

@@ -1,6 +1,6 @@
 # ASC · Atomistic Structure Construction
 
-[English](README.md) · [下载 ASC v0.3.2 源码预览版](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) · [操作手册](OPERATION_MANUAL.md) · [引用 ASC](#引用-asc)
+[English](README.md) · [下载 ASC v0.3.2 源码预览版](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) · [操作手册](OPERATION_MANUAL.md) · [引用 ASC](#引用-asc) · [开源致谢](docs/ACKNOWLEDGEMENTS.md)
 
 ASC 是一款在本机运行的原子结构建模工具。你可以在同一个工作台中构建晶体、引入缺陷、查看三维结构，并将结果导出为 XYZ 或 LAMMPS 数据文件。
 
@@ -109,6 +109,10 @@ Cu/Ni 和 Fe/Cu 两组投影图均根据最终导出的 XYZ 坐标绘制，颜�
 | macOS 15（Apple Silicon 和 Intel） | 自动安装依赖、在无显示环境下创建图形界面、导出并重新读入结构 | GPU 交互显示、完整的 AI 建模流程、可选模拟引擎集成 |
 
 详见[预览版说明](RELEASE-BLOCKERS.txt)。
+
+## 开源致谢
+
+特别感谢 Pierre Hirel 和 Atomsk 社区编写的手册，ASC 的命令目录由此生成。感谢 ASE、OVITO、pymatgen、atomman、LAMMPS、Ollama 及各依赖项目的开发者和维护者。[查看完整致谢名单与各项目贡献](docs/ACKNOWLEDGEMENTS.md)。
 
 ## 引用 ASC
 

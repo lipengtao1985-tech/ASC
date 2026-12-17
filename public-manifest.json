@@ -57,7 +57,7 @@
   },
   {
     "path": "README.md",
-    "sha256": "1326117a633680df215c028a0d6215ba9c6f0ff2569a6bd95382283ad748220b"
+    "sha256": "2ba3eae17a7250f429e38c65b8dd3b2cd931530c735e995eb9f06d3f66217c5f"
   },
   {
     "path": "README.txt",
@@ -65,7 +65,7 @@
   },
   {
     "path": "README.zh-CN.md",
-    "sha256": "e9be26e0809017b1ce325c4ce258c19aefd1950c87892ad873fc6db0cf7eb96f"
+    "sha256": "ab0a796c5a7b61d9579f147a2c4b24258fb7e7244a9057912b2bb69dbed0a44e"
   },
   {
     "path": "RELEASE-BLOCKERS.txt",
@@ -89,7 +89,7 @@
   },
   {
     "path": "THIRD-PARTY-NOTICES.txt",
-    "sha256": "f1175bb0b3bfe3fb7edb87597f4d07f3aec4737269cee8b874bfb251ed290aff"
+    "sha256": "80db363d5e0ef400b1b7ddb1db8c360361a358b7113beb2662c768d2d1fd4ba9"
   },
   {
     "path": "app/ai_model_workspace.py",
@@ -438,6 +438,10 @@
   {
     "path": "dependency-licenses.json",
     "sha256": "e6ed0df746c74f20a1e51dfc300ccb72f1211363a86feaa5ebaed6fba3cde9da"
+  },
+  {
+    "path": "docs/ACKNOWLEDGEMENTS.md",
+    "sha256": "0c47b944d223b86f58b8b87bb8fa8d960a1814b9dc5fc169ae3719672fda363f"
   },
   {
     "path": "docs/ai-examples/Cu-TiB2-side-90deg.png",
