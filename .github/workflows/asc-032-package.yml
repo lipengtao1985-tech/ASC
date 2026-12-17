@@ -1,0 +1,27 @@
+name: Verify ASC v0.3.2 archive
+on:
+  push:
+    branches: [codex/asc-032-package]
+permissions:
+  contents: write
+jobs:
+  package:
+    if: github.repository == 'lipengtao1985-tech/ASC'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a30c99d16b8faa7c22700ba5957b1a1b98639644
+          persist-credentials: false
+      - name: Check the build against the reviewed ZIP and file list
+        run: |
+          python3 build_source_archive.py
+          echo '63c6ac220e7b467ff07a40abfb48429a6cf1e91fc7a81e02ed34d47c4d273172  ../ASC-v0.3.2-preview.zip' | sha256sum --check
+          unzip -p ../ASC-v0.3.2-preview.zip ASC-preview/public-manifest.json | cmp public-manifest.json -
+      - name: Attach the verified ZIP to the ASC draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v0.3.2-preview --repo lipengtao1985-tech/ASC --json isDraft,targetCommitish --jq '[.isDraft,.targetCommitish] | @tsv')" = $'true\ta30c99d16b8faa7c22700ba5957b1a1b98639644'
+          gh release upload v0.3.2-preview ../ASC-v0.3.2-preview.zip --repo lipengtao1985-tech/ASC
