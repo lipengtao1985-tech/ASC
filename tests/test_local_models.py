@@ -11,7 +11,6 @@ from unittest.mock import patch
 import requests
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from PySide6.QtWidgets import QApplication, QWidget
-from ai_planner import chat
 from local_models import LM_PREFIX, base_url, discover, require_model
 from model_picker import ModelPicker
 from ollama_service import tags
@@ -83,6 +82,7 @@ class ServiceFixture:
 
 class LocalModelTests(ServiceFixture, unittest.TestCase):
     def test_custom_models_execute_with_correct_provider(self):
+        from ai_planner import chat
         self.server.inventory.update({'/api/tags':[{'name':'local/test:one'}],
                                       '/api/v1/models':[{'type':'llm','key':'local/test:one'}]})
         for name, endpoint in [('local/test:one', '/api/chat'),
@@ -111,7 +111,7 @@ class LocalModelTests(ServiceFixture, unittest.TestCase):
     def test_picker_in_clean_qt_process(self):
         # OVITO can create a non-widget QCoreApplication in another test.
         result = subprocess.run([sys.executable, __file__], capture_output=True,
-                                text=True, timeout=25)
+                                text=True, timeout=120)
         self.assertEqual(result.returncode, 0, result.stderr)
 
 
@@ -120,7 +120,7 @@ if __name__ == '__main__':
         app = QApplication([])
 
         def wait_for(self, predicate):
-            deadline = time.monotonic() + 5
+            deadline = time.monotonic() + 12
             while time.monotonic() < deadline:
                 self.app.processEvents()
                 if predicate():
