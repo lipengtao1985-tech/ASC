@@ -8,18 +8,37 @@ def generate(task,project):
     project=Path(project)
     if not isinstance(task.get('query'),str) or not 0<len(task['query'].strip())<=6000:
         raise ValueError('需求长度应为 1—6000 字符')
+    from cube_3nm_recipe import COMMAND, LEGACY_COMMAND, PARAMETER_COMMAND, OPERATION, checked_params, SHAPE_COMMANDS
+    heading, _, payload = task['query'].strip().partition('\n')
+    if heading in {COMMAND, LEGACY_COMMAND, *SHAPE_COMMANDS}:
+        if payload and heading not in SHAPE_COMMANDS:
+            raise ValueError('如需修改参数，请使用可调参数命令')
+        supplied = json.loads(payload) if heading in SHAPE_COMMANDS else {}
+        if heading in SHAPE_COMMANDS:
+            if 'shape' in supplied and supplied['shape'] != SHAPE_COMMANDS[heading]:
+                raise ValueError('shape与任务标题不一致')
+            supplied['shape'] = SHAPE_COMMANDS[heading]
+        params = checked_params(supplied)
+        from tool_planner import validate
+        plan = dict(route='tools', summary=f'从零生成定向Cu含刃型位错基体，嵌入边长{params["edge"]:g} Å的TiB₂ {params["shape"]} 颗粒。孔表面外扩{params["clearance"]:g} Å，导出XYZ和LAMMPS。',
+                    operations=[dict(op=OPERATION,target='new',params=params)],
+                    questions=[], assumptions=[], decomposition=[])
+        validate(plan)
+        records = {'ai-plan.json': dict(plan=plan, model=task.get('model')),
+                   'tool-job.json': dict(plan=plan, source_project=None, source_sha256=None, auto_repair=False),
+                   'object-registry.json': {'matrix': ['component_1'], 'cube_particle': ['component_2']}}
+        for name, record in records.items():
+            (project/name).write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding='utf8')
+        return records['ai-plan.json']
     from ceramic_inclusion import known_request
     compiled = known_request(task, project)
-    if compiled is not None:
-        return compiled
+    if compiled is not None:return compiled
     from importlib.util import find_spec
     from paths import ENGINE,BASE
-    from material_runtime import python_path,capabilities
-    materials=capabilities()
-    catalog={'Atomsk':{'available':ENGINE.is_file(),'role':'新建晶体、缺陷、独立新增组件'},'ASE':{'available':find_spec('ase') is not None,'role':'基于完整结构的组件平移、旋转、元素替换、删除、扩胞、导出'},'LAMMPS':{'available':find_spec('lammps') is not None,'role':'新增组件合并；已验证的非周期波形与纯Cu弛豫'},'pymatgen':{'available':False,'role':'尚未接入'},'atomman':{'available':False,'role':'尚未接入'}}
-    catalog['pymatgen']={'available':materials['pymatgen'],'role':'晶体、指定晶面表面、共格界面匹配；隔离环境'}
-    catalog['atomman']={'available':materials['atomman'],'role':'FCC位错独立组件、指定组件单空位；隔离环境'}
-    catalog['cu_tib2_edge']={'available':ENGINE.is_file() and find_spec('ase') is not None,'role':'有限非周期Cu基体内的刃型位错与独立TiB2球形颗粒'}
+    from material_runtime import python_path
+    catalog={'Atomsk':{'available':ENGINE.is_file(),'role':'新建晶体、缺陷、独立新增组件'},'ASE':{'available':find_spec('ase') is not None,'role':'基于完整结构的组件平移、旋转、元素替换、删除、扩胞、导出'},'LAMMPS':{'available':(BASE/'lammps-runtime/lammps').is_dir(),'role':'新增组件合并；已验证的非周期波形与纯Cu弛豫'},'pymatgen':{'available':False,'role':'尚未接入'},'atomman':{'available':False,'role':'尚未接入'}}
+    catalog['pymatgen']={'available':python_path().is_file(),'role':'晶体、指定晶面表面、共格界面匹配；隔离环境'}
+    catalog['atomman']={'available':python_path().is_file(),'role':'FCC位错独立组件、指定组件单空位；隔离环境'}
     catalog['polycrystal_cnt']={'available':find_spec('ase') is not None,'role':'Fe/Cu双相Voronoi多晶与单壁碳管嵌入、金属清理、晶格验收，有限非周期'}
     (project/'tool-catalog.json').write_text(json.dumps(catalog,ensure_ascii=False,indent=2),encoding='utf-8')
     s=requests.Session();s.trust_env=False;model=task.get('model') or ''
@@ -67,7 +86,7 @@ def generate(task,project):
         result={'assistant_action':intent['action'],'reply':intent['reply'],'task_state':state}
         (project/'ai-plan.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');return result
     # Route specialized constructors and mixed recipes into the same transaction runner.
-    specialized=any(word in task['query'].lower() for word in ['相对定位','空心','裁剪','圆柱孔','纳米线','纳米管','碳纳米管','双相','pymatgen','atomman','混合调用','联合调用','共格','晶格匹配','异质界面','指定晶面','切表面','空位','二硼化钛'])
+    specialized=any(word in task['query'].lower() for word in ['相对定位','空心','裁剪','圆柱孔','纳米线','纳米管','碳纳米管','双相','pymatgen','atomman','混合调用','联合调用','共格','晶格匹配','异质界面','指定晶面','切表面','空位'])
     specialized |= bool(re.search(r'\bASE\b|使用\s*ASE|用\s*ASE|TiB[₂2]|ase_crystal',query,re.I))
     if intent['action'] in ['modify','remove','export'] or specialized or intent.get('workflow')=='tools':
         from tool_planner import generate as edit

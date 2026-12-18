@@ -22,6 +22,23 @@ def write_structure(g,path):
 def execute(project,resume=False):
     from preview import inspect_structure
     project=Path(project);job=json.loads((project/'tool-job.json').read_text(encoding='utf-8'));steps=validate(job['plan'])
+    from cube_3nm_recipe import OPERATION, build as build_cube
+    if any(op['op'] == OPERATION for op in job['plan']['operations']):
+        if len(steps) != 1 or job.get('source_project') or resume:
+            raise ValueError('3 nm立方复合模型作为独立静态项目执行')
+        print('开始从零构建静态Cu–TiB₂复合模型…', flush=True)
+        g, report = build_cube(project, job['plan']['operations'][0]['params'])
+        check(g)
+        output = report['xyz']
+        commit(project, output, g)
+        steps[0].update(status='done', output=output, summary={'count':len(g['ids'])})
+        for name, value in {
+            'acceptance.json': {'passed': True, 'manual_review': []},
+            'tool-result.json': {'steps':steps, 'audit':[report], 'source_unchanged':True},
+        }.items():
+            (project/name).write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf8')
+        print(f"静态模型通过导出回读检查，共 {len(g['ids']):,} 个原子。", flush=True)
+        return steps
     if job.get('source_project'):g,meta=load(job['source_project'])
     else:g=None;meta={'snapshot_sha256':None,'next_id':1,'next_component':1}
     original_hash=meta['snapshot_sha256']
@@ -46,8 +63,7 @@ def execute(project,resume=False):
         if op not in BUILDERS and not mask.any():raise ValueError('目标组件不存在：'+target)
         atoms=Atoms(symbols=g['species'].tolist(),positions=g['positions'],cell=g['cell'][:,:3].T,pbc=g['pbc']) if g is not None else None
         if op in BUILDERS:
-            if op in ('polycrystal_cnt','cu_tib2_edge') and g is not None:
-                raise ValueError('复合结构构造器需要全新任务，不能覆盖已有模型：'+op)
+            if op in ['polycrystal_cnt','cu_tib2_edge'] and g is not None:raise ValueError('双相多晶碳管构造器需要全新任务，不能覆盖已有模型')
             new,report=invoke(op,params,project/f'material-{i}')
             g,next_id,next_component,placement=append_component(g,new,params,next_id,next_component);audit.append(dict(report,placement=placement))
         elif op in ['crop_region','place_relative','clean_overlap']:
@@ -93,6 +109,11 @@ def execute(project,resume=False):
                 from ase.io import write
                 atoms.info['origin_A']=g['cell'][:,3].tolist();write(str(project/f'export-{i}.xyz'),atoms,format='extxyz')
             else:write_structure(g,project/f'export-{i}.lmp')
+            stem = job.get('export_stem')
+            if stem in {'Cu_TiB2_Tetrahedron', 'Cu_TiB2_HexagonalPrism', 'Cu_TiB2_Disk'}:
+                from shutil import copyfile
+                extension = 'xyz' if params['format']=='xyz' else 'lmp'
+                copyfile(project/f'export-{i}.{extension}', project/f'{stem}.{extension}')
         if op in ('translate','rotate') and not g['pbc'].any():
             # Grow only the crossed faces of a finite orthogonal cell.
             box=g['cell'][:,:3];origin=g['cell'][:,3]
