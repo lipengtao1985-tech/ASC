@@ -1,4 +1,4 @@
-"""Build and verify the static Cu–TiB2 cube from the recorded Atomsk CFG."""
+"""Build static Cu–TiB2 composites from a fresh Atomsk crystal."""
 import json
 import subprocess
 from itertools import dropwhile

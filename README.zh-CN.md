@@ -129,3 +129,5 @@ Cu/Ni 和 Fe/Cu 两组投影图均根据最终导出的 XYZ 坐标绘制，颜�
 ASC 是独立的集成项目，应用源码采用 GPL-3.0-or-later 许可。详见[许可范围](LICENSE-SCOPE.txt)和[第三方软件声明](THIRD-PARTY-NOTICES.txt)。
 
 遇到问题时，欢迎在 [GitHub Issues](https://github.com/lipengtao1985-tech/ASC/issues) 中提供操作系统、ASC 版本和复现步骤。如果 ASC 对你的研究有帮助，欢迎在 GitHub 上为项目点 Star。
+
+[Cu–TiB₂ static construction commands / 静态建模命令](docs/CU-TIB2-STATIC.md) — current main source, setup and validation limits.

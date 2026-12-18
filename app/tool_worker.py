@@ -31,7 +31,13 @@ def execute(project,resume=False):
         check(g)
         output = report['xyz']
         commit(project, output, g)
-        steps[0].update(status='done', output=output, summary={'count':len(g['ids'])})
+        indices = np.linspace(0, len(g['ids'])-1, min(12000,len(g['ids'])),dtype=int)
+        preview = dict(file=str(project/output), count=len(g['ids']),
+                       points=g['positions'][indices].tolist(), species=g['species'][indices].tolist(),
+                       grains=[1]*len(indices), cell=g['cell'].tolist(), composition=report['counts'],
+                       bounds_A=[g['positions'].min(0).tolist(),g['positions'].max(0).tolist()], finite=True)
+        (project/'check-0.json').write_text(json.dumps(preview),encoding='utf8')
+        steps[0].update(status='done', output=output, preview='check-0.json', summary={'count':len(g['ids'])})
         for name, value in {
             'acceptance.json': {'passed': True, 'manual_review': []},
             'tool-result.json': {'steps':steps, 'audit':[report], 'source_unchanged':True},

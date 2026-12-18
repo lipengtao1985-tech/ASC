@@ -103,3 +103,5 @@ If you used ASC in your research, cite the version you ran. For v0.3.2-preview, 
 Please also cite the modeling tools you used, such as Atomsk or ASE, according to their authors’ instructions.
 
 If ASC helps with your research, consider starring the repository. To report a problem, include your platform, version and reproduction steps in [GitHub Issues](https://github.com/lipengtao1985-tech/ASC/issues).
+
+[Cu–TiB₂ static construction commands / 静态建模命令](docs/CU-TIB2-STATIC.md) — current main source, setup and validation limits.
