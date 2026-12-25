@@ -1,4 +1,5 @@
 from paths import DATA
+import jsonschema
 import json,sys,time,os
 from pathlib import Path
 from PySide6.QtCore import QProcess,QTimer,QProcessEnvironment
@@ -146,7 +147,7 @@ class AIPanel(QWidget):
             self.update_controls()
             if self.auto and not self.plan['questions'] and (not self.plan['assumptions'] or self.allow_assumptions.isChecked()):self.execute()
             elif self.auto:self.status.setText('方案包含假设或待补充信息，已保留方案；请检查后执行或补充需求。')
-        except (ValueError,KeyError,TypeError,OSError) as e:self.plan=None;self.status.setText('方案校验失败：'+str(e));self.update_controls()
+        except (ValueError,KeyError,TypeError,OSError,jsonschema.ValidationError) as e:self.plan=None;self.status.setText('方案校验失败：'+str(getattr(e,'message',e)));self.update_controls()
     def execute(self):
         if self.owner.busy() or self.executing or not self.plan:return
         try:
@@ -163,7 +164,7 @@ class AIPanel(QWidget):
             if not builder.apply_parameters():raise ValueError('当前工作台参数尚有错误，请先修正。')
             builder.begin_model(route,project=self.project);builder.steps=steps;builder.ai_atom_limit=5000000;builder.refresh_steps(0);builder.persist();self.builder=builder
             self.owner.build_stack.setCurrentWidget(builder);builder.run_remaining();self.executing=True;self.status.setText('开始按方案构建；可在建模工作台查看每一步。');self.monitor();self.update_controls()
-        except (ValueError,KeyError,TypeError,OSError) as e:self.status.setText('不能执行：'+str(e));self.update_controls()
+        except (ValueError,KeyError,TypeError,OSError,jsonschema.ValidationError) as e:self.status.setText('不能执行：'+str(getattr(e,'message',e)));self.update_controls()
     def monitor(self):
         if not self.executing or self.builder is None:return
         b=self.builder

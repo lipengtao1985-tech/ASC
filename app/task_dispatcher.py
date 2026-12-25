@@ -60,6 +60,60 @@ def generate(task,project):
             (project/name).write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding='utf8')
         print('已将详细的Cu–TiB₂静态建模说明编译为从零构建流程，无需本地模型。', flush=True)
         return records['ai-plan.json']
+    from literal_requirements import compile_literal_plan
+    literal_compiled = compile_literal_plan(task['query'])
+    if literal_compiled is not None:
+        import json as _json
+        plan, requirements, repairs = literal_compiled
+        from tool_planner import validate
+        from material_operations import BUILDERS
+        builders = set(BUILDERS) | {'ase_crystal','atomsk_bulk','pmg_bulk','pmg_slab','pmg_interface','am_dislocation','ase_nanotube','polycrystal_cnt','cu_tib2_edge','cu_tib2_cube_3nm'}
+        name_map = {}
+        next_id = 1
+        ops = []
+        for op in plan['operations']:
+            item = dict(op)
+            item['params'] = dict(op.get('params') or {})
+            if item.get('op') in builders and item.get('target') == 'new':
+                cid = 'component_' + str(next_id)
+                next_id += 1
+                if item.get('name'):
+                    name_map[item['name']] = cid
+            elif item.get('target') in name_map:
+                item['target'] = name_map[item['target']]
+            # place_relative reference may also be a name
+            ref = item['params'].get('reference')
+            if isinstance(ref, str) and ref in name_map:
+                item['params']['reference'] = name_map[ref]
+            ops.append(item)
+        plan = dict(plan)
+        plan['operations'] = ops
+        plan['route'] = 'tools'
+        validate(plan)
+        # keep requirements quotes; update operation targets for execution binding
+        reqs = []
+        for req in requirements:
+            r = dict(req)
+            if r.get('kind') == 'operation':
+                if r.get('target') in name_map:
+                    r['target'] = name_map[r['target']]
+                params = dict(r.get('params') or {})
+                if params.get('reference') in name_map:
+                    params['reference'] = name_map[params['reference']]
+                    r['params'] = params
+            reqs.append(r)
+        registry = {name: [cid] for name, cid in name_map.items()}
+        records = {
+            'ai-plan.json': dict(plan=plan, model=task.get('model'), tools=[{'operation': o['op'], 'engine': 'literal-compiler'} for o in plan['operations']]),
+            'tool-job.json': dict(plan=plan, source_project=None, source_sha256=None, auto_repair=False, requirements=reqs),
+            'requirements.json': dict(requirements=reqs, method='literal_plan_compiler'),
+            'plan-repairs.json': repairs,
+            'object-registry.json': registry,
+        }
+        for name, record in records.items():
+            (project/name).write_text(_json.dumps(record, ensure_ascii=False, indent=2), encoding='utf8')
+        print('明确几何步骤已由字面编译器生成可执行方案，无需本地模型。', flush=True)
+        return records['ai-plan.json']
     from importlib.util import find_spec
     from paths import ENGINE,BASE
     from material_runtime import python_path

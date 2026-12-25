@@ -1,4 +1,5 @@
 from paths import DATA
+import jsonschema
 """Conversation-first workspace sharing the validated planner and runner."""
 import json,os
 from paths import BASE
@@ -140,7 +141,7 @@ class AIModelWorkspace(AIPanel):
                 self.status.setText(result['reply']);super().start(True);return
             self.history.extend([{'role':'user','content':self.advisor_query},{'role':'assistant','content':result['reply']}])
             self.render_history();self.query.clear();self.save_session();self.status.setText('讨论已保存；可以继续提问，或要求开始构建。')
-        except (ValueError,OSError,KeyError) as e:self.status.setText('本地对话失败，可保留输入重试：'+str(e))
+        except (ValueError,OSError,KeyError,jsonschema.ValidationError) as e:self.status.setText('本地对话失败，可保留输入重试：'+str(getattr(e,'message',e)))
         self.update_controls()
 
     def finished(self,code,status):

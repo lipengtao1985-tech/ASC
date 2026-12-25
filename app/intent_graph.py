@@ -234,7 +234,7 @@ def compile_intent(task, model, session, project, meta):
     blueprint=prepare(task,meta,model,session,project,clauses,chat)
     prompt='''将整个建模要求理解为一个有顺序、有稳定对象身份的任务图。只返回 JSON，不执行代码。不要机械按句拆成独立模型。
 先通读全部原文：标题中的英文名称属于后续组件，代词（该晶体、基底、铜环）须联系上下文解析为同一名称。每个组件只创建一次；已有结构只继续修改。
-actions 使用受限适配器。每项 action 的 source_indices 引用支持其参数、对象、边界及依赖的所有原文片段。clauses 必须覆盖每个片段恰好一次：action 表示有执行动作且必须关联 actions；check 是结果验收；context 是标题、说明、默认约定、保留条件；真正无法表达的明确动作列 unsupported 并解释，不能伪装为 check。
+actions 使用受限适配器。每项 action 的 source_indices 引用支持其参数、对象、边界及依赖的所有原文片段。clauses 必须覆盖每个片段恰好一次：action 表示有执行动作且必须关联 actions；check 是结果验收；context 是标题、说明、默认约定、保留条件；真正无法表达的明确动作列 unsupported 并解释，不能伪装为 check。 crop_region 已支持 sphere/cylinder/box/cube/hexagonal_prism/disk；有专用颗粒形状时优先用对应操作，勿把可表达裁剪标为 unsupported。
 构建顺序必须与要求一致。创建 target=new 并给 name；后续 target/reference 使用同一 name 或已存在唯一组件名。不要猜 component_N。多个同元素组件必须不同名。不要把创建晶体变成空位。检查/报告中提到原子删除不等于要求删除原子。
 数值仅用 source_indices 中有来源的值；Å 不换算为米，nm 换为 Å，直径除以2。没有给数值的可选参数省略，让适配器用已验证默认值；不要编造 center=[0,0,0]。普通自身中心省略 center；连续裁剪共用固定中心时，两次 crop_region 都设置 center_from_step 为该对象裁剪前创建 action 的零起始序号，并引用记录中心的原文。中心不是盒子原点。
 首次创建建立结构；后续创建会添加并保留旧对象。place_relative 会整体移动目标使横向中心对齐并设置实际表面间距，不需要另加补偿平移；只有另行要求平移时才 translate。export 输出全结构。不得遗漏导出格式。只做几何时不能添加 relax。
@@ -266,5 +266,6 @@ actions 使用受限适配器。每项 action 的 source_indices 引用支持其
             (project/'intent-graph-trace.json').write_text(json.dumps(traces,ensure_ascii=False,indent=2),encoding='utf8')
             if attempt:raise IntentError('整体任务理解修正后仍未通过校验：'+message) from None
             if graph is not None:messages.append({'role':'assistant','content':json.dumps(graph,ensure_ascii=False)})
-            messages.append({'role':'user','content':'程序检查发现以下具体问题，请修正原任务图并保留其他要求，不重新猜测、不删掉失败要求：'+message})
+            hint=(' 可用裁剪 crop_region.shape∈sphere,cylinder,box,cube,hexagonal_prism,disk；Cu–TiB₂ 可用 cu_tib2_edge.particle_shape∈tetrahedron,hexagonal_prism,disk 与 cu_tib2_cube_3nm；不要把已支持形状列入 unsupported。' if ('无法表达' in message or 'unsupported' in message.lower()) else '')
+            messages.append({'role':'user','content':'程序检查发现以下具体问题，请修正原任务图并保留其他要求，不重新猜测、不删掉失败要求：'+message+hint})
     raise AssertionError('unreachable')

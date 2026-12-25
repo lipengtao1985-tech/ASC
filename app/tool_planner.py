@@ -106,6 +106,11 @@ def generate(task,state,session,model,project,program=None):
     if not compiled and not source:
         from geometry_workflow import compile_geometry
         compiled=compile_geometry(task['query'])
+    if not compiled and not source:
+        from literal_requirements import compile_literal_plan
+        compiled=compile_literal_plan(task['query'])
+        if compiled:
+            print('明确几何步骤已由字面编译器生成可执行方案，无需本地模型重规划。',flush=True)
     from experience_store import recall
     try:experience=recall(task['query'],meta['snapshot_sha256'])
     except (OSError,ValueError,KeyError):experience=None
