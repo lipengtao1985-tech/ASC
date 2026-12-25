@@ -10,15 +10,15 @@ from mixed_tool_workflow import compile_mixed_tools
 from tool_planner import validate
 
 COMPLEX = (
-    Path(r'C:/Users/hp/Documents/ASC/grok-modeling-test/20261127_225316_834954.txt')
+    (Path(__file__).resolve().parent / 'fixtures' / '20261127_225316_834954.txt')
     .read_text(encoding='utf-8').strip()
 )
 SRTIO3 = (
-    Path(r'C:/Users/hp/Documents/ASC/grok-modeling-test/20261128_192248_217397.txt')
+    (Path(__file__).resolve().parent / 'fixtures' / '20261128_192248_217397.txt')
     .read_text(encoding='utf-8').strip()
 )
 MIXED = (
-    Path(r'C:/Users/hp/Documents/ASC/grok-modeling-test/20261126_172806_598101.txt')
+    (Path(__file__).resolve().parent / 'fixtures' / '20261126_172806_598101.txt')
     .read_text(encoding='utf-8').strip()
 )
 
@@ -72,3 +72,33 @@ def test_pt_nanopoly_without_box_asks():
     assert msg is not None
     assert '模拟盒' in msg and '晶粒数' in msg
     assert underspecified_monopoly_error('请帮我构建Pt纳米多晶体，模拟盒60×60×60Å，8个晶粒') is None
+
+
+def test_grain_count_phrase_is_not_treated_as_missing():
+    assert underspecified_monopoly_error('请帮我构建Pt元素的纳米多晶体，模拟盒 40×40×40 Å，晶粒数 6。') is None
+    assert underspecified_monopoly_error('请帮我构建Pt元素的纳米多晶体，模拟盒 40×40×40 Å，晶粒数为6。') is None
+    assert underspecified_monopoly_error('请帮我构建Pt元素的纳米多晶体') is not None
+
+
+def test_sized_copper_nanowire_keeps_stated_radius():
+    from nanowire_request import compile_nanowire
+    compiled = compile_nanowire('请帮我构建铜纳米线，直径 20 Å，轴向长度 60 Å。')
+    assert compiled is not None
+    plan, _, _ = compiled
+    validate(plan)
+    crystal, crop = plan['operations'][0], plan['operations'][1]
+    assert crystal['params']['element'] == 'Cu'
+    assert crystal['params']['a'] == 3.615
+    assert crop['op'] == 'crop_region'
+    assert crop['params']['shape'] == 'cylinder'
+    assert crop['params']['keep'] == 'inside'
+    assert crop['params']['radius'] == 10.0
+    assert crystal['params']['repeat'][2] == round(60 / 3.615)
+    assert crystal['params']['repeat'][0] * 3.615 / 2 > 10.0
+
+
+def test_sized_nanowire_without_known_lattice_asks():
+    from nanowire_request import compile_nanowire
+    import pytest
+    with pytest.raises(ValueError, match='晶格常数'):
+        compile_nanowire('请帮我构建铂纳米线，直径 20 Å，轴向长度 60 Å。')

@@ -47,7 +47,11 @@ def underspecified_monopoly_error(query):
         query,
         re.I,
     )
-    has_grains = re.search(r'晶粒\s*\d+|\d+\s*个晶粒|grains\s*=?\s*\d+', query, re.I)
+    has_grains = re.search(
+        r'晶粒(?:数|数目|数量)?\s*(?:为|是|=|：|:)?\s*\d+|\d+\s*个晶粒|grains\s*=?\s*\d+',
+        query,
+        re.I,
+    )
     if has_box and has_grains:
         return None
     missing = []
