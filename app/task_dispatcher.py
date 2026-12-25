@@ -60,13 +60,41 @@ def generate(task,project):
             (project/name).write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding='utf8')
         print('已将详细的Cu–TiB₂静态建模说明编译为从零构建流程，无需本地模型。', flush=True)
         return records['ai-plan.json']
+    from mixed_tool_workflow import compile_mixed_tools
+    mixed_compiled = compile_mixed_tools(task['query'])
+    if mixed_compiled is not None:
+        import json as _json
+        from tool_planner import validate
+        from material_operations import ENGINES
+        from model_objects import resolve
+        plan, requirements, repairs = mixed_compiled
+        plan = dict(plan)
+        meta = {'components': [], 'object_registry': {}, 'next_component': 1, 'snapshot_sha256': None}
+        plan, registry = resolve(plan, meta)
+        plan['route'] = 'tools'
+        validate(plan)
+        def _engine(op_name):
+            return ENGINES.get(op_name, 'LAMMPS' if op_name in ['wave', 'relax'] else 'ASE')
+        tools = [{'operation': o['op'], 'engine': _engine(o['op'])} for o in plan['operations']]
+        records = {
+            'ai-plan.json': dict(plan=plan, model=task.get('model'), tools=tools),
+            'tool-job.json': dict(plan=plan, source_project=None, source_sha256=None, auto_repair=False, requirements=requirements),
+            'requirements.json': dict(requirements=requirements, method='mixed_tool_workflow_compiler'),
+            'plan-repairs.json': repairs,
+            'object-registry.json': registry,
+            'tool-selection.json': tools,
+        }
+        for name, record in records.items():
+            (project/name).write_text(_json.dumps(record, ensure_ascii=False, indent=2), encoding='utf8')
+        print('点名软件的分步指令已确定性编译，按内置引擎分工后整合，无需本地模型重分类。', flush=True)
+        return records['ai-plan.json']
     from literal_requirements import compile_literal_plan
     literal_compiled = compile_literal_plan(task['query'])
     if literal_compiled is not None:
         import json as _json
         plan, requirements, repairs = literal_compiled
         from tool_planner import validate
-        from material_operations import BUILDERS
+        from material_operations import BUILDERS, ENGINES
         builders = set(BUILDERS) | {'ase_crystal','atomsk_bulk','pmg_bulk','pmg_slab','pmg_interface','am_dislocation','ase_nanotube','polycrystal_cnt','cu_tib2_edge','cu_tib2_cube_3nm'}
         name_map = {}
         next_id = 1
@@ -104,7 +132,7 @@ def generate(task,project):
             reqs.append(r)
         registry = {name: [cid] for name, cid in name_map.items()}
         records = {
-            'ai-plan.json': dict(plan=plan, model=task.get('model'), tools=[{'operation': o['op'], 'engine': 'literal-compiler'} for o in plan['operations']]),
+            'ai-plan.json': dict(plan=plan, model=task.get('model'), tools=(lambda ENGINES: [{'operation': o['op'], 'engine': ENGINES.get(o['op'], 'LAMMPS' if o['op'] in ['wave', 'relax'] else 'ASE')} for o in plan['operations']])(__import__('material_operations', fromlist=['ENGINES']).ENGINES)),
             'tool-job.json': dict(plan=plan, source_project=None, source_sha256=None, auto_repair=False, requirements=reqs),
             'requirements.json': dict(requirements=reqs, method='literal_plan_compiler'),
             'plan-repairs.json': repairs,
@@ -175,6 +203,18 @@ def generate(task,project):
         result=edit(task,state,s,model,project,program=program)
         (project/'tool-selection.json').write_text(json.dumps(result['tools'],ensure_ascii=False,indent=2),encoding='utf-8')
         (project/'ai-plan.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');return result
+    # Compound insert/embed of distinct materials needs multi-tool integration, not a single example.
+    compound = re.search(r'(加入|插入|嵌入|并在.+中加入)', task['query'])
+    multi_object = bool(re.search(r'多晶|石墨烯|钙钛矿|纳米颗粒|单晶', task['query'])) and bool(compound)
+    if multi_object and intent['action'] == 'create':
+        has_graphene_cu = ('石墨烯' in task['query']) and re.search(r'铜|Cu', task['query'])
+        has_perovskite_poly = ('钙钛矿' in task['query']) and ('多晶' in task['query'])
+        if has_perovskite_poly:
+            raise ValueError('当前没有通用钙钛矿纳米多晶适配器，无法把「钙钛矿纳米多晶体 + 铜纳米颗粒」自动编成可执行的多工具方案。请补充化学式、晶粒数/取向，或改用已支持的 polycrystal_cnt（Fe/Cu+碳管）分步说明；缺少参数时不会擅自填默认值冒充完成。')
+        if has_graphene_cu:
+            raise ValueError('「石墨烯插入铜单晶」需要把石墨烯构建与铜单晶构建后在同一结构中合并。当前单例 graphene 路线只能生成石墨烯层，不能当作已完成插入铜单晶。请改用点名工具的分步说明（例如 Atomsk/ASE 分别创建并 place_relative/合并），并给出尺寸与间距。')
+        if compound and not specialized:
+            raise ValueError('检测到多个对象的加入/插入/嵌入要求，但缺少可映射的多工具分工说明。请写出各对象的材料、尺寸，以及使用哪个内置软件完成哪一步；不会用单一示例默认值伪造成功。')
     from modeling_methods import retrieve
     methods=retrieve(task['query'])
     (project/'modeling-methods.json').write_text(json.dumps(methods,ensure_ascii=False,indent=2),encoding='utf-8')

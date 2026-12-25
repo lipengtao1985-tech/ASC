@@ -130,6 +130,8 @@ def validate_graph(graph, clauses, meta):
     validate_regions(graph,clauses)
     from model_objects import resolve
     from tool_planner import validate, require_executable_structure, validate_requested_steps
+    # Negative process constraints are context, not missing adapters.
+    graph['unsupported']=[x for x in graph['unsupported'] if not re.search(r'(?:不要|不必|无需|禁止|不做).{0,12}(?:弛豫|能量最小化|最小化)', clauses[x['source_index']])]
     if graph['unsupported']:
         raise IntentError('当前适配器无法表达的要求：' + '; '.join(clauses[x['source_index']]+' — '+x['reason'] for x in graph['unsupported']))
     dispositions = graph['clauses']

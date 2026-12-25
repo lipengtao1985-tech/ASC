@@ -104,6 +104,11 @@ def generate(task,state,session,model,project,program=None):
     from explicit_workflow import compile_workflow
     compiled=program or (compile_workflow(task['query']) if not source else None)
     if not compiled and not source:
+        from mixed_tool_workflow import compile_mixed_tools
+        compiled=compile_mixed_tools(task['query'])
+        if compiled:
+            print('点名软件的分步指令已确定性编译，按内置引擎分工后整合。',flush=True)
+    if not compiled and not source:
         from geometry_workflow import compile_geometry
         compiled=compile_geometry(task['query'])
     if not compiled and not source:

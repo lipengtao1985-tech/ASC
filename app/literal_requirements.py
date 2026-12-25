@@ -52,6 +52,8 @@ def compile_literals(query):
         if re.search(r'导出|输出',fragment) and not re.search(r'不要|禁止|无需|不必',fragment):
             if 'xyz' in fragment.lower():emit(i,'export','all',{'format':'xyz'})
             if 'lammps' in fragment.lower():emit(i,'export','all',{'format':'lammps-data'})
+        if re.search(r'弛豫|能量最小化',fragment) and not re.search(r'(?:不要|不必|无需|禁止|不做).{0,12}(?:弛豫|能量|最小化)',fragment):
+            emit(i,'relax','all',{})
     if not any(r.get('op')!='export' for r in requirements if r.get('kind')=='operation'):return []
     for i,fragment in enumerate(fragments):
         if i not in covered:requirements.append(dict(kind='review',source_index=i,quote=fragment,op='',target='',params={},origin='unmapped_literal'))
@@ -67,6 +69,8 @@ def compile_literal_plan(query):
         if r.get('origin')!='unmapped_literal':continue
         quote=r.get('quote') or ''
         if _SOFT_REVIEW.search(quote):continue
+        if re.search(r'弛豫|能量最小化|波形|正弦|空位|界面|多晶|插入|嵌入',quote):
+            hard.append(quote);continue
         if re.search(r'创建|构建|生成|裁剪|挖|删除|保留|放置|平移|旋转|导出|输出|嵌入|扩胞',quote):
             hard.append(quote)
     if hard:return None

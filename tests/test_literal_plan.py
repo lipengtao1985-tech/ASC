@@ -45,3 +45,21 @@ def test_simple_named_crystal_literals():
     validate(plan)
     assert plan['operations'][0]['op'] == 'ase_crystal'
     assert plan['operations'][0].get('name') == 'matrix'
+
+def test_positive_relax_is_compiled():
+    query = '创建名称matrix的Cu FCC晶体，晶格常数3.615 Å，重复4×4×4个常规晶胞，非周期。然后对整个结构做能量最小化弛豫。导出XYZ。'
+    compiled = compile_literal_plan(query)
+    assert compiled is not None
+    plan, requirements, _ = compiled
+    validate(plan)
+    assert [o['op'] for o in plan['operations']] == ['ase_crystal', 'relax', 'export']
+    assert not any(r.get('origin') == 'unmapped_literal' and '弛豫' in (r.get('quote') or '') for r in requirements)
+
+
+def test_negative_relax_remains_soft():
+    query = '创建名称matrix的Cu FCC晶体，晶格常数3.615 Å，重复4×4×4个常规晶胞，非周期。导出XYZ。不做弛豫。'
+    compiled = compile_literal_plan(query)
+    assert compiled is not None
+    plan, _, _ = compiled
+    validate(plan)
+    assert 'relax' not in [o['op'] for o in plan['operations']]
