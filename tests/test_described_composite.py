@@ -1,7 +1,7 @@
-import json
-from pathlib import Path
+import pytest
 
 from described_composite import described_params
+from cube_3nm_recipe import checked_params, DEFAULTS
 
 
 ENGLISH = """1. Cube-shaped TiB₂ nanoparticle
@@ -24,8 +24,69 @@ def test_english_cube_description_uses_requested_edge():
     assert params['cu_a'] == 3.615
     assert params['tib2_a'] == 3.03
     assert params['tib2_c'] == 3.23
+    checked_params(params)
 
 
 def test_unrelated_and_replacement_requests_are_not_compiled():
     assert described_params('帮我生成一颗Au球形') is None
     assert described_params('基于此前已成功构建的Cu–TiB₂球形颗粒工程，将TiB₂颗粒替换为边长60 Å的正四面体颗粒。') is None
+
+
+def test_edge_length_without_of_is_not_silently_defaulted():
+    params = described_params(
+        'Create a static Cu matrix with an edge dislocation and an embedded TiB2 cube nanoparticle. '
+        'Edge length 60 Angstrom. Clearance 2 Angstrom.'
+    )
+    assert params['edge'] == 60
+    assert params['clearance'] == 2
+    assert params['repeat_x'] == DEFAULTS['repeat_x']
+    checked_params(params)
+
+
+def test_chinese_matrix_repeats_are_applied_and_core_fits():
+    params = described_params(
+        '从零构建含刃型位错的铜基体，嵌入边长8Å的TiB2立方颗粒，界面间隙2Å。'
+        '基体重复约10×20×8个常规晶胞。'
+    )
+    assert params['edge'] == 8
+    assert params['clearance'] == 2
+    assert (params['repeat_x'], params['repeat_y'], params['repeat_z']) == (10, 20, 8)
+    assert params['core_y'] != DEFAULTS['core_y']
+    assert params['core_z'] != DEFAULTS['core_z']
+    assert params['offset_y'] != DEFAULTS['offset_y']
+    checked_params(params)
+
+
+def test_english_matrix_repeats_are_applied():
+    params = described_params(
+        'Create a static Cu matrix with an edge dislocation and an embedded TiB2 cube nanoparticle. '
+        'Edge length of 8 Angstrom. Clearance of 2 Angstrom. Matrix repeats 10 x 20 x 8.'
+    )
+    assert (params['repeat_x'], params['repeat_y'], params['repeat_z']) == (10, 20, 8)
+    assert params['edge'] == 8
+    checked_params(params)
+
+
+def test_simulation_cell_size_refits_core_instead_of_failing():
+    params = described_params(
+        'Create a static Cu matrix with an edge dislocation and an embedded TiB2 cube nanoparticle. '
+        'Edge length of 8 Angstrom. Clearance of 2 Angstrom. '
+        'Simulation cell 44.3 x 51.1 x 50.1 A.'
+    )
+    assert (params['repeat_x'], params['repeat_y'], params['repeat_z']) == (10, 20, 8)
+    checked_params(params)
+
+
+def test_mentioned_edge_that_cannot_be_parsed_raises():
+    with pytest.raises(ValueError, match='边长'):
+        described_params(
+            '从零构建含刃型位错的铜基体，嵌入边长未知的TiB2立方颗粒，界面间隙2Å。'
+        )
+
+
+def test_mentioned_repeats_that_cannot_be_parsed_raises():
+    with pytest.raises(ValueError, match='基体尺寸|重复'):
+        described_params(
+            'Create a static Cu matrix with an edge dislocation and an embedded TiB2 cube nanoparticle. '
+            'Edge length of 8 Angstrom. Clearance of 2 Angstrom. Matrix repeats something reasonable.'
+        )
