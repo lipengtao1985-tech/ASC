@@ -60,6 +60,13 @@ def generate(task,project):
             (project/name).write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding='utf8')
         print('已将详细的Cu–TiB₂静态建模说明编译为从零构建流程，无需本地模型。', flush=True)
         return records['ai-plan.json']
+    from clarification_gates import underspecified_nanowire_error, underspecified_monopoly_error
+    wire_err = underspecified_nanowire_error(task["query"])
+    if wire_err is not None:
+        raise ValueError(wire_err)
+    poly_err = underspecified_monopoly_error(task["query"])
+    if poly_err is not None:
+        raise ValueError(poly_err)
     from mixed_tool_workflow import compile_mixed_tools
     mixed_compiled = compile_mixed_tools(task['query'])
     if mixed_compiled is not None:
@@ -87,6 +94,34 @@ def generate(task,project):
         for name, record in records.items():
             (project/name).write_text(_json.dumps(record, ensure_ascii=False, indent=2), encoding='utf8')
         print('点名软件的分步指令已确定性编译，按内置引擎分工后整合，无需本地模型重分类。', flush=True)
+        return records['ai-plan.json']
+    from named_step_workflow import compile_named_steps
+    named_compiled = compile_named_steps(task["query"])
+    if named_compiled is not None:
+        import json as _json
+        from tool_planner import validate
+        from material_operations import ENGINES
+        from model_objects import resolve
+        plan, requirements, repairs = named_compiled
+        plan = dict(plan)
+        meta = {'components': [], 'object_registry': {}, 'next_component': 1, 'snapshot_sha256': None}
+        plan, registry = resolve(plan, meta)
+        plan['route'] = 'tools'
+        validate(plan)
+        def _engine(op_name):
+            return ENGINES.get(op_name, 'LAMMPS' if op_name in ['wave', 'relax'] else 'ASE')
+        tools = [{'operation': o['op'], 'engine': _engine(o['op'])} for o in plan['operations']]
+        records = {
+            'ai-plan.json': dict(plan=plan, model=task.get('model'), tools=tools),
+            'tool-job.json': dict(plan=plan, source_project=None, source_sha256=None, auto_repair=False, requirements=requirements),
+            'requirements.json': dict(requirements=requirements, method='named_step_workflow_compiler'),
+            'plan-repairs.json': repairs,
+            'object-registry.json': registry,
+            'tool-selection.json': tools,
+        }
+        for name, record in records.items():
+            (project/name).write_text(_json.dumps(record, ensure_ascii=False, indent=2), encoding='utf8')
+        print('点名软件的较长分步指令已确定性编译，按内置引擎分工后整合，无需本地模型重分类。', flush=True)
         return records['ai-plan.json']
     from literal_requirements import compile_literal_plan
     literal_compiled = compile_literal_plan(task['query'])
