@@ -9,11 +9,22 @@ def generate(task,project):
     if not isinstance(task.get('query'),str) or not 0<len(task['query'].strip())<=6000:
         raise ValueError('需求长度应为 1—6000 字符')
     from cube_3nm_recipe import COMMAND, LEGACY_COMMAND, PARAMETER_COMMAND, OPERATION, checked_params, SHAPE_COMMANDS
-    heading, _, payload = task['query'].strip().partition('\n')
+    query_text = task['query'].replace('\r\n', '\n').replace('\r', '\n').strip()
+    heading, _, payload = query_text.partition('\n')
+    heading = heading.strip()
+    payload = payload.strip()
     if heading in {COMMAND, LEGACY_COMMAND, *SHAPE_COMMANDS}:
         if payload and heading not in SHAPE_COMMANDS:
             raise ValueError('如需修改参数，请使用可调参数命令')
-        supplied = json.loads(payload) if heading in SHAPE_COMMANDS else {}
+        if heading in SHAPE_COMMANDS and not payload:
+            supplied = {}
+        elif heading in SHAPE_COMMANDS:
+            try:
+                supplied = json.loads(payload)
+            except json.JSONDecodeError as exc:
+                raise ValueError('可调参数必须是JSON对象') from exc
+        else:
+            supplied = {}
         if heading in SHAPE_COMMANDS:
             if 'shape' in supplied and supplied['shape'] != SHAPE_COMMANDS[heading]:
                 raise ValueError('shape与任务标题不一致')
@@ -33,6 +44,22 @@ def generate(task,project):
     from ceramic_inclusion import known_request
     compiled = known_request(task, project)
     if compiled is not None:return compiled
+    from described_composite import described_params
+    described = described_params(task['query'])
+    if described is not None:
+        params = checked_params(described)
+        from tool_planner import validate
+        plan = dict(route='tools', summary=f'从零生成定向Cu含刃型位错基体，嵌入边长{params["edge"]:g} Å的TiB₂ {params["shape"]} 颗粒。孔表面外扩{params["clearance"]:g} Å，导出XYZ和LAMMPS。',
+                    operations=[dict(op=OPERATION,target='new',params=params)],
+                    questions=[], assumptions=[], decomposition=[])
+        validate(plan)
+        records = {'ai-plan.json': dict(plan=plan, model=task.get('model')),
+                   'tool-job.json': dict(plan=plan, source_project=None, source_sha256=None, auto_repair=False),
+                   'object-registry.json': {'matrix': ['component_1'], 'cube_particle': ['component_2']}}
+        for name, record in records.items():
+            (project/name).write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding='utf8')
+        print('已将详细的Cu–TiB₂静态建模说明编译为从零构建流程，无需本地模型。', flush=True)
+        return records['ai-plan.json']
     from importlib.util import find_spec
     from paths import ENGINE,BASE
     from material_runtime import python_path

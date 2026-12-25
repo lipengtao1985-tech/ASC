@@ -179,6 +179,17 @@ def chat(model,messages,schema,session,keep='3m',max_tokens=2600,context_tokens=
     is_oss=model.startswith('gpt-oss:')
     limit=420 if is_oss else 180
     payload=dict(model=model,messages=messages,format=schema,stream=True,think='low' if is_oss else False,keep_alive=keep,options={'temperature':0,'num_ctx':context_tokens,'num_predict':max_tokens+2048 if is_oss else max_tokens})
+    try:
+        return _ollama_stream(session, payload, start, limit, is_oss)
+    except ValueError as exc:
+        message=str(exc)
+        if 'HTTP 500' not in message and 'CUDA' not in message:
+            raise
+        payload['options']=dict(payload['options'], num_gpu=0)
+        return _ollama_stream(session, payload, time.monotonic(), limit, is_oss)
+
+def _ollama_stream(session,payload,start,limit,is_oss):
+    content='';done=False
     with local_request(session,'POST',base_url('ollama')+'/api/chat',json=payload,stream=True,timeout=(5,300 if is_oss else 150)) as response:
         response.raise_for_status()
         for line in response.iter_lines():

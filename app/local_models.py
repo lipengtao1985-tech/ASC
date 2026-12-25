@@ -34,8 +34,16 @@ def local_request(session, method, url, **kwargs):
     session.trust_env = False
     response = session.request(method, url, allow_redirects=False, **kwargs)
     if response.status_code != 200:
+        detail = ''
+        try:
+            detail = ' '.join(response.text.split())[:300]
+        except Exception:
+            detail = ''
         response.close()
-        raise ValueError(f'Local model service returned HTTP {response.status_code}')
+        message = f'Local model service returned HTTP {response.status_code}'
+        if detail:
+            message += ': ' + detail
+        raise ValueError(message)
     return response
 
 
