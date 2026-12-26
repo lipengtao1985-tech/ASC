@@ -70,7 +70,7 @@ def compile_nanowire(query):
         return None
     if _named_enough(query):
         return None
-    if re.search(r"多晶|界面|嵌入|插入|加入", query):
+    if re.search(r"多晶|界面|嵌入|插入|加入|位错|孪晶|空位|层错|晶界|石墨烯", query):
         return None
 
     diameter = _measure(query, r"直径|diameter")

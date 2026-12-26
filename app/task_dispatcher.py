@@ -68,6 +68,17 @@ def generate(task,project):
     if poly_err is not None:
         raise ValueError(poly_err)
     if not task.get("previous_project"):
+        from example_frameworks import compile_from_frameworks
+        framework_result = None
+        try:
+            framework_result = compile_from_frameworks(task['query'], project)
+        except ValueError:
+            raise
+        if framework_result is not None:
+            (project/'ai-plan.json').write_text(json.dumps(framework_result, ensure_ascii=False, indent=2), encoding='utf-8')
+            print('已先在内置例子中检索建模框架并整合为可执行方案，无需绕开例子另起流程。', flush=True)
+            return framework_result
+
         from nanowire_request import compile_nanowire
         wire_compiled = compile_nanowire(task["query"])
         if wire_compiled is not None:
