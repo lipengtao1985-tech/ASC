@@ -73,6 +73,8 @@ model('bilayer','共格双层异质结构','变形与复合结构','两种元素
 
 from official_examples import register, command as official_command
 register(MODELS,seed,orientation,expand,stage,field,model)
+from cavs_examples import register as cavs_register, command as cavs_command, CATALOG as CAVS_CATALOG
+cavs_register(MODELS,seed,orientation,expand,stage,field,model)
 BY_ID={m['id']:m for m in MODELS}
 from five_recipe import definition
 BY_ID['five_step']=definition(field,stage,LATTICES)
@@ -123,6 +125,35 @@ def build_command(model_id,steps,index,output):
     if key.startswith('official_'):
         def lookup(k):return np.diag(np.array(summary()['cell'])[:,:3]) if k=='dimensions' else out(k)
         args=official_command(key,p,previous(),output,lookup)
+    elif key.startswith('cavs_'):
+        if key=='cavs_bicrystal':
+            lx,ly,lz=p['lx'],p['ly'],p['lz'];a=p['angle']/2
+            content=f'box {lx} {ly} {lz}\nnode {lx*.25} {ly*.5} {lz*.5} 0 0 {a}\nnode {lx*.75} {ly*.5} {lz*.5} 0 0 {-a}\n'
+            name=Path(output).stem+'_nodes.txt';files[name]=content
+            args=['--polycrystal',previous(),name,output]
+        else:
+            def cavs_lookup(name):
+                if name=='dimensions':return np.diag(np.array(summary()['cell'])[:,:3])
+                if name=='a_from_sigma5_a':return param(steps,'cavs_sigma5_a')['a']
+                if name=='a_from_fe_a':return param(steps,'cavs_fe_a')['a']
+                if name=='merge_left':
+                    for k in ('cavs_sigma5_a','cavs_fe_a','expand'):
+                        try:return out(k)
+                        except StopIteration:pass
+                    raise ValueError('缺少拼接左侧结构')
+                if name=='merge_right':
+                    for k in ('cavs_sigma5_b','cavs_fe_b','cavs_expand_b'):
+                        try:return out(k)
+                        except StopIteration:pass
+                    raise ValueError('缺少拼接右侧结构')
+                if name=='expand_params':return param(steps,'expand')
+                if name=='cell_b':return out('cavs_cell_b')
+                if name=='lattice_a':return param(steps,'cell')['a']
+                return out(name)
+            def cavs_summary(kind):
+                if kind=='dimensions':return np.diag(np.array(summary()['cell'])[:,:3])
+                raise ValueError(kind)
+            args=cavs_command(key,p,previous(),output,cavs_summary,cavs_lookup)
     elif key=='cell':args=cell_args()+[output]
     elif key=='orient':
         if p.get('method')=='保持默认晶胞':args=[previous(),output]

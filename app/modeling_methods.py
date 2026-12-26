@@ -14,14 +14,25 @@ FAMILIES=[
 
 def retrieve(query,limit=3):
  from lammps_methods import retrieve as lammps_retrieve
+ from cavs_examples import CATALOG, INDEX as CAVS_INDEX
  path=ROOT/'tutorial-index.json'
- if not path.exists():return {'lammps':lammps_retrieve(query),'principles':PRINCIPLES,'families':[],'tutorials':[]}
- data=json.loads(path.read_text(encoding='utf-8'));q=query.casefold()
+ q=query.casefold()
+ cavs=[]
+ for c in CATALOG:
+  blob=(c['title']+' '+c.get('simulation','')+' '+c['id']).casefold()
+  score=sum(1 for w in q.replace('，', ' ').replace(',', ' ').split() if w and w in blob)
+  if score or any(k in q for k in ['cavs','icme','教程','lammps tutorial','grain boundary','nanowire','vacancy','stacking','polymer','bilayer']):
+   cavs.append({**c,'score':score})
+ cavs=sorted(cavs,key=lambda x:(-x['score'], x['id']))[: max(3, limit)]
+ cavs_out=[{'id':c['id'],'title':c['title'],'status':c['status'],'source_url':c['source_url'],'simulation':c['simulation']} for c in cavs]
+ if not path.exists():
+  return {'lammps':lammps_retrieve(query),'principles':PRINCIPLES,'families':[],'tutorials':[],'cavs_tutorials':cavs_out,'cavs_index':CAVS_INDEX}
+ data=json.loads(path.read_text(encoding='utf-8'))
  ranked=sorted(enumerate(FAMILIES),key=lambda x:sum(k.casefold() in q for k in x[1][1].split()),reverse=True)
  selected=[v for _,v in ranked if any(k.casefold() in q for k in v[1].split())][:limit] or [FAMILIES[0]]
  names=list(dict.fromkeys(n for f in selected for n in f[3]))
  pages=[p for n in names for p in data['pages'] if p['url'].endswith('/tutorial_'+n+'.php')][:6]
- return {'lammps':lammps_retrieve(query),'principles':PRINCIPLES,'families':[{'name':f[0],'method':f[2]} for f in selected],'tutorials':[{'title':p['title'],'url':p['url'],'commands':p['commands'][:4],'headings':p['headings'][:8]} for p in pages]}
+ return {'lammps':lammps_retrieve(query),'principles':PRINCIPLES,'families':[{'name':f[0],'method':f[2]} for f in selected],'tutorials':[{'title':p['title'],'url':p['url'],'commands':p['commands'][:4],'headings':p['headings'][:8]} for p in pages],'cavs_tutorials':cavs_out,'cavs_index':CAVS_INDEX}
 
 if __name__=='__main__':
  data=json.loads((ROOT/'tutorial-index.json').read_text(encoding='utf-8'))
