@@ -7,7 +7,7 @@ authors:
     website: "https://github.com/lipengtao1985-tech"
 version: "0.3.3-preview"
 date-released: "2026-12-26"
-commit: "1a0398263131d657b965e52b62dd782267c543e4"
+commit: "5eefc1da28ab60f5faddb3c71cb10079e744c052"
 repository-code: "https://github.com/lipengtao1985-tech/ASC"
 url: "https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.3-preview"
 license: GPL-3.0-or-later
