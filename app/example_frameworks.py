@@ -363,7 +363,7 @@ def integrate(query, hits=None):
         for card in hits[1:]:
             for cap in uncovered:
                 spec = CAPABILITY_TAGS[cap]
-                if card["id"] in spec["ids"] or any(tok.lower() in card["search_blob"].lower() for tok in spec["tokens"]):
+                if card["id"] in spec["ids"]:
                     secondary.append(card)
                     break
         seen = {primary["id"]}
@@ -524,6 +524,7 @@ def _compile_single(query, integration, card):
         plan_steps.setdefault(stage["key"], {})
 
     allow_defaults = _allow_example_defaults(query)
+    missing_sizes = []
     for stage in steps_template:
         key = stage["key"]
         defaults = stage.get("params") or {}
@@ -535,14 +536,36 @@ def _compile_single(query, integration, card):
                 if allow_defaults:
                     overrides[param_key] = default
                     assumptions.append(f"{key}.{param_key} 按用户声明沿用例子默认值 {default}。")
-                else:
-                    # Questions should have caught critical sizes; residual size keys
-                    # still needed for validate_stage get example defaults with declaration.
+                elif param_key == "vacuum":
                     overrides[param_key] = default
-                    assumptions.append(f"{key}.{param_key} 未在原文给出，沿用例子框架默认值 {default}（已声明）。")
+                    assumptions.append(f"{key}.{param_key} 未在原文给出，沿用例子框架的隔离真空 {default} Å；这不是用户指定的模型尺寸。")
+                else:
+                    missing_sizes.append(f"{key}.{param_key}")
+                    continue
             else:
                 overrides[param_key] = default
         plan_steps[key] = overrides
+
+    if route == "sphere":
+        radius = (plan_steps.get("shape") or {}).get("radius")
+        a = (plan_steps.get("cell") or {}).get("a")
+        expand = plan_steps.get("expand") or {}
+        if radius is not None and a and any(k in missing_sizes for k in ("expand.nx", "expand.ny", "expand.nz")):
+            repeats = int(math.floor((2.0 * float(radius)) / float(a))) + 1
+            while repeats * float(a) / 2.0 <= float(radius) + 1e-9:
+                repeats += 1
+            for key in ("nx", "ny", "nz"):
+                if f"expand.{key}" in missing_sizes:
+                    expand[key] = repeats
+                    missing_sizes = [m for m in missing_sizes if m != f"expand.{key}"]
+            plan_steps["expand"] = expand
+            assumptions.append("球形颗粒的扩胞按半径 %g Å 和 a=%g Å 取 %s×%s×%s，使球能放入盒子；这不是例子里的默认扩胞。" % (float(radius), float(a), expand.get("nx"), expand.get("ny"), expand.get("nz")))
+
+    if missing_sizes:
+        raise ValueError(
+            "已在例子中检索到建模框架（%s），但关键尺寸未给出：%s。请补充这些尺寸，或写明「按例子默认」。不会用例子默认尺寸冒充完成。"
+            % (route, "、".join(missing_sizes))
+        )
 
     plan = {
         "route": route,
@@ -562,6 +585,209 @@ def _compile_single(query, integration, card):
         "example": {"route": route, "reason": integration["reason"], "method": "example_framework_search"},
         "example_frameworks": integration,
     }
+
+
+
+MODIFICATION_KEYS = {
+    "shape", "cavs_cylinder", "vacuum_xy", "vacuum_xyz", "vacuum_z",
+    "dislocation", "cavs_edge_pair", "wrap", "vacancy", "interstitial",
+    "alloy", "strain", "fault", "crack", "loop", "clean", "cavs_clean",
+    "monolayer",
+}
+DISLOCATION_KEYS = {"dislocation", "cavs_edge_pair", "fault", "loop"}
+
+
+def _card_position(query, card_id):
+    positions = []
+    for spec in CAPABILITY_TAGS.values():
+        if card_id not in spec["ids"]:
+            continue
+        match = re.search(spec["query"], query, re.I)
+        if match:
+            positions.append(match.start())
+    return min(positions) if positions else 10**9
+
+
+def _step_map(model_id):
+    return {step["key"]: step for step in new_steps(model_id)}
+
+
+def _compose_sequence(query, selected):
+    ordered = sorted(selected, key=lambda card: (_card_position(query, card["id"]), selected.index(card)))
+    first_id = ordered[0]["id"]
+    sequence = []
+    for step in new_steps(first_id):
+        if step["key"] in {"check", "export"}:
+            continue
+        sequence.append({"model_id": first_id, "step": step})
+
+    unsupported = []
+    for card in ordered[1:]:
+        model_id = card["id"]
+        later = new_steps(model_id)
+        has_orient = any(item["step"]["key"] == "orient" for item in sequence)
+        needs_orient = any(step["key"] == "orient" for step in later) and any(step["key"] in DISLOCATION_KEYS for step in later)
+        if needs_orient and not has_orient:
+            orient = next(step for step in later if step["key"] == "orient")
+            insert_at = next((i for i, item in enumerate(sequence) if item["step"]["key"] == "expand"), len(sequence))
+            sequence.insert(insert_at, {"model_id": model_id, "step": orient})
+        for step in later:
+            key = step["key"]
+            if key in {"cell", "orient", "expand", "check", "export"}:
+                continue
+            if key not in MODIFICATION_KEYS:
+                unsupported.append(f"{model_id}:{key}")
+                continue
+            if any(item["step"]["key"] == key for item in sequence):
+                continue
+            sequence.append({"model_id": model_id, "step": step})
+        if any(step["key"] in DISLOCATION_KEYS for step in later) and not any(item["step"]["key"] == "wrap" for item in sequence):
+            wrap = next((step for step in later if step["key"] == "wrap"), None)
+            if wrap is not None:
+                sequence.append({"model_id": model_id, "step": wrap})
+
+    export_source = first_id
+    export = next((step for step in new_steps(export_source) if step["key"] == "export"), None)
+    if export is not None:
+        sequence.append({"model_id": export_source, "step": export})
+    return ordered, sequence, unsupported
+
+
+def _apply_bindings(query, sequence, integration):
+    assumptions = []
+    missing = []
+    allow_defaults = _allow_example_defaults(query)
+    elements = _detected_elements(query)
+    length = _measure(query, r"(?:轴向)?长度|length")
+    repeats = _repeat_triplet(query)
+    for item in sequence:
+        step = item["step"]
+        source = item["model_id"]
+        params = dict(step.get("params") or {})
+        bound = (integration["bindings"].get(source) or {}).get(step["key"]) or {}
+        params.update(bound)
+        if step["key"] == "cell":
+            if len(elements) == 1:
+                params["species"] = elements[0]
+            if "species" in params:
+                _apply_material_table(params["species"], params, assumptions)
+        if step["key"] == "expand" and repeats:
+            params["nx"], params["ny"], params["nz"] = repeats
+        if step["key"] == "expand" and not repeats and length is not None and "nz" not in bound:
+            a = None
+            for other in sequence:
+                if other["step"]["key"] == "cell":
+                    a = (other["step"].get("params") or {}).get("a")
+            if a:
+                params["nz"] = max(1, int(round(length / float(a))))
+                assumptions.append("轴向长度 %g Å 按 a=%g Å 换算为 nz=%s。" % (length, float(a), params["nz"]))
+        defaults = step.get("params") or {}
+        for param_key, default in defaults.items():
+            if param_key in bound or (step["key"] == "expand" and repeats and param_key in {"nx", "ny", "nz"}):
+                continue
+            if step["key"] == "expand" and param_key == "nz" and not repeats and length is not None:
+                continue
+            if param_key in params and params[param_key] != default:
+                continue
+            if param_key not in SIZE_KEYS:
+                params.setdefault(param_key, default)
+                continue
+            if param_key in bound:
+                continue
+            if allow_defaults:
+                params[param_key] = default
+                assumptions.append(f"{step['key']}.{param_key} 按用户声明沿用例子默认值 {default}。")
+            elif param_key == "vacuum":
+                params[param_key] = default
+                assumptions.append(f"{step['key']}.{param_key} 未在原文给出，沿用例子框架的隔离真空 {default} Å；这不是用户指定的模型尺寸。")
+            elif param_key in params and step["key"] == "expand" and not repeats and length is not None and param_key in {"nx", "ny"}:
+                # transverse repeats may be derived below for a cylinder
+                pass
+            else:
+                # keep default only if it was already replaced by a derived value
+                if param_key not in bound and not (step["key"] == "cell" and param_key in {"a", "c"}):
+                    if not (step["key"] == "expand" and length is not None and param_key == "nz"):
+                        missing.append(f"{source}:{step['key']}.{param_key}")
+        step["params"] = params
+
+    # Cylinder transverse repeats from stated radius, matching the single-wire compiler.
+    radius = None
+    for item in sequence:
+        if item["step"]["key"] in {"shape", "cavs_cylinder"}:
+            radius = (item["step"].get("params") or {}).get("radius")
+    if radius is not None and not repeats:
+        for item in sequence:
+            if item["step"]["key"] != "expand":
+                continue
+            a = None
+            for other in sequence:
+                if other["step"]["key"] == "cell":
+                    a = (other["step"].get("params") or {}).get("a")
+            if not a:
+                continue
+            transverse = int(math.floor((2.0 * float(radius)) / float(a))) + 1
+            while transverse * float(a) / 2.0 <= float(radius) + 1e-9:
+                transverse += 1
+            params = item["step"]["params"]
+            if "nx" not in ((integration["bindings"].get(item["model_id"]) or {}).get("expand") or {}):
+                params["nx"] = transverse
+                missing = [m for m in missing if not m.endswith("expand.nx")]
+            if "ny" not in ((integration["bindings"].get(item["model_id"]) or {}).get("expand") or {}):
+                params["ny"] = transverse
+                missing = [m for m in missing if not m.endswith("expand.ny")]
+            assumptions.append("横向重复按半径 %g Å 和 a=%g Å 取 nx=ny=%s，使圆柱能放入盒子。" % (float(radius), float(a), transverse))
+    return assumptions, list(dict.fromkeys(missing))
+
+
+def _commands_from_sequence(sequence):
+    import numpy as np
+    from model_recipes import build_command
+
+    built = []
+    commands = []
+    files = []
+    last_output = None
+    for item in sequence:
+        from copy import deepcopy
+        step = deepcopy(item["step"])
+        step["params"] = dict(step.get("params") or {})
+        built.append(step)
+        if len(built) >= 2:
+            prev = built[-2]
+            if not prev.get("summary"):
+                prev["summary"] = {
+                    "count": 1000000,
+                    "cell": np.diag([1000.0, 1000.0, 1000.0]).tolist(),
+                    "species": ["Cu"],
+                }
+            if not prev.get("output"):
+                prev["output"] = last_output
+        if step["key"] == "check":
+            step["output"] = last_output
+            continue
+        suffix = step["params"].get("format", "lmp") if step["key"] == "export" else "cfg"
+        output = "step_%02d_%s.%s" % (len(commands) + 1, step["key"], suffix)
+        args, generated = build_command(item["model_id"], built, len(built) - 1, output)
+        for name, content in generated.items():
+            files.append({"name": name, "text": content})
+        if not args:
+            step["output"] = last_output
+            continue
+        inputs = []
+        for arg in args:
+            if arg == output:
+                continue
+            if re.search(r"\.[A-Za-z][A-Za-z0-9]*$", str(arg)) and arg not in inputs:
+                inputs.append(arg)
+        commands.append({
+            "title": "%s · %s" % (item["model_id"], step["title"]),
+            "argv": [str(a) for a in args],
+            "inputs": inputs,
+            "outputs": [{"name": output, "kind": "structure", "atoms": 0}],
+        })
+        step["output"] = output
+        last_output = output
+    return commands, files
 
 
 def _compile_compose(query, integration, hits):
@@ -592,16 +818,59 @@ def _compile_compose(query, integration, hits):
         }
         return _compile_single(query, single_integration, card)
 
-    raise ValueError(
-        "已在例子中检索并整合多个建模框架（"
-        + " + ".join(s["id"] for s in selected)
-        + "）。当前向导一次只执行一条例子路线，无法在不编造合并步骤的情况下自动串成可执行任务。"
-        "请按整合后的框架补全各步材料与尺寸，或改用点名内置软件的分步说明以便确定性编译。"
-        "整合步骤："
-        + " → ".join(
-            f"{s['source_example']}:{s['key']}"
-            for s in integration["integrated_steps"]
-            if s["key"] not in {"check", "export"}
+    ordered, sequence, unsupported = _compose_sequence(query, selected)
+    if unsupported:
+        raise ValueError(
+            "已在例子中检索并整合多个建模框架（"
+            + " + ".join(card["id"] for card in ordered)
+            + "），但这些步骤不能按先后顺序接到同一结构上："
+            + "、".join(unsupported)
+            + "。没有生成合并结果，也不会把未完成的整合说成已经完成。"
         )
-    )
 
+    assumptions, missing = _apply_bindings(query, sequence, integration)
+    if missing and not _allow_example_defaults(query):
+        raise ValueError(
+            "已在例子中检索并整合多个建模框架（"
+            + " + ".join(card["id"] for card in ordered)
+            + "），但关键尺寸未给出："
+            + "、".join(missing)
+            + "。请补充这些尺寸，或写明「按例子默认」。不会用例子默认尺寸冒充完成。"
+        )
+
+    commands, files = _commands_from_sequence(sequence)
+    decomposition = []
+    for i, item in enumerate(sequence, 1):
+        decomposition.append(
+            "%d. 来自 %s：%s / %s" % (i, item["model_id"], item["step"].get("title") or item["step"]["key"], item["step"]["key"])
+        )
+    assumptions = [
+        "检索到多个互补例子，已按任务中的先后顺序整合为一条可执行命令流程："
+        + " + ".join(card["id"] for card in ordered)
+        + "。",
+        *assumptions,
+    ]
+    plan = {
+        "route": "commands",
+        "summary": "先检索例子建模框架，再按顺序整合并生成可执行步骤："
+        + " + ".join(card["id"] for card in ordered)
+        + "。",
+        "assumptions": assumptions,
+        "questions": [],
+        "files": files,
+        "commands": commands,
+    }
+    from command_plan import validate
+    validate(plan)
+    return {
+        "plan": plan,
+        "model": None,
+        "status": "ready",
+        "example": {
+            "route": "commands",
+            "reason": integration["reason"],
+            "method": "example_framework_search",
+            "sources": [card["id"] for card in ordered],
+        },
+        "example_frameworks": integration,
+    }

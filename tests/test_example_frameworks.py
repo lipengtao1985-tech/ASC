@@ -63,9 +63,32 @@ def test_compose_dislocation_and_nanowire():
     ids = {s["id"] for s in integ["selected"]}
     assert ids & {"wire", "cavs_mg_nanowire"} or "wire" in ids or any("nanowire" in i or i == "wire" for i in ids)
     assert ids & {"edge", "cavs_al_edge"}
+    result = compile_from_frameworks("先建铜刃型位错再裁成半径8Å长度30Å纳米线 扩胞5×5×5")
+    assert result["status"] == "ready"
+    assert result["plan"]["route"] == "commands"
+    keys = [c["title"] for c in result["plan"]["commands"]]
+    disloc = next(i for i, title in enumerate(keys) if "位错" in title)
+    crop = next(i for i, title in enumerate(keys) if "裁剪" in title)
+    assert disloc < crop
+    from command_plan import validate
+    validate(result["plan"])
+
+
+def test_compose_wire_then_dislocation_keeps_query_order():
+    result = compile_from_frameworks("先建铜纳米线再植入刃型位错，半径8Å，长度30Å，扩胞5×5×5")
+    assert result["plan"]["route"] == "commands"
+    titles = [c["title"] for c in result["plan"]["commands"]]
+    crop = next(i for i, title in enumerate(titles) if "裁剪" in title)
+    disloc = next(i for i, title in enumerate(titles) if "位错" in title)
+    assert crop < disloc
+    assert "official_box_pillar" not in result["example"]["sources"]
+
+
+def test_missing_grain_boundary_size_is_not_silently_defaulted():
     with pytest.raises(ValueError) as exc:
-        compile_from_frameworks("先建铜刃型位错再裁成半径8Å长度30Å纳米线 扩胞5×5×5")
-    assert "整合" in str(exc.value) or "多个建模框架" in str(exc.value)
+        compile_from_frameworks("做一个铝的晶界")
+    assert "关键尺寸未给出" in str(exc.value)
+    assert "按例子默认" in str(exc.value)
 
 
 def test_dispatcher_uses_frameworks(tmp_path):
