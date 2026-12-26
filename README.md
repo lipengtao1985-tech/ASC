@@ -1,6 +1,6 @@
 # ASC · Atomistic Structure Construction
 
-[中文版](README.zh-CN.md) · [Download ASC v0.3.2 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) · [Operation manual](OPERATION_MANUAL.md) · [Cite ASC](#cite-asc) · [Acknowledgements](docs/ACKNOWLEDGEMENTS.md)
+[中文版](README.zh-CN.md) · [Download ASC v0.3.3 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.3-preview/ASC-v0.3.3-preview.zip) · [Operation manual](OPERATION_MANUAL.md) · [Cite ASC](#cite-asc) · [Acknowledgements](docs/ACKNOWLEDGEMENTS.md)
 
 Start with “Build a copper crystal.” Rotate it in the 3D viewer, then say “Remove the atom closest to the center.”
 
@@ -12,10 +12,23 @@ In development tests, plans from a **local Qwen 3.5 4B model** successfully buil
 
 **Explore another version.** Select a completed result and click **Continue from this version** to try another design. After adding a gold sphere to a copper slab, for example, you can return to the original slab and cut a hole while keeping both results. ASC can also run fully parsed instructions when the local model is unavailable.
 
+
+## Latest changes
+
+These changes are included in the v0.3.3-preview source package. The earlier v0.3.2-preview download does not contain them.
+
+- For a new modeling task, ASC first searches the built-in examples for a modeling framework, then adapts or combines those frameworks. One matching example becomes the corresponding plan. Examples that can be joined in sequence become one executable Atomsk command workflow. For example, an edge dislocation can be inserted before a nanowire is cut, or the nanowire can be made first and the dislocation inserted afterwards.
+- Step-by-step examples adapted from the CAVS/ICME LAMMPS tutorials are available under “CAVS教程 · 分步实例”. A few entries, such as polymer and amorphous models, are documentation only and are not executable structures.
+- A complex task can be divided among the built-in tools pymatgen, atomman, Atomsk, ASE, and LAMMPS, then combined into one modeling workflow.
+- If a nanowire, polycrystal, or Cu–TiB₂ request is missing a diameter, length, grain count, or edge length, ASC asks for it instead of presenting an undeclared default size as if the user had given it. A nanowire request that already includes its size can continue to a plan.
+- Geometry descriptions that can be parsed completely are turned into executable steps by the program. If a local model call fails, ASC can retry on the CPU.
+
+These changes were checked on the Windows development machine by planning and by running Atomsk. Clicking Execute in the desktop interface was not part of this release check. If one request states both an axial length and a supercell repeat, the stated repeat is used.
+
 | Platform | Download | Setup |
 | --- | --- | --- |
-| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) | [Windows guide](INSTALL.md) |
-| macOS (Apple Silicon and Intel) | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) | [Mac guide](INSTALL-macOS.md) |
+| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.3-preview/ASC-v0.3.3-preview.zip) | [Windows guide](INSTALL.md) |
+| macOS (Apple Silicon and Intel) | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.3-preview/ASC-v0.3.3-preview.zip) | [Mac guide](INSTALL-macOS.md) |
 
 | Example | What to check |
 | --- | --- |
@@ -48,7 +61,7 @@ bash Install-macOS.command
 bash Start-macOS.command
 ```
 
-Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.2-preview) for details.
+Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.3-preview) for details.
 
 ### Try a crystal and a single vacancy
 
@@ -94,9 +107,9 @@ We thank Pierre Hirel and the Atomsk contributors for the manuals behind ASC’s
 
 ### Cite ASC
 
-If you used ASC in your research, cite the version you ran. For v0.3.2-preview, use the following reference.
+If you used ASC in your research, cite the version you ran. For v0.3.3-preview, use the following reference.
 
-> lipengtao1985-tech. (2026). *ASC (Atomistic Structure Construction)* (Version 0.3.2-preview) [Computer software]. GitHub. [https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.2-preview](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.2-preview)
+> lipengtao1985-tech. (2026). *ASC (Atomistic Structure Construction)* (Version 0.3.3-preview) [Computer software]. GitHub. [https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.3-preview](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.3-preview)
 
 [Citation metadata](CITATION.cff) · [BibTeX](CITATION.bib)
 

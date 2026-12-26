@@ -5,11 +5,11 @@ title: "ASC (Atomistic Structure Construction)"
 authors:
   - name: "lipengtao1985-tech"
     website: "https://github.com/lipengtao1985-tech"
-version: "0.3.2-preview"
-date-released: "2026-12-17"
+version: "0.3.3-preview"
+date-released: "2026-12-26"
 commit: "1a0398263131d657b965e52b62dd782267c543e4"
 repository-code: "https://github.com/lipengtao1985-tech/ASC"
-url: "https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.2-preview"
+url: "https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.3-preview"
 license: GPL-3.0-or-later
 abstract: >-
   ASC is a desktop application for building, editing and inspecting atomistic

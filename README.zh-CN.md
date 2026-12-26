@@ -1,6 +1,6 @@
 # ASC · Atomistic Structure Construction
 
-[English](README.md) · [下载 ASC v0.3.2 源码预览版](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip) · [操作手册](OPERATION_MANUAL.md) · [引用 ASC](#引用-asc) · [开源致谢](docs/ACKNOWLEDGEMENTS.md)
+[English](README.md) · [下载 ASC v0.3.3 源码预览版](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.3-preview/ASC-v0.3.3-preview.zip) · [操作手册](OPERATION_MANUAL.md) · [引用 ASC](#引用-asc) · [开源致谢](docs/ACKNOWLEDGEMENTS.md)
 
 ASC 是一款在本机运行的原子结构建模工具。你可以在同一个工作台中构建晶体、引入缺陷、查看三维结构，并将结果导出为 XYZ 或 LAMMPS 数据文件。
 
@@ -8,9 +8,22 @@ ASC 是一款在本机运行的原子结构建模工具。你可以在同一个�
 
 [安装与启动](#安装与启动) · [动手构建铜晶体单空位](#试试两轮对话构建一个单空位) · [查看建模案例](#ai-建模成功案例) · [了解测试范围](#预览版的测试范围)
 
+
+## 最新修改
+
+下面这些修改已经包含在 v0.3.3-preview 源码包中。此前主页提供的 v0.3.2-preview 下载包没有这些内容。
+
+- 遇到新的建模任务时，ASC 会先在内置例子中检索建模框架，再适配或整合这些框架。单个例子会生成对应方案。能够按先后顺序衔接的多个例子，会整合成一条可执行的 Atomsk 命令流程。例如，可以先建铜的刃型位错再裁成纳米线，也可以先建纳米线再植入刃型位错。
+- 加入了 CAVS/ICME LAMMPS 教程中的分步例子，可在例子列表的「CAVS教程 · 分步实例」中选择。聚合物、非晶等少数条目只保留说明，不能当作可执行结构。
+- 复杂任务可以按内置工具分工：pymatgen、atomman、Atomsk、ASE 和 LAMMPS 分别处理适合的步骤，再汇总到同一个建模流程。
+- 纳米线、多晶和 Cu–TiB₂ 等请求如果缺少直径、长度、晶粒数或边长，会先询问，不再把未声明的默认尺寸写成用户已经给出的尺寸。已经给出尺寸的纳米线请求可以继续生成方案。
+- 能够完整解析的几何描述会先由程序生成可执行步骤。本地模型调用失败时，可以改在 CPU 上重试。
+
+这些修改在 Windows 开发机上做过规划和 Atomsk 执行检查。软件界面里的点击执行没有作为这一版的验收。如果同一句话既写了轴向长度，又写了扩胞次数，目前以明确写出的扩胞为准。
+
 ## 安装与启动
 
-Windows 和 macOS 使用同一个[源码压缩包](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.2-preview/ASC-v0.3.2-preview.zip)。请先安装 Python 3.11，再解压源码包。**手动建模无需安装本地 AI 模型。**
+Windows 和 macOS 使用同一个[源码压缩包](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.3-preview/ASC-v0.3.3-preview.zip)。请先安装 Python 3.11，再解压源码包。**手动建模无需安装本地 AI 模型。**
 
 ### 在 Windows 上开始使用
 
@@ -29,7 +42,7 @@ bash Install-macOS.command
 bash Start-macOS.command
 ```
 
-Apple Silicon 和 Intel Mac 均可按上述步骤安装。预览版尚未验证 macOS 上的 pymatgen、atomman 和 LAMMPS 集成。详见 [macOS 安装指南](INSTALL-macOS.md)和[版本说明](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.2-preview)。
+Apple Silicon 和 Intel Mac 均可按上述步骤安装。预览版尚未验证 macOS 上的 pymatgen、atomman 和 LAMMPS 集成。详见 [macOS 安装指南](INSTALL-macOS.md)和[版本说明](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.3-preview)。
 
 ### 配置建模工具和本地模型
 
@@ -116,9 +129,9 @@ Cu/Ni 和 Fe/Cu 两组投影图均根据最终导出的 XYZ 坐标绘制，颜�
 
 ## 引用 ASC
 
-如果研究中使用了 ASC，请引用实际使用的版本。以下是 v0.3.2-preview 的参考文献格式。
+如果研究中使用了 ASC，请引用实际使用的版本。以下是 v0.3.3-preview 的参考文献格式。
 
-> lipengtao1985-tech. (2026). *ASC (Atomistic Structure Construction)* (Version 0.3.2-preview) [Computer software]. GitHub. [https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.2-preview](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.2-preview)
+> lipengtao1985-tech. (2026). *ASC (Atomistic Structure Construction)* (Version 0.3.3-preview) [Computer software]. GitHub. [https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.3-preview](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.3-preview)
 
 [引用元数据](CITATION.cff) · [BibTeX](CITATION.bib)
 
