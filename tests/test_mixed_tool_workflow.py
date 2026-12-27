@@ -63,3 +63,9 @@ def test_engine_labels_are_real_software():
     assert engines[2] == 'Atomsk'
     assert engines[3] == 'ASE'
     assert engines[4] == 'LAMMPS'
+
+def load_tests(loader, tests, pattern):
+    import sys
+    from unittest_compat import function_suite
+    tests.addTests(function_suite(sys.modules[__name__]))
+    return tests

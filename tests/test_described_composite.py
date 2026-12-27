@@ -1,4 +1,4 @@
-import pytest
+from unittest_compat import Raises
 
 from described_composite import described_params
 from cube_3nm_recipe import checked_params, DEFAULTS
@@ -78,15 +78,21 @@ def test_simulation_cell_size_refits_core_instead_of_failing():
 
 
 def test_mentioned_edge_that_cannot_be_parsed_raises():
-    with pytest.raises(ValueError, match='边长'):
+    with Raises(ValueError, match='边长'):
         described_params(
             '从零构建含刃型位错的铜基体，嵌入边长未知的TiB2立方颗粒，界面间隙2Å。'
         )
 
 
 def test_mentioned_repeats_that_cannot_be_parsed_raises():
-    with pytest.raises(ValueError, match='基体尺寸|重复'):
+    with Raises(ValueError, match='基体尺寸|重复'):
         described_params(
             'Create a static Cu matrix with an edge dislocation and an embedded TiB2 cube nanoparticle. '
             'Edge length of 8 Angstrom. Clearance of 2 Angstrom. Matrix repeats something reasonable.'
         )
+
+def load_tests(loader, tests, pattern):
+    import sys
+    from unittest_compat import function_suite
+    tests.addTests(function_suite(sys.modules[__name__]))
+    return tests

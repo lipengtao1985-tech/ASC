@@ -69,11 +69,23 @@ def generate(task,project):
         raise ValueError(poly_err)
     if not task.get("previous_project"):
         from example_frameworks import compile_from_frameworks
+        from grounded_program import compile_program
+        from task_understanding import discussion_only
+        # A request the grounded compiler already parses completely must keep the
+        # deterministic tools path. Example-framework search otherwise replaces it
+        # with a nearby recipe, or rejects it for missing example sizes.
+        grounded_complete = False
+        if not discussion_only(task['query']):
+            try:
+                grounded_complete = compile_program(task['query'], {}) is not None
+            except (ValueError, KeyError, TypeError):
+                grounded_complete = False
         framework_result = None
-        try:
-            framework_result = compile_from_frameworks(task['query'], project)
-        except ValueError:
-            raise
+        if not grounded_complete:
+            try:
+                framework_result = compile_from_frameworks(task['query'], project)
+            except ValueError:
+                raise
         if framework_result is not None:
             (project/'ai-plan.json').write_text(json.dumps(framework_result, ensure_ascii=False, indent=2), encoding='utf-8')
             print('已先在内置例子中检索建模框架并整合为可执行方案，无需绕开例子另起流程。', flush=True)

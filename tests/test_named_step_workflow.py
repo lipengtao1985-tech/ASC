@@ -99,6 +99,12 @@ def test_sized_copper_nanowire_keeps_stated_radius():
 
 def test_sized_nanowire_without_known_lattice_asks():
     from nanowire_request import compile_nanowire
-    import pytest
-    with pytest.raises(ValueError, match='晶格常数'):
+    from unittest_compat import Raises
+    with Raises(ValueError, match='晶格常数'):
         compile_nanowire('请帮我构建铂纳米线，直径 20 Å，轴向长度 60 Å。')
+
+def load_tests(loader, tests, pattern):
+    import sys
+    from unittest_compat import function_suite
+    tests.addTests(function_suite(sys.modules[__name__]))
+    return tests

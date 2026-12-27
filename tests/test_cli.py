@@ -69,3 +69,9 @@ def test_compose_plan_is_commands_route():
 def test_expand_options_passthrough(tmp_path):
     args = expand_options(tmp_path, [], ["--create", "fcc", "3.615", "Cu", "a.cfg"])
     assert args[0] == "--create"
+
+def load_tests(loader, tests, pattern):
+    import sys
+    from unittest_compat import function_suite
+    tests.addTests(function_suite(sys.modules[__name__]))
+    return tests

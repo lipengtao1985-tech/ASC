@@ -137,3 +137,9 @@ def test_build_command_mg_bicrystal_writes_nodes():
     node = next(iter(files.values()))
     assert node.startswith("box ")
     assert "node " in node
+
+def load_tests(loader, tests, pattern):
+    import sys
+    from unittest_compat import function_suite
+    tests.addTests(function_suite(sys.modules[__name__]))
+    return tests

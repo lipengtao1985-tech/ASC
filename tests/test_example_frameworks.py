@@ -2,7 +2,7 @@
 import json
 import sys
 from pathlib import Path
-import pytest
+from unittest_compat import Raises
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "app"))
@@ -25,7 +25,7 @@ def test_search_twin_and_vacancy():
 
 
 def test_underspecified_nanowire_asks():
-    with pytest.raises(ValueError) as exc:
+    with Raises(ValueError) as exc:
         compile_from_frameworks("铜纳米线")
     msg = str(exc.value)
     assert "半径" in msg or "直径" in msg
@@ -85,7 +85,7 @@ def test_compose_wire_then_dislocation_keeps_query_order():
 
 
 def test_missing_grain_boundary_size_is_not_silently_defaulted():
-    with pytest.raises(ValueError) as exc:
+    with Raises(ValueError) as exc:
         compile_from_frameworks("做一个铝的晶界")
     assert "关键尺寸未给出" in str(exc.value)
     assert "按例子默认" in str(exc.value)
@@ -100,6 +100,12 @@ def test_dispatcher_uses_frameworks(tmp_path):
 
 def test_dispatcher_asks_when_underspecified(tmp_path):
     from task_dispatcher import generate
-    with pytest.raises(ValueError) as exc:
+    with Raises(ValueError) as exc:
         generate({"query": "铜纳米线", "model": ""}, tmp_path)
     assert "半径" in str(exc.value) or "直径" in str(exc.value)
+
+def load_tests(loader, tests, pattern):
+    import sys
+    from unittest_compat import function_suite
+    tests.addTests(function_suite(sys.modules[__name__]))
+    return tests
