@@ -1,6 +1,6 @@
 # ASC · Atomistic Structure Construction
 
-[中文版](README.zh-CN.md) · [Download ASC v0.3.3 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.3-preview/ASC-v0.3.3-preview.zip) · [Operation manual](OPERATION_MANUAL.md) · [Cite ASC](#cite-asc) · [Acknowledgements](docs/ACKNOWLEDGEMENTS.md)
+[中文版](README.zh-CN.md) · [Download ASC v0.3.4 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.4-preview/ASC-v0.3.4-preview.zip) · [Operation manual](OPERATION_MANUAL.md) · [Modeling manual](docs/MODELING-MANUAL.md) · [建模操作手册](docs/MODELING-MANUAL.zh-CN.md) · [Cite ASC](#cite-asc) · [Acknowledgements](docs/ACKNOWLEDGEMENTS.md)
 
 Start with “Build a copper crystal.” Rotate it in the 3D viewer, then say “Remove the atom closest to the center.”
 
@@ -15,8 +15,10 @@ In development tests, plans from a **local Qwen 3.5 4B model** successfully buil
 
 ## Latest changes
 
-These changes are included in the v0.3.3-preview source package. The earlier v0.3.2-preview download does not contain them.
+These changes are included in the v0.3.4-preview source package. Earlier v0.3.3-preview and v0.3.2-preview downloads remain available but do not contain the newest items below.
 
+- Added a portable Python command-line mode (`python -m asc` in the source tree; `python -m app` in some installed layouts) for planning and headless execution, including `--file`, `--output-dir`, `--engine`, `--plan-only`, and `--json`. Missing sizes still cause clarification and a non-zero exit instead of invented diameters or lengths.
+- Added a detailed modeling operation manual in English and Chinese: [docs/MODELING-MANUAL.md](docs/MODELING-MANUAL.md) and [docs/MODELING-MANUAL.zh-CN.md](docs/MODELING-MANUAL.zh-CN.md).
 - For a new modeling task, ASC first searches the built-in examples for a modeling framework, then adapts or combines those frameworks. One matching example becomes the corresponding plan. Examples that can be joined in sequence become one executable Atomsk command workflow. For example, an edge dislocation can be inserted before a nanowire is cut, or the nanowire can be made first and the dislocation inserted afterwards.
 - Step-by-step examples adapted from the CAVS/ICME LAMMPS tutorials are available under “CAVS教程 · 分步实例”. A few entries, such as polymer and amorphous models, are documentation only and are not executable structures.
 - A complex task can be divided among the built-in tools pymatgen, atomman, Atomsk, ASE, and LAMMPS, then combined into one modeling workflow.
@@ -27,8 +29,8 @@ These changes were checked on the Windows development machine by planning and by
 
 | Platform | Download | Setup |
 | --- | --- | --- |
-| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.3-preview/ASC-v0.3.3-preview.zip) | [Windows guide](INSTALL.md) |
-| macOS (Apple Silicon and Intel) | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.3-preview/ASC-v0.3.3-preview.zip) | [Mac guide](INSTALL-macOS.md) |
+| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.4-preview/ASC-v0.3.4-preview.zip) | [Windows guide](INSTALL.md) |
+| macOS (Apple Silicon and Intel) | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.4-preview/ASC-v0.3.4-preview.zip) | [Mac guide](INSTALL-macOS.md) |
 
 | Example | What to check |
 | --- | --- |
@@ -61,7 +63,7 @@ bash Install-macOS.command
 bash Start-macOS.command
 ```
 
-Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.3-preview) for details.
+Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.4-preview) for details.
 
 ### Try a crystal and a single vacancy
 
@@ -109,7 +111,7 @@ We thank Pierre Hirel and the Atomsk contributors for the manuals behind ASC’s
 
 If you used ASC in your research, cite the version you ran. For v0.3.3-preview, use the following reference.
 
-> lipengtao1985-tech. (2026). *ASC (Atomistic Structure Construction)* (Version 0.3.3-preview) [Computer software]. GitHub. [https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.3-preview](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.3-preview)
+> lipengtao1985-tech. (2026). *ASC (Atomistic Structure Construction)* (Version 0.3.3-preview) [Computer software]. GitHub. [https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.4-preview](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.4-preview)
 
 [Citation metadata](CITATION.cff) · [BibTeX](CITATION.bib)
 
@@ -118,3 +120,19 @@ Please also cite the modeling tools you used, such as Atomsk or ASE, according t
 If ASC helps with your research, consider starring the repository. To report a problem, include your platform, version and reproduction steps in [GitHub Issues](https://github.com/lipengtao1985-tech/ASC/issues).
 
 [Cu–TiB₂ static construction commands / 静态建模命令](docs/CU-TIB2-STATIC.md) — current main source, setup and validation limits.
+
+
+## Command-line mode
+
+See the detailed [Modeling manual](docs/MODELING-MANUAL.md) (and [中文建模操作手册](docs/MODELING-MANUAL.zh-CN.md)) for installation, examples, Cu–TiB₂ parameters, CLI exit codes, and limitations.
+
+After installing dependencies and configuring Atomsk, from the repository root:
+
+```text
+python -m asc "Cu nanowire diameter 10 angstrom length 40 angstrom"
+python -m asc --file request.txt
+```
+
+Use `--engine` for the Atomsk binary, `--output-dir` for the project parent, `--plan-only` to skip execution, and `--json` for a machine-readable summary.
+Missing critical sizes are asked in the terminal; they are not invented. 3D preview remains desktop-only.
+
