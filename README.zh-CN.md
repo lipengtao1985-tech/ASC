@@ -144,3 +144,19 @@ ASC 是独立的集成项目，应用源码采用 GPL-3.0-or-later 许可。详�
 遇到问题时，欢迎在 [GitHub Issues](https://github.com/lipengtao1985-tech/ASC/issues) 中提供操作系统、ASC 版本和复现步骤。如果 ASC 对你的研究有帮助，欢迎在 GitHub 上为项目点 Star。
 
 [Cu–TiB₂ static construction commands / 静态建模命令](docs/CU-TIB2-STATIC.md) — current main source, setup and validation limits.
+
+
+## 命令行版（无界面）
+
+在已安装依赖并配置 Atomsk 后，可在仓库根目录使用：
+
+```text
+python -m asc "铜纳米线 直径10Å 长度40Å"
+python -m asc --file request.txt
+python -m asc "铜纳米线"
+```
+
+缺少直径/长度等关键尺寸时会提问并退出，不会编造尺寸。
+可选参数：`--engine` 指定 atomsk 路径，`--output-dir` 指定工程父目录，`--plan-only` 只规划不执行，`--json` 输出机器可读摘要。
+命令行支持 tools、commands 以及桌面例子路线（如 wire）。三维预览与点选例子仍仅在桌面版提供。
+

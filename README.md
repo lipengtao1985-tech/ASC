@@ -118,3 +118,17 @@ Please also cite the modeling tools you used, such as Atomsk or ASE, according t
 If ASC helps with your research, consider starring the repository. To report a problem, include your platform, version and reproduction steps in [GitHub Issues](https://github.com/lipengtao1985-tech/ASC/issues).
 
 [Cu–TiB₂ static construction commands / 静态建模命令](docs/CU-TIB2-STATIC.md) — current main source, setup and validation limits.
+
+
+## Command-line mode
+
+After installing dependencies and configuring Atomsk, from the repository root:
+
+```text
+python -m asc "Cu nanowire diameter 10 angstrom length 40 angstrom"
+python -m asc --file request.txt
+```
+
+Use `--engine` for the Atomsk binary, `--output-dir` for the project parent, `--plan-only` to skip execution, and `--json` for a machine-readable summary.
+Missing critical sizes are asked in the terminal; they are not invented. 3D preview remains desktop-only.
+
