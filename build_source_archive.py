@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 TOP = '''README.md README.zh-CN.md CITATION.cff CITATION.bib INSTALL-macOS.md Install-macOS.command Start-macOS.command requirements-macos.txt Start-EN.cmd Start-ZH.cmd release-default.json INSTALL.md OPERATION_MANUAL.md README.txt LICENSE LICENSE-SCOPE.txt THIRD-PARTY-NOTICES.txt
 RELEASE-BLOCKERS.txt resources.json dependency-licenses.json materials-conda-provenance.json
 requirements-core.lock.txt requirements-lammps.lock.txt materials-conda-win64.lock.txt
-Start-ASC.cmd Install-Dependencies.cmd Install-Materials.cmd Install-LAMMPS.cmd
+Start-ASC.cmd ASC-CLI.cmd Install-Dependencies.cmd Install-Materials.cmd Install-LAMMPS.cmd
 Configure-Atomsk.cmd launch.py configure.py preflight.py smoke_release.py smoke_materials.py
 collect_licenses.py lock_from_report.py build_source_archive.py .gitignore .gitattributes release-validation.json'''.split()
 
@@ -19,6 +19,7 @@ def files():
     selected.append(ROOT/'app/cu_tib2_request.txt')
     selected += list((ROOT/'tests').glob('test_*.py'))
     selected += [p for p in (ROOT/'app').iterdir() if p.is_file() and p.suffix in ('.py', '.json')]
+    selected += [p for p in (ROOT/'asc').iterdir() if p.is_file() and p.suffix == '.py']
     for directory in ('docs', 'licenses', 'ci'):
         selected += [p for p in (ROOT/directory).rglob('*') if p.is_file()]
     for p in selected:
