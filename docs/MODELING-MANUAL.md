@@ -1,108 +1,252 @@
-# ASC modeling operation manual
+# ASC modeling operation manual (detailed English edition)
 
-This manual is for someone using ASC for the first time. It follows the real operating order: install and launch, type a modeling request in the desktop app, load and edit a built-in example, write a natural-language request, use the Python command line, and decide whether a result succeeded.
+This manual is for people using ASC (Atomistic Structure Construction) for the first time. In the order you actually work, it explains: how to get the download, how to install on Windows and macOS, how to install dependencies and configure Atomsk, how to start the desktop app and the Python command line, where project files are stored, how to write a modeling request, what to do when the software asks a question, what 「按例子默认」 ("use the example defaults") means, how example-framework search works, how to adjust the built-in examples and the Cu–TiB₂ composite models, how to view results and check atom counts and audit files, how to export, how to continue or revise a task, how local AI differs from offline deterministic planning, and how to troubleshoot.
 
-Interface labels, button names, example titles, parameter names, and defaults come from the current source (`app/model_wizard.py`, `app/builder_hub.py`, `app/ai_panel.py`, `app/ai_model_workspace.py`, `app/model_recipes.py`, `app/official_examples.py`, `app/cavs_examples.py`, `app/example_frameworks.py`, `app/cube_3nm_recipe.py`, `app/cli.py`) and from the existing manuals. The desktop UI labels below are the Chinese labels shown by the application. This manual does not invent menus.
+The interface labels, button names, example titles, parameter names, defaults, command-line options, and error messages come from the current public source (`app/`, `asc/`, the launcher scripts, `INSTALL.md`, `INSTALL-macOS.md`, `OPERATION_MANUAL.md`) and from command-line runs made for this manual on Linux with Atomsk b0.13.1 and no local AI running. The manual does not invent buttons or behavior. **Desktop button clicks were not tested for this revision.** Anything written from the source alone, without a run, is marked "not tested".
+
+The desktop interface is Chinese by default when started with `Start-ZH.cmd`, and English when started with `Start-EN.cmd` or `Start-ASC.cmd` (the release default language is English). This manual gives the English label first and the Chinese label in parentheses where the two differ. Some example titles, such as the Au substrate pillars and the CAVS examples, have no English translation and stay in Chinese even in the English interface. Modeling requests can be written in Chinese or English; the Chinese request texts below are the ones that were actually run.
 
 Related documents:
 
 - [English README](../README.md) · [中文 README](../README.zh-CN.md)
 - [Windows installation](../INSTALL.md) · [macOS installation](../INSTALL-macOS.md)
-- [Desktop operation manual](../OPERATION_MANUAL.md)
+- [Desktop operation manual](../OPERATION_MANUAL.md) (the three work areas, interface labels, and the difference between saving and exporting)
 - [Cu–TiB₂ static construction](CU-TIB2-STATIC.md)
-- 中文详细版: [MODELING-MANUAL.zh-CN.md](MODELING-MANUAL.zh-CN.md)
+- 中文版：[MODELING-MANUAL.zh-CN.md](MODELING-MANUAL.zh-CN.md)
 
 ---
 
 ## Contents
 
-1. What ASC does and does not do
-2. Installation and first launch
-3. The three work areas and common buttons
-4. Desktop modeling, step by step
-5. Load and run a built-in example
-6. Catalog of built-in examples
-7. How to write a natural-language request
-8. Search example frameworks, then compose the task
-9. Cu–TiB₂ cube, hexagonal prism, and disk
-10. Other supported tasks and copyable requests
-11. Python command line
-12. How to judge a result, and export formats
-13. Known limitations
-14. Troubleshooting
-15. Privacy
+1. Before you start: what ASC does and does not do
+2. Obtaining the download
+3. Windows installation
+4. macOS installation
+5. Dependencies, optional tools, and Atomsk configuration
+6. Starting the desktop app
+7. Project folders and the data directory
+8. Getting to know the interface
+9. Modeling Workbench: loading and running a built-in example
+10. The five-step interface and custom modeling
+11. AI-assisted Modeling: typing, sending, and reading the reply
+12. How to write a natural-language modeling request
+13. Clarification questions: what to do when the software asks
+14. 「按例子默认」 (use the example defaults)
+15. Example-framework search and composition
+16. Catalog of built-in examples and all adjustable parameters
+17. Particle shapes and Cu–TiB₂ static composite models
+18. Viewing results, checking atom counts, and audit files
+19. Exporting
+20. Continuing, revising, and undoing a task
+21. Local AI versus offline deterministic planning
+22. Python command line
+23. Worked examples (complete request text and JSON)
+24. Telling success, needs-input, and failure apart
+25. Known limitations and observed anomalies
+26. Troubleshooting
+27. Privacy and what not to upload
+28. What this manual verified
 
 ---
 
-## 1. What ASC does and does not do
+## 1. Before you start: what ASC does and does not do
 
-ASC (Atomistic Structure Construction) is a local atomistic modeling workbench. You can:
+### 1.1 What ASC is
 
-- choose a template in **建模工作台** (Modeling Workbench), set parameters, and run steps;
-- describe a structure in Chinese or English in **AI协助生成模型** (AI-assisted Modeling);
-- plan and run the same kind of request from the Python command line, without a window.
+ASC is an atomistic structure modeling workbench that runs on your own computer. It organizes modeling programs such as Atomsk into workflows that can be executed and checked step by step. There are three ways to build a model:
 
-ASC builds and exports geometry. Unless a workflow explicitly says that relaxation was performed, the result is normally an **unrelaxed** starting structure.
+| Way | Entry point | Good for |
+| --- | --- | --- |
+| Step-by-step from a template | Desktop **Modeling Workbench** (建模工作台) | Seeing and editing every parameter and checking intermediate structures |
+| Describing the model in words | Desktop **AI-assisted Modeling** (AI协助生成模型) | Writing what you want and letting ASC plan and execute |
+| Running without a window | **Python command line** `python -m asc` | Scripts, servers, reproducing runs; no 3D preview |
 
-When the dependencies are installed and the request needs them, ASC can coordinate Atomsk, ASE, pymatgen, atomman, and configured LAMMPS helpers. That coordination is among modeling programs, not among several local language models.
+### 1.2 What it can do
 
-Deterministic routes, including from-scratch Cu–TiB₂ static composites, sized nanowires, and example-framework search, do **not** require Ollama or LM Studio. Open-ended requests that the program cannot fully parse may depend on a local chat model.
+- Build primitive unit cells, oriented single crystals, and supercells.
+- Build 3D polycrystals, columnar polycrystals, bicrystals / tilt boundaries, twin boundaries, and Σ5 boundaries.
+- Build thin films / free surfaces, spherical nanoparticles, cylindrical nanowires, spherical voids, graphene monolayers, and single-walled nanotubes.
+- Build solid solutions, vacancies, and interstitial atoms.
+- Insert FCC edge/screw dislocation pairs and glide loops, and construct stacking faults, crack displacement fields, and uniform strain.
+- Join coherent bilayers.
+- Run reduced-size adaptations of the official Atomsk tutorials and the CAVS tutorials.
+- Build from scratch a static composite: a TiB₂ cube, hexagonal prism, or disk embedded in a Cu matrix that contains an edge dislocation.
+- For some requests that spell out the steps, carry out geometry operations such as creation, translation, cropping, and export with ASE and other tools.
+
+### 1.3 What must not be treated as already done
+
+- ASC focuses on **geometry construction and export**. Unless a workflow explicitly says it relaxed the structure, the result is an **unrelaxed** initial structure. Suitable potentials and relaxation or molecular dynamics are still needed afterwards.
+- The MD, energy scans, fracture loading, and polymer simulations of the CAVS tutorials are **not** executed.
+- An exported LAMMPS data file contains geometry and atom types only, **not a potential**.
+- The number of dots on the canvas is not the authoritative atom count; large structures may be sampled for display.
+- The word "completed" in the conversation does not mean the export file has been written and checked.
+
+### 1.4 What you need
+
+| Item | Required? | Notes |
+| --- | --- | --- |
+| Python 3.11 | Required | Windows needs 64-bit Python with the `py` launcher |
+| Core dependencies | Required | Installed into `.venv` in the extracted folder by `Install-Dependencies.cmd` (Windows) or `Install-macOS.command` (macOS) |
+| Atomsk | Required for Atomsk routes | Download separately from the official site; the source package does not include Atomsk |
+| pymatgen / atomman environment | Optional | Only needed for workflows that use these tools |
+| LAMMPS | Optional | Only needed for the exposed LAMMPS operations |
+| Ollama or LM Studio | Optional | Only open-ended requests that the program cannot parse completely may need it |
 
 ---
 
-## 2. Installation and first launch
+## 2. Obtaining the download
 
-The public download is a **source preview**, not a single EXE. Use the download currently linked from the README:
+1. Open the ASC repository on GitHub: <https://github.com/lipengtao1985-tech/ASC>.
+2. Find the download link at the top of the README. The current README points to the **ASC v0.3.4 source preview**:
+   [ASC-v0.3.4-preview.zip](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.4-preview/ASC-v0.3.4-preview.zip)
+3. Alternatively, open the repository's **Releases** page, choose `v0.3.4-preview`, and download the ZIP attached there.
+4. The download is a **source preview package**, not a single EXE and not a macOS .app/DMG.
+5. Extract the ZIP before running any script in it. Do not double-click scripts inside the ZIP.
 
-[ASC v0.3.4 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.4-preview/ASC-v0.3.4-preview.zip)
+Notes:
 
-Do not copy a developer machine's Python or Atomsk path into a public configuration.
+- **Code → Download ZIP** on the repository home page downloads the current `main` branch source, which may be newer than the Release attachment. Both should contain `app`, `asc`, `docs`, and the launcher scripts.
+- If the ZIP has no `asc` folder or no `ASC-CLI.cmd`, `python -m asc` is unavailable; use `python -m app` instead (see section 22).
 
-### 2.1 Windows
+---
 
-1. Install **Python 3.11 x64**, including the `py` launcher. Check:
+## 3. Windows installation
+
+### 3.1 Install Python 3.11 x64
+
+1. Install **Python 3.11 x64** from the [python.org Windows downloads](https://www.python.org/downloads/windows/), keeping the **Windows Python launcher (`py`)**.
+2. Open Command Prompt and check:
 
 ```bat
 py -3.11 --version
 py -3.11 -c "import struct; print(struct.calcsize('P') * 8)"
 ```
 
-The second command should print `64`.
+3. The first command should print `Python 3.11.x`; the second should print `64`. If `py` is not found, reinstall with the launcher selected and reopen Command Prompt.
 
-2. Download and **extract** the ZIP. Do not run scripts from inside the archive. Use a writable folder such as `C:\ASC`. Keep `app`, `asc`, `docs`, and the launcher scripts together.
+### 3.2 Extract
 
-3. Double-click `Install-Dependencies.cmd`. It creates `.venv` and installs the hashed packages in `requirements-core.lock.txt`. Equivalent commands are in [INSTALL.md](../INSTALL.md).
+1. Extract the ZIP into a writable folder, for example `C:\ASC`.
+2. Avoid protected folders such as `Program Files`, and avoid temporary folders inside sync services.
+3. Paths containing spaces were tested, but a short path is more convenient for external scientific tools.
+4. Check that the extracted folder contains `app`, `asc`, `docs`, `licenses`, `Install-Dependencies.cmd`, `Start-ASC.cmd`, and `ASC-CLI.cmd` together. Do not download individual Python files.
 
-4. Install Atomsk separately from the [official download page](https://atomsk.univ-lille.fr/dl.php). The source package does **not** include the Atomsk executable.
+### 3.3 Install the core dependencies
 
-5. Double-click `Start-ASC.cmd`, or `Start-ZH.cmd` for the Chinese interface and `Start-EN.cmd` for the English interface. If the engine is not found on first launch, select your `atomsk.exe`. To change it later, run `Configure-Atomsk.cmd`. You can also put the Atomsk directory on `PATH`, or set `ATOMSK_ENGINE` to the full path of `atomsk.exe`.
+1. Double-click `Install-Dependencies.cmd`.
+2. It will:
+   - create `.venv` in the extracted folder (without inheriting system packages);
+   - install the pinned versions in `requirements-core.lock.txt` and check their SHA-256 hashes;
+   - run `pip check`.
+3. On success the window shows `Installation finished. Start with Start-ASC.cmd`. On failure it shows `Installation failed. Python 3.11 x64 and internet access are required.`
+4. Equivalent manual commands, run in the extracted folder:
 
-6. Optional: from **Miniforge Prompt**, enter the extracted folder and run `Install-Materials.cmd` for the separate pymatgen / atomman environment. Run `Install-LAMMPS.cmd` only if you need the exposed LAMMPS operations.
+```bat
+py -3.11 -m venv .venv
+.venv\Scripts\python.exe -m pip --isolated install --require-hashes -r requirements-core.lock.txt
+.venv\Scripts\python.exe -m pip check
+```
 
-7. Optional local AI: install Ollama or LM Studio and start the local service. **Manual step-by-step modeling, and deterministic requests such as Cu–TiB₂ or a sized nanowire, do not require this.**
+5. Core dependencies include PySide6, NumPy, SciPy, ASE, the OVITO Python module, PyOpenGL, Requests, and JSON Schema. `No broken requirements found` only means the dependencies are consistent; it does not verify graphics drivers or every modeling operation.
+6. Do not remove `--require-hashes` just to get the installation to continue.
 
-### 2.2 macOS
+### 3.4 Install Atomsk
 
-From the extracted folder:
+See section 5.
+
+### 3.5 First launch
+
+Double-click `Start-ASC.cmd`. Use `Start-ZH.cmd` for the Chinese interface and `Start-EN.cmd` for the English interface. If `.venv` does not exist, the window says `Run Install-Dependencies.cmd first.` and exits.
+
+---
+
+## 4. macOS installation
+
+The macOS version is a source preview, not a signed or notarized .app/DMG.
+
+1. Install **Python 3.11** for your Mac architecture (Apple Silicon or Intel). Do not mix Intel and ARM Python or packages.
+2. Extract the source package and open Terminal in that folder.
+3. Install dependencies (internet required):
 
 ```bash
 bash Install-macOS.command
+```
+
+   The script checks that Python is 3.11, creates `.venv`, installs from `requirements-macos.txt`, and runs `pip check`. On success it prints `Installation complete. Run bash Start-macOS.command`.
+   `requirements-macos.txt` pins direct dependencies but is not a complete hashed platform lock.
+4. Start:
+
+```bash
 bash Start-macOS.command
 ```
 
-See [INSTALL-macOS.md](../INSTALL-macOS.md). The preview has not treated macOS pymatgen, atomman, and LAMMPS integration as verified.
+   If `.venv` does not exist, it prints `Run bash Install-macOS.command first.`
+5. The macOS launcher uses the CPU renderer by default. To try the experimental OpenGL renderer:
 
-### 2.3 What you should see
+```bash
+ATOMSK_RENDERER=gpu bash Start-macOS.command
+```
 
-- The top bar contains **打开结构**, **打开项目**, **保存项目**, **导出**, **结束本项目**, **停止任务**, **专家工具**, and **使用说明**.
-- The workspace tabs are **建模工作台** and **AI协助生成模型**. The **专家工具** tab is hidden until you open it with the top **专家工具** button.
-- If asked whether to continue the previous task or start a new one, a new user should choose **开始全新任务**.
+6. Atomsk: install it separately, then put `atomsk` on `PATH`, set `ATOMSK_ENGINE` to its full path, or select it in the first-run dialog. You may skip Atomsk setup to use the viewer and ASE features.
+7. Data directory: new installations use `~/Library/Application Support/ASC`.
+8. The Windows-only Conda and LAMMPS lock files must not be used on macOS. pymatgen, atomman, and LAMMPS integration on macOS is not validated by this preview.
 
-### 2.4 Data directory
+---
 
-A new installation stores projects under `%LOCALAPPDATA%\ASC\projects`. `ASC_DATA` can point to another writable directory. Changing it does not migrate earlier projects.
+## 5. Dependencies, optional tools, and Atomsk configuration
 
-### 2.5 Installation checks
+### 5.1 Configure Atomsk
+
+1. Download and extract Atomsk from the [official Atomsk download page](https://atomsk.univ-lille.fr/dl.php). Windows uses `atomsk.exe`; macOS uses `atomsk`.
+2. On first launch, if the engine is not found, a dialog titled **配置 Atomsk** (Configure Atomsk) appears:
+
+```text
+尚未找到 Atomsk 引擎。是否选择已安装的 atomsk.exe？
+选择“否”可先使用查看和 ASE 功能；以后运行 Configure-Atomsk.cmd 配置。
+```
+
+   (The Atomsk engine was not found. Select the installed atomsk.exe? Choose "No" to use the viewer and ASE features first; run Configure-Atomsk.cmd later to configure it.)
+3. Choose **Yes** and select `atomsk.exe` in the file dialog **选择官方 Atomsk 引擎** (Select the official Atomsk engine).
+4. If the wrong file is chosen, the message is `请选择实际存在且可执行的 atomsk.exe。` (Please select an atomsk.exe that exists and is executable.)
+5. To change the engine later, run `Configure-Atomsk.cmd` on Windows, or `.venv/bin/python configure.py` on macOS.
+6. The selection is saved in `settings.json` in the data directory, not in the source folder. Selection only checks the path and file name; it does not authenticate the file. Select the engine you obtained from the official source.
+
+The order in which ASC looks for Atomsk (source `app/paths.py`):
+
+1. the environment variable `ATOMSK_ENGINE`;
+2. `atomsk_engine` saved in `settings.json`;
+3. `atomsk` on `PATH`;
+4. `engine/atomsk.exe` (Windows) or `engine/atomsk` in the extracted folder.
+
+To set it for the current Command Prompt only:
+
+```bat
+set "ATOMSK_ENGINE=C:\Tools\Atomsk\atomsk.exe"
+Start-ASC.cmd
+```
+
+The command line can also take `--engine` (see section 22).
+
+### 5.2 Optional: pymatgen and atomman (Windows)
+
+These tools use a separate environment because their dependencies differ from the core display environment.
+
+1. Install [Miniforge](https://github.com/conda-forge/miniforge) for Windows x64.
+2. Open **Miniforge Prompt** and change into the extracted folder.
+3. Run `Install-Materials.cmd`. It creates `.materials-conda` from `materials-conda-win64.lock.txt`.
+4. The default adapter looks for `.materials-conda\python.exe`. Advanced users can set `ATOMSK_MATERIALS_PYTHON` to another interpreter, but that configuration is not covered by the packaged smoke test.
+
+### 5.3 Optional: LAMMPS (Windows)
+
+After installing the core dependencies, run `Install-LAMMPS.cmd`. It installs the LAMMPS Python package into `.venv`. Installing LAMMPS does not make every LAMMPS command available through ASC; only exposed, validated adapter operations are available. Energy minimization needs a suitable potential.
+
+### 5.4 Optional: local AI
+
+See section 21.
+
+### 5.5 Installation checks
+
+In the extracted folder:
 
 ```bat
 .venv\Scripts\python.exe preflight.py
@@ -110,402 +254,947 @@ A new installation stores projects under `%LOCALAPPDATA%\ASC\projects`. `ASC_DAT
 .venv\Scripts\python.exe smoke_release.py
 ```
 
-After installing the materials environment, you can also run `smoke_materials.py`. These checks do not replace inspection of a particular model.
+After installing the material tools you can also run `smoke_materials.py`. `preflight.py` reports whether modules, the engine, and the manual can be found; the smoke tests actually build small structures and read back exports. These checks do not replace checking your own modeling results. On macOS, replace `.venv\Scripts\python.exe` with `.venv/bin/python`.
 
 ---
 
-## 3. The three work areas and common buttons
+## 6. Starting the desktop app
 
-### 3.1 Modeling Workbench — 建模工作台
+1. Windows: double-click `Start-ASC.cmd` (or `Start-ZH.cmd` / `Start-EN.cmd`). macOS: `bash Start-macOS.command`.
+2. The window title is **ASC · Atomistic Structure Construction**, and the blue title bar reads **ASC · Atomistic Structure Construction    |    AI 辅助材料建模** (AI-assisted materials modeling).
+3. If there is a previous session, a dialog titled **开始建模任务** (Start modeling task) asks **继续上一次任务，还是开始全新任务？** (Continue Previous Task or Start New Task?), with the note **全新任务清空当前对话、任务记忆和三维显示；已保存的工程文件保留。** (A new task clears the current conversation, task memory, and 3D display; saved project files are kept.)
+   - New users, or anyone starting over: click **Start New Task** (开始全新任务).
+   - To continue: click **Continue Previous Task** (继续上一次任务), the default button.
+4. After startup the **AI-assisted Modeling** work area is shown.
+5. Interface language: `Start-ZH.cmd` selects Chinese and `Start-EN.cmd` selects English. The release default language is English (`release-default.json`). In the English interface some example titles (for example the Au substrate pillars and the CAVS examples) are not translated and remain in Chinese.
+6. If a task is still running when you close the window, ASC shows **任务进行中 / 请先停止或完成任务。** (Task in progress / Please stop or finish the task first.)
 
-The top of this area has:
+---
 
-- the label **新工程模板：**
-- a drop-down whose first item is **自定义 · 五步建模**, followed by the built-in example titles
-- the button **载入模板 / 新建工程**
+## 7. Project folders and the data directory
 
-After an example is loaded, the middle shows the step list and the parameters of the current step. The right side shows the preview, **本步日志**, and **本步执行命令**.
+### 7.1 Data directory
 
-Step status text includes **待执行**, **执行中**, **已完成**, **失败**, **需重算**, and **已停止**.
-
-| Button | Role |
+| System | Default data directory for new installations |
 | --- | --- |
-| 应用参数 | Apply the edited parameters of the current step. If you skip this, execution still uses the old values |
-| 本步官方说明 | Open the official note for the selected step |
-| 执行下一步 | Run only the next step |
-| 连续完成剩余步骤 | Run the remaining steps |
-| 停止 | Stop the current operation without deleting the project |
-| 打开工程目录 | Open the project directory |
+| Windows | `%LOCALAPPDATA%\ASC` |
+| macOS | `~/Library/Application Support/ASC` |
 
-Some templates open the five-step builder, and others open the staged example builder. Both provide **应用参数**, **执行下一步**, and **连续完成剩余步骤**. The five-step caption “基础晶体 → 大晶胞 → 结构与界面 → 清理 → 导出” is an organizational guide, not a claim that every example has exactly five engine commands.
+- If an older `AtomskStudioPreview` data directory exists and the `ASC` directory does not, the older directory continues to be used.
+- The environment variable `ASC_DATA` moves the data directory to another writable folder. Changing it does not migrate old projects automatically.
+- The data directory contains `projects`, the session file `ai-session.json`, `settings.json` (the saved Atomsk path), and other state.
 
-### 3.2 AI-assisted Modeling — AI协助生成模型
+### 7.2 Project folders
 
-The heading is **AI 协助生成模型 / 对话实验室**.
+- Each time the desktop sends a request or creates a template project, it creates a new folder named with a timestamp under `projects`, for example `20261227_225928_289295`.
+- If the command line is given `-o` / `--output-dir`, it creates a folder named `cli_` plus a timestamp inside that directory; otherwise it uses `projects` in the data directory, like the desktop.
+- Every send creates a new project folder; older projects are not overwritten.
 
-- The request box placeholder says that unspecified items use example defaults.
-- **Do not read that placeholder as permission to invent missing critical sizes.** For deterministic framework matches such as nanowires, polycrystals, grain boundaries, and dislocation supercells, missing critical sizes are asked for. Some frameworks reuse example defaults only after you explicitly write 「按例子默认」 or an equivalent phrase. See section 7.
-- Buttons under the request box: **发送**, **停止**, **多工具建模示例**, **方案与执行详情**.
-- On the right: the preview, the **结果版本 · 切换仅查看** list, and **从此版本继续**.
-- Rotate by dragging, zoom with the wheel, and pan with Shift + drag. The full structure is stored in the project; the canvas may be sampled.
-- **方案与执行详情** opens a drawer with **需求与界面讨论**, **命令方案**, and **执行当前方案**.
+### 7.3 Common files in a project
 
-**发送** plans the request. If the plan has no open questions and assumptions are allowed, it continues into execution. It is not a draft-only button. Wait until execution and export have finished before judging the model.
+| File | Meaning | Appears in |
+| --- | --- | --- |
+| `ai-task.json` | The request text and context | All AI / command-line requests |
+| `ai-plan.json` | The planned route, steps, and assumptions | When planning succeeds |
+| `example-framework-search.json` | Example-framework search record | When framework search runs |
+| `model-project.json` | Step-by-step project with each step's status, parameters, and summary | Example routes (such as `wire`, `sphere`, `official_twin`) |
+| `step_NN_<step>_<id>.cfg` | Intermediate structures | Example routes |
+| `step_NN_export_<id>.lmp` | Final exported structure | Example routes |
+| `step_NN_<step>.cfg`, `step_NN_export.lmp` | Intermediate and final structures (no id suffix) | `commands` route |
+| `command-N-engine.log` | Log of each Atomsk command | `commands` route |
+| `check-N.json` | Structure check for each step | `commands` and `tools` routes |
+| `tool-job.json` | Execution plan of the tools route | `tools` route |
+| `tool-result.json` | Execution result of the tools route | `tools` route |
+| `model-result-audit.json` | Independent result audit (counts, distances, export readback) | `tools` route |
+| `acceptance.json` | Requirement acceptance result | `tools` route |
+| `task-state.json` | Task interpretation record | Grounded (literal) route |
+| `cube-3nm-audit.json` | Audit of the from-scratch Cu–TiB₂ build | From-scratch Cu–TiB₂ route |
+| `Cu_TiB2_<shape>_<size>nm.xyz` / `.lmp` | Cu–TiB₂ exports | From-scratch Cu–TiB₂ route |
+| `structure-state.json` | Components and structure state, used for further edits | `tools` and `commands` routes |
+| `ai-execution.json` | Desktop execution record | After desktop execution |
+| `cli-result.json` | Command-line summary | Command line |
+| `cli-execution.json` | Command-line execution record (status of each step) | After command-line execution |
 
-### 3.3 Top buttons
+These files are diagnostic records; their format is not guaranteed to stay identical across versions.
 
-| Button | Role |
+---
+
+## 8. Getting to know the interface
+
+### 8.1 Top buttons
+
+| Button | What it does | Notes |
+| --- | --- | --- |
+| Open Structure (打开结构) | Opens an existing structure file (`cfg`, `cif`, `xsf`, `lmp`, `data`, `xyz`, `pos`, `pdb`) and enters five-step modeling with "import structure" | Not available while a task is running |
+| Open Project (打开项目) | Opens a saved `model-project.json` or `ai-plan.json` | After opening an AI plan the status bar says **已恢复保存的方案，请检查参数后执行，或载入工作台手动调整。** (Saved plan restored; check the parameters and execute, or load it into the workbench to adjust it manually.) |
+| Save Project (保存项目) | Saves the current workflow | In **AI-assisted Modeling** the status bar says **AI 需求与方案已随项目自动保存。** (AI requirements and plan are saved automatically with the project.) or **请先输入需求并生成方案。** (Enter a request and generate a plan first.) Saving a project is not the same as exporting an atomic structure |
+| Export (导出) | Jumps to the export step or output area of the current route | Not a general "Save As". In the AI work area, before a plan has run, the status bar says **请先执行建模方案，再导出结构。** (Run the modeling plan before exporting a structure.) |
+| End and Delete Project (结束本项目) | After confirmation, stops and **permanently deletes** the current project folder | Deletes generated models, AI plans, and logs. Copy out anything you need first |
+| Stop Task (停止任务) | Stops the current operation | Does not delete the project |
+| Expert Tools (专家工具) | Shows and switches to the **Expert Tools** work area | The Expert Tools tab is hidden by default |
+| Help (使用说明) | Opens the local help file `README.txt` | |
+
+The **End and Delete Project** confirmation reads roughly:
+
+```text
+停止此工程任务并永久删除目录内 N 个文件：
+<project folder>
+包括生成模型、AI 方案与日志。外部原件和其他工程保留。请先另存需要的结果。是否继续？
+```
+
+(Stop this project task and permanently delete the N files in the folder, including generated models, AI plans, and logs. External originals and other projects are kept. Save any results you need first. Continue?)
+
+### 8.2 Work area tabs
+
+- **Modeling Workbench** (建模工作台): step-by-step construction from templates.
+- **AI-assisted Modeling** (AI协助生成模型): conversational modeling.
+- **Expert Tools** (专家工具): the full Atomsk command and workflow interface, hidden by default; open it with the top **Expert Tools** button. Closing the tab hides it again.
+
+### 8.3 3D view controls
+
+| Control | What it does |
 | --- | --- |
-| 打开结构 | Open an existing structure file |
-| 打开项目 | Restore a saved `model-project.json` or `ai-plan.json` |
-| 保存项目 | Save the workflow. This is not the same as exporting an atomic structure |
-| 导出 | Move to the export step or output area for the current route. It is not a universal Save As dialog |
-| 结束本项目 | After confirmation, stop and **delete** the current project directory. Copy out anything you need first |
-| 停止任务 | Stop the current operation without deleting the project |
-| 使用说明 | Open the local documentation entry |
+| 晶粒配色 / 元素配色 (color by grain / color by element) | Colors atoms by grain or by element; element coloring is the default |
+| 浅色背景 / 深色背景 (light / dark background) | Switches the background |
+| Reset (复位) | Restores the view |
+| unit cell (晶胞) | Shows or hides the cell box |
+| DXA | Opens the **DXA 位错提取** (DXA dislocation extraction) window (provided by the GPU view) |
+
+Mouse: drag to rotate, scroll wheel to zoom, Shift + drag to pan.
+
+The DXA window says: **分析完整结构；请选择基体晶格。DXA 不直接支持钙钛矿、石墨烯等结构。原文件的周期边界条件将保留，分析不会修改原子坐标。** (Analyzes the complete structure; choose the matrix lattice. DXA does not directly support structures such as perovskites or graphene. The periodic boundary conditions of the original file are kept, and the analysis does not change atomic coordinates.) The lattice choices are FCC, HCP, BCC, CubicDiamond, and HexagonalDiamond. Buttons: **开始分析** (Start analysis), **取消分析** (Cancel analysis), **导出 DXA 结果 JSON** (Export DXA result JSON). Options: **显示位错线（颜色区分线段）** (show dislocation lines, colored by segment), **仅显示位错线** (show only dislocation lines), **透视位错线（不被原子遮挡）** (x-ray dislocation lines). DXA output does not replace checking local structure and boundary conditions.
+
+If the 3D view is blank, update the graphics driver, or set `ATOMSK_RENDERER=cpu` before launching.
 
 ---
 
-## 4. Desktop modeling, step by step
+## 9. Modeling Workbench: loading and running a built-in example
 
-This walkthrough uses a sized copper nanowire. Configure Atomsk first.
+### 9.1 Layout
 
-### 4.1 Type and send
+- Top: the **New project templates:** (新工程模板：) drop-down, whose first entry is **Custom · 5-step modeling** (自定义 · 五步建模), followed by all built-in examples in model-library order; and the **Load template / New project** (载入模板 / 新建工程) button.
+- Middle: the step list. Each row looks like `01  建立基础晶胞   · 待执行`. Status texts: **待执行** (pending), **执行中** (running), **已完成** (done), **失败** (failed), **需重算** (needs recomputation), **已停止** (stopped).
+- Below that: the current step title (**第 N 步 · step title**), the step description, and the parameter form. Invalid parameters produce a red error under the form.
+- Buttons: **Apply parameters** (应用参数), **This step official instructions** (本步官方说明), **Execute next step** (执行下一步), **Continuously complete remaining steps** (连续完成剩余步骤), **Stop** (停止), **Open project directory** (打开工程目录).
+- Right: the step summary, the 3D preview, the **本步日志** (step log) and **本步执行命令** (step command) tabs, and the example's caution.
 
-1. Start ASC and open **AI协助生成模型**.
-2. Click **新对话** if you want a fresh conversation. Saved project files are kept.
-3. Paste:
+Note: the **保存工程** (save project), **打开工程** (open project), and **交给完整功能工作区继续处理** (continue in the full workspace) buttons are hidden in the unified template interface. Save with the top **Save Project** button and open with the top **Open Project** button.
+
+### 9.2 Two kinds of step interface
+
+After a template is loaded, one of two interfaces opens:
+
+- **Five-step interface**: used for **Custom · 5-step modeling** and for these examples: Primitive unit cell / compound, Oriented single crystal / supercell, 3D isotropic polycrystal, Columnar polycrystal, Twin grain / tilt boundary, Thin film / free surface, Spherical nanoparticle, Cylindrical nanowire, Bulk with spherical voids, Random substitutional solid solution, FCC stacking fault initial configuration, Tensile / compressive / shear crystal, Coherent bilayer heterostructure, Al (111) twin boundary, Au 基底圆柱 (Au substrate cylinder), and Au 基底圆柱阵列 (Au substrate cylinder array). The top of the interface reads **基础晶体 → 大晶胞 → 结构与界面 → 清理 → 导出** (base crystal → large cell → structure and interfaces → cleanup → export). This is an organizing scheme, not a claim that every model takes exactly five engine commands. See section 10.
+- **Step-by-step example interface**: used for the remaining examples, such as graphene monolayer, single-walled nanotube, vacancies, interstitials, dislocations, cracks, Au 基底方柱 (Au substrate square pillar), the dual-sphere nanoparticle, and all CAVS examples. The steps match the structure steps listed in section 16.
+
+Both interfaces have **Apply parameters**, **Execute next step**, and **Continuously complete remaining steps**.
+
+### 9.3 Step by step (general procedure, illustrated with the "Cylindrical nanowire" example)
+
+1. Open **Modeling Workbench**.
+2. In **New project templates:** choose the example's title, for example **Cylindrical nanowire** (圆柱纳米线).
+3. Click **Load template / New project**. The status bar reports how many steps were imported, and the summary on the right says **工程已建立；请确认第一步材料参数。** (Project created; confirm the material parameters of the first step.)
+4. Click step 1 in the step list. The middle shows **第 1 步 · 建立基础晶胞** (Step 1 · Build primitive unit cell) and the parameter form.
+5. Edit parameters, for example change the **element** or the **lattice constant a / Å**.
+6. Click **Apply parameters**. If something changed, the status bar says **参数已更新；本步及后续结果需重新生成，原文件已保留。** (Parameters updated; this step and later results must be regenerated, and the old files are kept.) If a parameter is invalid, red text gives the reason and the parameter returns to its previous value.
+7. Click **Execute next step** to run only the next step. The status bar shows **正在执行第 N 步：step title** (Running step N), then **第 N 步完成：X 个原子。** (Step N finished: X atoms.)
+8. Read **本步日志** and **本步执行命令**, and look at the summary on the right:
 
 ```text
-铜纳米线 直径10Å 长度40Å
+X 原子 · Cu: X
+晶胞边长 / Å：...
+检查：非空、有限坐标、有效晶胞。结构尚未进行能量弛豫验证。
 ```
 
-4. Click **发送**.
-5. Watch the status text and the conversation. If planning succeeds and nothing is missing, the current version continues into execution.
+   (X atoms · Cu: X; cell edge lengths / Å; checks: non-empty, finite coordinates, valid cell. The structure has not been verified by energy relaxation.)
+9. After checking step by step, you can click **Continuously complete remaining steps**.
+10. When everything is finished, the status bar shows **全部构建步骤已完成。最终文件：<path>** (All construction steps completed. Final file: ...).
+11. Click **Open project directory** and check that the final export exists and is not empty.
 
-### 4.2 Read a clarification instead of treating it as success
+### 9.4 Changing a step that has already run
 
-If the request omits a critical size, for example:
+1. Select the step to change in the step list.
+2. Edit the parameters and click **Apply parameters**.
+3. That step and all later steps are marked **需重算** (needs recomputation).
+4. Click **Execute next step** or **Continuously complete remaining steps** to rerun the affected steps.
+5. Do not treat the old preview as the result of the new parameters.
 
-```text
-铜纳米线
-```
+### 9.5 When editing parameters
 
-ASC should ask for the diameter or radius and the axial length. It should not build a default nanowire and call that your result.
+- Use the unit in the label; lengths are mostly in Å. Do not type `3.615e-10` (meters) into a lattice constant field in Å.
+- Out-of-range values produce an error like `expand.nx（X 方向复制数）超出范围：实际=...，允许=[1, 300]；...` (out of range; actual = ..., allowed = [1, 300]).
+- Elements must be valid chemical symbols, otherwise: `元素必须是有效化学符号，如 Cu、Mg O。`
+- Orientations need three directions, otherwise: `需要按 X Y Z 顺序填写三条晶向。`; if they are not orthogonal or not right-handed: `三条晶向必须正交且组成右手系。`
+- Lattice type and orientation are physical inputs. Changing only the element name while keeping a mismatched lattice does not mean the target phase has been built.
+- Lattice constants in the examples are demonstration values, not a materials database.
 
-On the desktop, a missing size can appear as:
+### 9.6 Common parameter validation messages
 
-- **待补充：** in the conversation, or **需要补充：** in the details;
-- or a failed plan whose conversation says **本次修订未通过校验，上一版工作已保留。**, followed by the concrete reason, such as a missing nanowire size.
-
-In either case, the requested final structure was **not** produced. Add the missing sizes and click **发送** again.
-
-The command line prints the question and exits with code **2** and status `needs_input`. See section 11.
-
-### 4.3 Inspect the preview and project files
-
-1. The right canvas is a preview. Large structures may be sampled, so **visible points are not an authoritative atom count**.
-2. Use **结果版本 · 切换仅查看** to look at a completed version. Changing the selection only changes the view.
-3. To continue from a completed version, select it, click **从此版本继续**, then type the next edit.
-4. Open **方案与执行详情** to read the summary, steps, and assumptions.
-5. Open the project directory for files. Desktop AI projects are timestamped folders under `projects` in the data directory. A command-line project created under `--output-dir` starts with `cli_`.
-
-Typical nanowire files:
-
-- `ai-task.json`: the request
-- `ai-plan.json`: the plan
-- `example-framework-search.json`: framework search record, when that path is used
-- `model-project.json`: staged project
-- `step_*.cfg`: intermediate structures
-- `step_*_export*.lmp`: exported LAMMPS data
-- `cli-result.json` and `cli-execution.json`: command-line summary and execution record
-
-### 4.4 Export
-
-1. Confirm that construction finished, rather than stopping at a question or an error.
-2. The top **导出** button moves to the export step or output area for the current route. For a command plan it may switch to the corresponding builder.
-3. Open the project directory and confirm that the export exists and is not empty.
-4. The example export step defaults to `lmp`. Choices include `lmp`, `cfg`, `xsf`, `xyz`, `pos`, `cif`, and `pdb`. The extra-format field accepts space-separated formats, or `none`.
-5. `xyz` does not keep the original cell. LAMMPS export first reduces cell tilt. An export is geometry; it does not contain a potential.
-
-### 4.5 What a successful nanowire should show
-
-A local command-line run of `铜纳米线 直径10Å 长度40Å` exited 0, used route `wire`, and produced **231** atoms. Desktop clicking was not re-accepted in this manual revision, but the same files and counts are what you should check. A sentence saying the model is done is not enough.
-
-That run recorded these assumptions:
-
-- the Cu lattice type was not stated, so the verified material table supplied fcc;
-- the Cu lattice constant was not stated, so a = 3.615 Å was used;
-- axial length 40 Å was converted with a = 3.615 Å to nz = 11;
-- the lateral isolation vacuum was not stated, so the example-framework value 20 Å was kept and marked as not a user-specified model size.
+| Message | Meaning and action |
+| --- | --- |
+| `半径必须小于当前盒子容纳半径 X Å。` | Sphere or cylinder radius too large; increase the repeats or reduce the radius |
+| `石墨烯单层的 Z 重复数必须为 1。` | nz of graphene must be 1 |
+| `手性指数不能同时为零。` | At least one of nanotube m, n must be non-zero |
+| `溶质元素必须与基体不同。` | The solute must differ from the host |
+| `删除数量必须小于当前原子总数。` | Too many vacancies |
+| `参考原子编号超出当前原子数。` | Interstitial reference index too large |
+| `两条位错位置过近；请增加间距。` | The two dislocation X positions differ by less than 0.05 |
+| `位错环半径太大；请先扩展 X、Z 尺寸。` | Increase repeats or reduce the loop radius |
+| `重叠阈值不能达到 FCC 最近邻距离。` | Reduce the overlap threshold |
+| `非立方晶格请在定向方式中选择“保持默认晶胞”。` | Non-cubic lattices cannot use cubic orientation |
+| `基底厚度或柱半径超出当前晶胞。` | Au substrate pillar parameters exceed the box |
+| `球半径应小于半个盒子边长。` | Dual-sphere radius too large |
+| `圆柱半径必须小于当前盒子横向半宽。` | Mg nanowire radius too large |
+| `第二相请填写单个元素符号。` | The second phase of the Ni/Al bilayer must be a single element |
 
 ---
 
-## 5. Load and run a built-in example
+## 10. The five-step interface and custom modeling
 
-Built-in examples are chosen from the **新工程模板：** drop-down in **建模工作台**. Categories include:
+The five-step interface divides construction into five stages, each with editable parameters.
 
-- 基础晶体
-- 晶粒组织
-- 表面与纳米结构
-- 成分与点缺陷
-- 位错与面缺陷
-- 变形与复合结构
-- 官网教程 · 分步实例
-- CAVS教程 · 分步实例
+### 10.1 The five stages and their parameters
 
-### 5.1 Steps
+**Stage 1 · 基础晶体与元素 (base crystal and elements)**
 
-1. Open **建模工作台**.
-2. In **新工程模板：**, choose the example title, for example **圆柱纳米线**, **Al (111) 孪晶界**, or **Mg HCP 圆柱纳米线**.
-3. Click **载入模板 / 新建工程**.
-4. Select a step in the step list. The middle shows “第 N 步 ·” plus the step title, the step description, and the parameter form.
-5. Edit parameters, then click **应用参数**. Invalid values produce a red message, for example when the base thickness or pillar radius exceeds the current cell.
-6. Prefer **执行下一步** first, and read **本步日志** and **本步执行命令**.
-7. After the inputs are reviewed, **连续完成剩余步骤** can finish the workflow.
-8. After each step, the right summary shows the atom count, composition, and cell lengths, and notes that the structure has not been checked by energy relaxation.
-9. When finished, the status line gives the final file path. Click **打开工程目录** and inspect the export.
-10. If you change an earlier step, later steps are marked **需重算**. Re-run the affected steps. Do not treat an old preview as the result of the new parameters.
+| Parameter label | Default | Notes |
+| --- | --- | --- |
+| 晶胞来源 (cell source) | 内置晶格 (built-in lattice) | Options: 内置晶格, 导入结构 (import structure) |
+| 导入文件路径 (import file path) | - | Only for imported structures |
+| 材料构造 (material construction) | 单元素 / 有序占位 (single element / ordered sites) | Option: 随机多元素固溶体 (random multi-element solid solution) |
+| 基础晶格 (base lattice) | fcc | sc, bcc, fcc, L12, fluorite, diamond, zincblende, rocksalt, perovskite, A15, C15, st, bct, fct, hcp, wurtzite, graphite, BN, C14, C36 |
+| 元素顺序 / 晶格占位 (element order / lattice sites) | Cu | Separate several elements with spaces, e.g. `Mg O` |
+| 原子百分比（与元素顺序一致） (atomic percentages, same order) | 100 | Only for random solid solutions |
+| 晶格常数 a / Å（示例值，需核实） (lattice constant a, example value) | 3.615 | |
+| 晶格常数 c / Å | 5.21 | Shown only for tetragonal and hexagonal lattices |
+| 定向方式 (orientation mode) | 默认晶向 (default orientation) | Option: 指定立方晶向 (specify cubic orientation) |
+| X / Y / Z 晶向 (orientations) | [100] [010] [001] | Only when specifying a cubic orientation |
+| 周期等价正交化 (periodic orthogonalization) | 是 (yes) | Options: 是, 否 |
 
-### 5.2 When editing parameters
+Helper buttons: **打开元素周期表 · 多选元素** (open periodic table, multi-select), **浏览已有晶胞 / CIF / 结构文件** (browse an existing cell / CIF / structure file), **查看所选元素的 NIST 入口** (open the NIST entry of the selected element).
 
-- Use the unit in the field label. Most lengths are in Å. Do not enter `3.615e-10` in a field that asks for an Å lattice constant.
-- Lattice type and orientation are physical inputs. Changing only the element name does not create a different phase.
-- Example lattice constants are demonstration values, not a materials database.
+**Stage 2 · 构建大晶胞 (build the large cell)**
 
-### 5.3 Multi-tool examples
+| Parameter label | Default | Notes |
+| --- | --- | --- |
+| 扩胞方式 (replication mode) | 指定重复数 (specify repeats) | Options: 最小基矢长度 (minimum lattice vector length), 近似目标原子数 (approximate target atom count) |
+| 第一基矢重复数（负数先镜像） / 第二基矢重复数 / 第三基矢重复数 (repeats along each vector; negative mirrors first) | 8 / 8 / 8 | -500 to 500 |
+| 第一/二/三基矢目标长度 / Å (target lengths) | 60 | Only for "minimum lattice vector length" |
+| 目标原子数（至少达到，等比例扩胞） (target atom count) | 100000 | Only for "approximate target atom count" |
+| 计算线程数 (threads) | 4 | 1 to 64 |
 
-In **AI协助生成模型**, click **多工具建模示例**. The dialog title is **多工具建模示例与适用条件**. Select an example, read its steps, requirements, and execution status, click **将示例要求放入输入框**, then click **发送**.
+**Stage 3 · 结构、界面与形貌 (structure, interfaces, and shape)**
 
-One entry is **Cu/TiB₂ 球形纳米颗粒与刃型位错**. That spherical example is not the same workflow as the cube, hexagonal-prism, and disk from-scratch commands. Its full request is `app/cu_tib2_request.txt`.
+| Parameter label | Default | Notes |
+| --- | --- | --- |
+| 模型类型 (model type) | 保持超胞 (keep supercell) | Options: 保持超胞, 三维多晶, 柱状多晶, 双晶粒界面, FCC (111) 孪晶界, 同晶格异质双层, 导入第二相拼接, 薄膜 / 自由表面, 球形颗粒, 圆柱纳米线, 球形孔洞, 空心圆柱, 基底纳米柱, 纳米柱阵列, FCC 层错, 均匀应变 |
+| 晶粒组织后的追加形貌 (extra shape after grains) | 不追加 (none) | Options: 薄膜 / 自由表面, 球形颗粒, 圆柱纳米线, 球形孔洞 |
+| 晶粒数 (number of grains) | 8 | 2 to 500 |
+| 双晶粒总转角 / 度 (total bicrystal rotation) | 20 | 0.01 to 180 |
+| 外半径 / Å (outer radius) | 10 | |
+| 内半径 / Å (inner radius) | 5 | Hollow cylinder |
+| 基底厚度 / Å (substrate thickness) | 5 | Substrate pillars and arrays |
+| 新增真空总厚度 / Å (added vacuum) | 20 | |
+| 第二层元素 (second-layer element) | Ni | Coherent bilayer |
+| 第二相结构文件 (second-phase file) | - | Import and join a second phase |
+| 拼接方向 (joining direction) | z | x, y, z |
+| 应变分量 (strain component) | x | x, y, z, xy, xz, yz |
+| 工程应变 (engineering strain) | 0.02 | -0.4 to 0.4 |
 
----
+Helper buttons: **选择第二相文件** (choose second-phase file), **应用 FCC 孪晶 / 层错所需晶向** (apply the orientation needed for FCC twins / stacking faults).
 
-## 6. Catalog of built-in examples
+**Stage 4 · 表面与界面几何清理 (surface and interface geometric cleanup)**
 
-Defaults below come from the current `model_recipes.py`, `official_examples.py`, and `cavs_examples.py`. Each executable example ends with **检查模型** and **导出最终模型**. The check covers atom count, composition, cell, and finite coordinates. It is not relaxation or DXA.
+| Parameter label | Default | Notes |
+| --- | --- | --- |
+| 清理方式 (cleanup mode) | 仅检查，不删除 (check only, do not delete) | Options: 清除过近原子 (remove too-close atoms), 保留指定厚度区间 (keep a thickness interval), 删除盒外原子 (delete atoms outside the box) |
+| 最小允许间距 / Å（需按材料确认） (minimum allowed distance) | 0.2 | 0 to 20 |
+| 去重作用范围 (cleanup scope) | 整个模型 (whole model) | Options: 指定界面带 (interface band), 两端表面带 (surface bands at both ends) |
+| 区域法向 (region normal) | z | x, y, z |
+| 下边界 / 盒长, 上边界 / 盒长 (lower / upper bound as fraction of box) | 0.4, 0.6 | 0 to 1 |
+| 清理前周期包裹 (wrap before cleanup) | 是 (yes) | Options: 是, 否 |
 
-### 6.1 Built-in crystals, grains, surfaces, and defects
+Geometric cleanup is not energy minimization.
 
-| Title | Purpose | Structure steps, before check and export | Main adjustable parameters and defaults |
-| --- | --- | --- | --- |
-| 基础晶胞 / 化合物 | Smallest periodic cell | 建立基础晶胞 | Lattice default fcc; choices include sc, bcc, fcc, L12, fluorite, diamond, zincblende, rocksalt, perovskite, A15, C15, st, bct, fct, hcp, wurtzite, graphite, BN, C14, C36. Species default Cu. a default 3.615 Å. c default 5.21 Å, used only for tetragonal and hexagonal lattices |
-| 定向单晶 / 超胞 | Orient and replicate | cell → orientation → expand | Orientation method default “指定立方晶向”, or “保持默认晶胞”. Axes default `[100] [010] [001]`. Repeats default 8×8×8 |
-| 三维等轴多晶 | Periodic Voronoi grains | cell → grains → wrap → overlap cleanup | Box default 60×60×60 Å. Grain count default 8. Overlap threshold default 1.8 Å |
-| 柱状多晶 | 2D Voronoi, then extend along Z | cell → grains → column extension → wrap → cleanup | Box X/Y default 60 Å. Grain count default 8. Z repeats default 12. Overlap threshold default 1.8 Å |
-| 双晶粒 / 倾转晶界 | Two grains rotated oppositely about Z; interface normal X | cell → grains → wrap → cleanup | Box default 60×60×60 Å. Total rotation default 20 degrees. Overlap threshold default 1.8 Å |
-| 薄膜 / 自由表面 | Add vacuum along Z | cell → orientation → expand → surface vacuum | Repeats default 8×8×4. Added vacuum default 20 Å |
-| 球形纳米颗粒 | Keep atoms inside a sphere | cell → expand → cut → isolation vacuum | Repeats default 8×8×8. Radius default 10 Å. Vacuum default 20 Å |
-| 圆柱纳米线 | Keep a cylinder along Z | cell → expand → cut → isolation vacuum | Repeats default 8×8×8. Radius default 10 Å. Vacuum default 20 Å |
-| 含球形孔洞的块体 | Remove an internal sphere | cell → expand → cut | Repeats default 8×8×8. Radius default 10 Å |
-| 石墨烯单层 | Extract one graphite layer | cell → extract layer → expand → interlayer vacuum | graphite, C, a default 2.46 Å, c default 6.7 Å. Repeats default 8×8×1. Vacuum default 20 Å |
-| 单壁纳米管 | Build from chiral indices and extend | nanotube cell → extend → lateral spacing | Bond length a0 default 1.42 Å. m and n default 5 and 5. Species C. Axial repeats default 6. Vacuum default 20 Å |
-| 随机置换固溶体 | Substitute a fraction of atoms | cell → expand → substitution | Solute default Ni. Fraction default 10% |
-| 空位 / 随机空位群 | Randomly delete atoms | cell → expand → vacancy | Deleted atoms default 1 |
-| 间隙原子 | Insert at a tetrahedral site | cell → expand → interstitial | Inserted species default Cu. Reference atom index default 1 |
-| FCC 刃型位错对 | Oriented supercell with an opposite-sign edge pair | cell → orientation → expand → dislocation pair → wrap | Axes default `[1-10] [111] [-1-12]`. Repeats default 8×8×8. Dislocation X defaults 0.35 Lx and 0.65 Lx. Y default 0.51 Ly. Poisson ratio default 0.34. Burgers magnitude is a/√2 |
-| FCC 螺型位错对 | Opposite-sign screw pair | same pattern | Axes default `[1-12] [1-1-1] [110]`. Position and Poisson defaults match the edge pair |
-| FCC 滑移位错环 | Glide loop on the plane normal to Y | cell → orientation → expand → loop → wrap | Loop radius default 8 Å. Poisson ratio default 0.34 |
-| FCC 层错初始构型 | Relative {111} shift of the upper crystal | cell → orientation → expand → fault → wrap | Axes default `[11-2] [111] [1-10]`. Cut Y/Ly default 0.51 |
-| I / II / III 型裂纹 | Linear-elastic crack displacement field | cell → expand → crack field | Mode default I, choices I/II/III. Plane assumption default strain, choices strain/stress. Stress intensity default 10 GPa·Å^½. Shear modulus default 48 GPa. Poisson ratio default 0.34 |
-| 拉伸 / 压缩 / 剪切晶体 | Uniform geometric strain | cell → expand → strain | Component default x, choices x/y/z/xy/xz/yz. Engineering strain default 0.02. Uniaxial Poisson ratio default 0 |
-| 共格双层异质结构 | Two species stacked along Z | cell → second cell → expand → expand second phase → merge along Z | First species default Cu, a default 3.615 Å. Second species default Ni. Repeats default 8×8×4 |
+**Stage 5 · 选择格式并导出 (choose formats and export)**
 
-These polycrystals are periodic Voronoi starting structures. They do not guarantee a special Σ boundary or an equilibrated boundary.
+| Parameter label | Default | Notes |
+| --- | --- | --- |
+| 主要格式 (primary format) | lmp | cfg, lmp, xsf, xyz, cif, pos, pdb |
+| 附加格式（空格分隔，或 none） (extra formats) | cfg xyz | For example `cfg xyz cif` |
 
-### 6.2 Official tutorial adaptations — 官网教程 · 分步实例 (6 executable entries)
+The interface note reads: **格式：cfg 保留丰富属性；lmp 用于 LAMMPS；xsf 用于结构交换；xyz 为坐标；cif 为晶体；pos 为 VASP；pdb 为 PDB。附加格式可填写多个，如 cfg xyz cif。VASP 结果以独立 .pos 检查点保存，使用时复制为 POSCAR。** (cfg keeps rich properties; lmp is for LAMMPS; xsf for structure exchange; xyz is coordinates; cif is crystals; pos is VASP; pdb is PDB. Several extra formats can be listed. VASP results are saved as separate .pos checkpoints; copy them to POSCAR for use.)
 
-These are reduced-size adaptations of Atomsk official methods. The originals remain on the official site. The output still needs later relaxation and analysis.
+### 10.2 Introductory example: an FCC copper block (4×4×4, should be 256 atoms)
 
-| Title | Steps | Adjustable parameters and defaults | Check after the run |
-| --- | --- | --- | --- |
-| Al (111) 孪晶界 | cell → orientation → expand → mirror the second crystal → merge the twin | Al, a default 4.02 Å. Axes `[11-2] [111] [1-10]`. Repeats default 3×8×3 | A twin boundary along Y. Periodic boundaries add another interface |
-| Au 基底方柱 | cell → expand → carve a pillar and keep the base | Au, a default 4.08 Å. Repeats default 8×8×8. Section box. The radius field defaults to 9 Å. Base thickness default 6 Å | Atoms outside the pillar and above the base are removed. Pillar axis is Y. An oversized base or radius is rejected |
-| Au 基底方柱阵列 | previous steps, then duplicate the pillar array | same; duplicated twice along X and Z; the base stays continuous | Confirm an array, not a single pillar |
-| Au 基底圆柱 | same as the box pillar, section cylinder | Radius default 9 Å. Base thickness default 6 Å | Check the circular section and the retained base |
-| Au 基底圆柱阵列 | cylinder, then array duplication | same | Check the array |
-| 双球组合纳米颗粒 | cell → expand → combine two spherical regions | Al, a default 4.046 Å. Operation default add; choices add, intersect, rm, xor. Sphere radius default 12 Å | Centers are at X=0.35L and 0.65L. The radius must be smaller than half the box edge |
+1. Open **Modeling Workbench**.
+2. Choose **Custom · 5-step modeling** in **New project templates:** and click **Load template / New project**.
+3. Keep FCC, Cu, a = 3.615 Å in stage 1 and click **Apply parameters**.
+4. Set the three repeats to 4, 4, 4 in stage 2 and click **Apply parameters**.
+5. Keep **保持超胞** in stage 3 and **仅检查，不删除** in stage 4.
+6. Click **Execute next step** to run step by step, or **Continuously complete remaining steps**.
+7. Choose formats in stage 5 and run the export.
+8. Success criterion: an uncut conventional FCC 4×4×4 supercell has **256** Cu atoms. Open the project folder and confirm the export exists and is not empty.
 
-### 6.3 CAVS tutorial adaptations — CAVS教程 · 分步实例
+(These steps follow `OPERATION_MANUAL.md`; they were not re-tested by clicking in the desktop for this revision.)
 
-These adapt the CAVS/ICME LAMMPS tutorial index. ASC builds **reduced geometry** with Atomsk. It does **not** run the original MD, energy scans, or polymer simulations.
+### 10.3 Starting examples
 
-**Executable structure recipes: 16**
-
-| Title | Steps | Adjustable parameters and defaults | Not performed |
-| --- | --- | --- | --- |
-| Al FCC 晶胞（内聚能教程结构） | cell → expand | Al fcc, a default 4.05 Å. Repeats default 2×2×2 | Cohesive-energy or lattice-constant scan |
-| Al <100> 单晶拉伸几何 | cell → orientation `[100] [010] [001]` → expand → geometric tensile strain | Repeats default 6×6×6. Strain component default x. Engineering strain default 0.02. Poisson ratio default 0.0 | MD tension and nucleation |
-| Al <100> 单晶压缩几何 | same, compressive strain | Engineering strain default -0.02 | MD compression |
-| Al Σ5(310) 对称倾转晶界 | upper grain → lower grain → merge along Y → overlap cleanup | Upper-grain a default 4.05 Å. Repeats default 2×4×2. Overlap threshold default 0.5 Å | Grain-boundary energy minimization and translation scan |
-| Fe 对称倾转晶界（断裂教程结构） | Fe BCC upper grain → lower grain → merge along Y → cleanup | a default 2.86 Å. Repeats default 4×6×4. Overlap threshold default 0.5 Å | Fracture loading and stress output |
-| Al FCC 层错初始构型 | cell → orientation `[11-2] [111] [1-10]` → expand → fault shift | Repeats default 4×6×3. Cut Y/Ly default 0.51 | Stacking-fault energy curve |
-| Mg HCP 圆柱纳米线 | cell → expand → cylinder cut → lateral vacuum | Mg hcp, a default 3.21 Å, c default 5.21 Å. Repeats default 12×12×10. Radius default 8.0 Å. Vacuum default 20 Å | Nanowire MD deformation |
-| Ni/Al FCC 双层结构 | cell → expand → Al layer cell → expand second phase → merge along Z | Ni, a default 3.52 Å. Repeats default 5×5×3. Second species default Al. Shared lattice constant default 3.52 Å | Automatic interface relaxation. This is a coherent approximation |
-| Cu FCC 空位结构 | cell → expand → vacancy | Cu, a default 3.615 Å. Repeats default 4×4×4. Deleted atoms default 1 | Vacancy formation energy |
-| Cu FCC 间隙结构 | cell → expand → interstitial | Repeats default 4×4×4. Inserted species default Cu. Reference index default 1 | Interstitial formation energy |
-| Ni FCC 本征层错几何 | cell → orientation → expand → intrinsic fault shift | Ni, a default 3.52 Å. Repeats default 4×6×3. Cut Y/Ly default 0.51 | Intrinsic stacking-fault energy |
-| Al FCC 刃型位错对（迁移率教程相关结构） | cell → orientation `[1-10] [111] [-1-12]` → expand → edge pair → wrap | Al, a default 4.05 Å. Repeats default 8×6×4. Dislocation X defaults 0.35 and 0.65. Y default 0.51. Poisson ratio default 0.34 | Dislocation-mobility MD. The original external BCC Ta configuration is not copied |
-| Al 晶界生成（研究页缩小结构） | upper grain → lower grain → merge along Y → cleanup | a default 4.05 Å. Repeats default 2×4×2. Overlap threshold default 0.5 Å | Full degree-of-freedom scan |
-| Al 单晶位错成核用超胞 | cell → orientation `[100] [010] [001]` → expand | Repeats default 6×6×6 | Loading |
-| Mg HCP 双晶粒界面（缩小） | cell → bicrystal → wrap → cleanup | Mg hcp. Box default 40×40×30 Å. Total rotation default 30 degrees. Overlap threshold default 1.5 Å | Interface-energy calculation |
-| Mg HCP 单晶拉伸几何 | cell → expand → geometric tensile strain | Repeats default 6×6×6. Strain component default z. Engineering strain default 0.02. Poisson ratio default 0.0 | MD. The indexed page returned 404 when collected; the structure is a conventional HCP Mg model |
-
-**Documentation-only entries: 4.** They are recorded in the CAVS catalog with status documented. They are **not** in the executable model library, so they do not provide runnable construction steps and are not built automatically:
-
-- Cu 晶界（索引指向 Al 晶界页）. The index link is the Al grain-boundary page; there is no separate Cu script. Use an Al Σ5 / grain-boundary example, or build a Cu bicrystal yourself.
-- 聚合物链行为（文档）
-- 无定形聚合物变形（文档）
-- 聚乙烯无定形生成器（文档）
-
-Do not treat these four entries as generated polymer or Cu grain-boundary models.
-
-### 6.4 Checks after an example
-
-1. The final check and export steps should be **已完成**.
-2. Read the atom count and composition in the right summary. An uncut conventional FCC 4×4×4 supercell has 256 atoms; that is the introductory check in the operation manual, not the count of every example.
-3. Open the project directory and confirm that the final export exists and is not empty.
-4. Read the example caution. Geometric success is not relaxation, and it is not completion of the original tutorial simulation.
+The five-step interface originally has a **新工程起始示例：** (starting example) drop-down and a **按示例新建工程** (new project from example) button, with Cu FCC 单晶, Mg HCP 单晶, NaCl 岩盐结构, SrTiO3 钙钛矿, Fe-Cr-Ni 随机固溶体, Al (111) 孪晶, Cu 三维多晶, and Au 基底纳米柱阵列. In the unified template interface this row is hidden; use the **New project templates:** drop-down instead.
 
 ---
 
-## 7. How to write a natural-language request
+## 11. AI-assisted Modeling: typing, sending, and reading the reply
 
-### 7.1 Include the required fields
+### 11.1 Layout
 
-- **Material / element**: Cu, Al, Mg, Ni, and so on.
-- **Structure type**: nanowire, grain boundary, edge dislocation, twin, vacancy, Cu–TiB₂ composite.
-- **Required sizes and units**: diameter or radius, axial length, supercell repeats, grain count, box lengths, particle edge. Lengths are read as **Å**. If you think in nanometres, convert first. Do not assume nm will be read as Å.
-- **Order**: use “先…再…” (“first … then …”). Order changes a composed workflow. See section 8.
-- State orientation, clearance, or relaxation only when you need them. Most geometry workflows do not relax.
+The heading reads **AI 协助生成模型  /  对话实验室** (AI-assisted model generation / Dialogue Lab).
 
-### 7.2 Copyable requests
+- Top right: the model drop-down (placeholder `Ollama / LM Studio`), **Refresh models** (刷新模型), **New conversation** (新对话), and the local-service status text.
+- The status line starts as **就绪 · 说出目标，自动匹配例子并构建第一版** (Ready · State your goal, auto-match examples and build the first version).
+- Upper left: the conversation. When empty it shows "Start with an idea… Example: Build copper nanoparticles."
+- Lower left: the input box, whose placeholder is **描述要构建的模型。AI 自动找例子、填参数并执行；未指定项采用例子默认值。** (Describe the model to build. AI automatically finds examples, fills parameters, and executes; unspecified items use example defaults.)
+- Buttons under the input box: **Send** (发送), **Stop** (停止), **Multi-tool modeling examples** (多工具建模示例), **Plan and execution details** (方案与执行详情).
+- Right: the preview label (initially **模型画布 · 等待第一次构建**, Model canvas · Waiting for first build), the **Result version · Switch to view only** (结果版本 · 切换仅查看) drop-down, the **Continue from this version** (从此版本继续) button, and the 3D view.
+- Hint on the right: **旋转：拖动  ·  缩放：滚轮  ·  平移：Shift + 拖动 / 完整原子结构保存在项目中；画布可能采用抽样显示。** (Rotate: drag · Zoom: scroll · Pan: Shift + drag. The complete atomic structure is saved in the project; the canvas may use sampling.)
+
+**Do not read the input-box hint as meaning that the software invents missing key sizes.** For deterministic searches such as nanowires, polycrystals, grain boundaries, twins, and dislocation supercells, missing key sizes lead to a question or an error. See sections 13 and 14.
+
+### 11.2 The plan and execution details drawer
+
+Click **Plan and execution details** to open the drawer, which contains:
+
+- The **需求与界面讨论** (Requirements and interface discussion) tab: requirement analysis and interface-plan choices. The interface-plan drop-down starts at **请选择（不会默认采用）** (Please select (will not be adopted by default)), offers entries like `A · plan title`, and also **自定义 · 按我的方法处理** (Custom · Process according to my method). Then click **采用界面方案并继续规划** (Adopt the interface scheme and continue planning).
+- The **命令方案** (Command plan) tab: a tree of **构建步骤 / 参数** (steps / parameters) and **方案值** (plan values) on the left, and plan details on the right.
+- The **Execute current plan** (执行当前方案) button.
+- The check box **自动查手册纠错（当前模型，最多4轮；旧流程最多3次）** (Auto-check manual for errors; current model, max 4 rounds; old process max 3 times), checked by default.
+- The check box **自动构建时采用已列明的默认值 / 示例参数（待补充问题仍会暂停）** (Auto-build uses listed default/example parameters; it still pauses for unanswered questions), checked by default.
+- The buttons **在建模工作台查看 / 调整** (View / adjust in modeling workspace) and **查看使用规则与来源** (View usage rules and sources).
+
+The details text may contain:
+
+- **实际执行步骤（按左侧命令顺序）：** (actual execution steps, in the order on the left)
+- **AI 提出的待核实项（可能包含不适用参数，不代表软件保证）：** (items proposed by the AI to verify; may include inapplicable parameters)
+- **本软件采用的明确默认项：** (explicit defaults adopted by the software)
+- **需要补充：** (needs input)
+- **需求验收清单：** (requirement acceptance list), with **自动验收：** (checked automatically) or **需核对：** (to be checked)
+- **已通过字段和参数检查；这不代替物理正确性验证。** (Field and parameter checks passed; this does not replace physical validation.)
+
+### 11.3 What happens after Send
+
+**Send** plans first; if the plan has no open questions and assumptions are allowed, it continues to execute. It is not a "draft only" button.
+
+1. Type the request (1–6000 characters). If it is empty or too long, the status bar says **请输入 1—6000 字符的建模需求。** (Enter a modeling request of 1–6000 characters.)
+2. Click **Send**. The status bar shows **正在通过 <model> 规划…** (Planning with <model>…).
+3. When planning finishes, the conversation shows **建模计划** (modeling plan) and the plan summary; if there are questions, **待补充：** (Pending:) and the list follow.
+4. If there are no open questions, execution starts automatically, and the status bar shows **已完成 N/M 步 · …** (N/M steps done).
+5. When execution ends:
+   - Success: the status bar starts with **构建完成。** (Build completed.); the conversation shows **结构已生成。** (Structure created.). For the `tools` route it also lists the total atom count, per-element counts, the minimum straight-line distance, and the exported and read-back files, followed by **项目目录** (project folder).
+   - Failure or stop: the status bar starts with **构建停止或失败。** (Build stopped or failed.)
+
+### 11.4 When planning fails
+
+If the planning process returns an error, the conversation shows:
 
 ```text
-铜纳米线 直径10Å 长度40Å
+本次修订未通过校验，上一版工作已保留。<specific reason>
 ```
 
-```text
-先建铜刃型位错再裁成半径8Å长度30Å纳米线 扩胞5×5×5
-```
+(This revision failed validation; the previous version was kept.)
+
+The status bar says **本次修订未通过，之前的方案和模型保留；可以继续说明修改意见。** (This revision failed; previous plans and models are kept; you can continue to describe changes.)
+
+Deterministic requests that lack key sizes end with exit code 2 on the command line. On the desktop they usually appear as this "revision failed" message followed by the specific reason (desktop display not tested; based on the source). In either form, **no** final structure was produced.
+
+### 11.5 Multi-tool modeling examples
+
+Click **Multi-tool modeling examples** to open the dialog **多工具建模示例与适用条件** (Multi-tool modeling examples and applicable conditions). Choose an example, read its steps, prerequisites, execution status, and sources, click **Place example requirements in input box** (将示例要求放入输入框), then click **Send**.
+
+The dialog lists:
+
+| Example title | Request placed in the input box |
+| --- | --- |
+| 用晶格和几何区域生成原子 (generate atoms from a lattice and geometric regions) | `用LAMMPS将铜单晶裁成半径10Å的球体` |
+| 保留已有模型并追加第二组件 (keep the existing model and append a second component) | `在当前模型上方10Å添加一个半径5Å的铜球` |
+| 对已有片层施加正弦位移 (apply a sinusoidal displacement to a sheet) | `构建正弦波状石墨烯，振幅2Å，波长20Å` |
+| 几何建模后的能量最小化 (energy minimization after geometric modeling) | `创建铜纳米球并使用纯Cu示例EAM做能量最小化` |
+| pymatgen + atomman + Atomsk + ASE + LAMMPS 混合构建 (mixed build) | Five-tool step-by-step request (full text at the end of this section) |
+| atomman 铝刃型位错（NIST教学例） (atomman Al edge dislocation, NIST tutorial) | `用atomman构建铝刃型位错，采用NIST教学例的弹性常数，尺寸至少20x50x50Å，保留位错线方向周期，不弛豫。` |
+| pymatgen SrTiO3 指定晶面表面 (pymatgen SrTiO3 surface) | `用pymatgen构建SrTiO3 (001)表面，薄板厚度10Å、真空12Å、面内重复2x2，采用默认终止面。` |
+| Cu/TiB₂ 球形纳米颗粒与刃型位错 (spherical Cu/TiB₂ nanoparticle with an edge dislocation) | The full request in `app/cu_tib2_request.txt` (full text at the end of this section) |
+
+**Observed problem (checked in the source):** in the current public source, `app/ai_model_workspace.py` runs `from ceramic_inclusion import example_request` when opening this dialog, but `app/ceramic_inclusion.py` does not define `example_request`. Clicking **Multi-tool modeling examples** in the current public source therefore raises `ImportError`, and the dialog may not open (desktop not tested). If this happens, paste the request text from the table directly into the input box.
+
+**Command-line runs (no local AI):** the example requests above do not all execute as the examples describe:
+
+| Request | Command-line result |
+| --- | --- |
+| `用LAMMPS将铜单晶裁成半径10Å的球体` | Exit code 2; says the `void` framework was found but `expand.nx、expand.ny、expand.nz` are missing |
+| `在当前模型上方10Å添加一个半径5Å的铜球` | Exit code 2; says the `graphene` framework was found but repeats are missing |
+| `构建正弦波状石墨烯，振幅2Å，波长20Å` | Exit code 2; asks for the material/element |
+| `创建铜纳米球并使用纯Cu示例EAM做能量最小化` | **Exit code 0, but the route is `unitcell`: only a 4-atom Cu cell, no nanosphere and no relaxation** |
+| Five-tool mixed build | Exit code 2, `本地服务未就绪，请启动 Ollama 或 LM Studio 本地服务后刷新模型。` (local service not ready) |
+| `用atomman构建铝刃型位错……尺寸至少20x50x50Å……` | Exit code 0, route `cavs_al_edge`, but `20x50x50` was taken as repeat counts, producing **300,000** atoms |
+| `用pymatgen构建SrTiO3 (001)表面……` | Exit code 2, local service not ready |
+
+When using examples, always check the route, the steps, and the atom count, not just whether it says "completed".
+
+Full text of the five-tool step-by-step request (from the source `app/ai_model_workspace.py`):
 
 ```text
-先建铜纳米线再植入刃型位错，半径8Å，长度30Å，扩胞5×5×5
+用pymatgen构建非周期Cu(001)/Ni(001)共格界面，各厚8Å，间距2Å，应变不超过5%；用atomman在Ni组件中心附近生成单空位；用Atomsk在界面上方5Å添加2x2x2晶胞Al块，用ASE把Al沿X平移2Å，最后用LAMMPS对全部原子施加沿x变化的z向正弦位移，振幅0.2Å，波长20Å，不弛豫。
 ```
 
-```text
-铝FCC刃型位错 扩胞 6×6×6
-```
+Full text of the spherical Cu/TiB₂ example (`app/cu_tib2_request.txt`):
 
 ```text
-Cu 空位 超胞 4×4×4 删除1个空位
+请实际构建“Cu 基体内嵌 TiB2 纳米颗粒，并包含一条刃型位错”的复合原子模型。
+
+1. 创建名为 matrix 的 FCC Cu 基体，晶格常数 3.615 Å。
+   晶体取向为：
+   x ∥ [1 -1 0]
+   y ∥ [1 1 1]
+   z ∥ [-1 -1 2]
+   扩胞至约 100×100×100 Å，采用实际完整晶胞取整，三个方向均非周期。
+
+2. 使用 Atomsk 在 Cu 基体内植入一条刃型位错。
+   位错线沿 z，滑移面法向沿 y，Burgers 矢量沿 x，
+   b = a/√2，约 2.556 Å，泊松比采用 0.34。
+   位错芯位于 Cu 基体横截面中心附近，并贯穿 z 方向。
+   使用官方刃型位错示例对应的受支持方法，记录实际命令。
+   保存此时的成功结构。
+
+3. 独立创建名为 particle 的 TiB2 晶体。
+   采用六方 AlB2 型结构，空间群 P6/mmm。
+   晶格常数采用 a=3.03 Å、c=3.23 Å。
+   分数坐标为：
+   Ti：(0,0,0)
+   B ：(1/3,2/3,1/2)、(2/3,1/3,1/2)
+   TiB2 的 c 轴沿模型 z 轴。
+   扩胞后，以固定中心裁剪成半径 12 Å 的球形纳米颗粒。
+   保留该晶格的实际 Ti、B 原子，不用替换 Cu 元素的方法冒充 TiB2。
+
+4. 将颗粒中心放在 Cu 基体几何中心沿 x 正方向偏移 22 Å 的位置，
+   使颗粒与位错芯分开。
+   在已有的含位错 Cu 基体中，围绕颗粒中心挖出半径 14 Å 的球形孔。
+   仅删除孔内 Cu 原子，保留其余 Cu 的坐标及位错位移。
+   将独立生成的 TiB2 颗粒加入同一个模拟盒，保留全部颗粒原子。
+   本次采用有间隙的几何嵌入，不要求共格匹配。
+
+5. 检查总原子数、Cu/Ti/B 各元素数量、实际盒尺寸，
+   检查颗粒外形、孔内 Cu 残留及最小 Cu—颗粒原子距离。
+   报告有限颗粒的实际 Ti:B 比例。
+   如果 DXA 支持当前取向的 FCC Cu 分析，执行分析并报告结果；
+   若不能确认位错识别结果，请如实标记。
+
+6. 导出完整结构的扩展 XYZ 和 LAMMPS atomic data，
+   保存构建参数与执行记录，在右侧按元素显示最终模型。
+   不做能量弛豫。
+
+每一步基于前一步成功结构继续。
+未指定参数采用对应工具已验证示例的默认值，并记录。
+执行错误时查阅官方手册，在有限重试后保留最近成功结果。
+若适配器无法表达 TiB2 基元或位错操作，请明确报告具体缺失能力，
+不得省略该步骤或用替代材料冒充完成。
 ```
+
+---
+
+## 12. How to write a natural-language modeling request
+
+### 12.1 Make a request as complete as possible
+
+1. **Material / element**: Cu, 铜, Al, 铝, Mg, Ni, and so on. If the element is missing, the software may ask `请写明材料/元素（例如 Cu、Al、Mg），不会擅自指定元素冒充完成。` (Please state the material/element; an element will not be chosen for you.)
+2. **Structure type**: nanowire, spherical nanoparticle, polycrystal, grain boundary, twin, edge dislocation, vacancy, Cu–TiB₂ composite, and so on.
+3. **Required sizes and units**: diameter or radius, axial length, repeat counts, number of grains, box edge lengths, particle edge length.
+4. **Order**: use "先…再…" (first… then…). Order changes a combined workflow; see section 15.
+5. State orientation, vacuum, or relaxation when relevant. Most geometry workflows do not relax by default.
+
+### 12.2 Units
+
+- Example-framework search recognizes `Å`, `埃`, `A`, and also `nm` and `纳米`. `nm` and `纳米` are multiplied by 10 to convert to Å.
+- Tested: `铜纳米线 直径2nm 长度4nm` was converted to a diameter of 20 Å and a length of 40 Å. The plan used radius 10.0 Å and repeats nx = 6, ny = 6, nz = 11; the step atom counts were 4 → 1,584 → 1,067, and the final result was **1,067** atoms. For comparison, `铜纳米线 直径10Å 长度40Å` used radius 5 Å, repeats 3×3×11, and 231 atoms. The two requests have the same axial length but different diameters, so the atom counts differ.
+- Do not write meters or scientific notation.
+- Note that a form like `20x50x50Å` may be read as repeat counts rather than box lengths (see the atomman example in 11.5). When giving repeats, write them explicitly, for example "扩胞 6×6×6".
+
+### 12.3 Size expressions the software recognizes
+
+| Meaning | Recognized examples |
+| --- | --- |
+| Radius / diameter | `半径8Å`, `半径 8 Å`, `直径10Å`, `直径2nm` |
+| Axial length | `长度40Å`, `长度 40 Å` |
+| Repeat counts | `扩胞5×5×5`, `扩胞 6×6×6`, `超胞 4×4×4`, `3×8×3` |
+| Simulation box | `模拟盒60×60×60Å` |
+| Number of grains | `晶粒数6`, `晶粒数 6`, `6个晶粒` |
+| Number of vacancies | `删除1个空位`, `1个空位`, `空位数 1` |
+| Vacuum | `横向真空10Å`, `真空 15 Å` |
+| Lattice constant | `晶格常数 3.615 Å`, `a=3.615` |
+| Strain, concentration | `应变 0.02`, `浓度 10%` |
+
+### 12.4 Requests you can use directly (command-line runs)
+
+| Request | Route | Result |
+| --- | --- | --- |
+| `铜纳米线 直径10Å 长度40Å` | `wire` | 231 atoms |
+| `Cu nanowire diameter 10A length 40A` | `wire` | 231 atoms |
+| `铜球形纳米颗粒 半径12Å` | `sphere` | 610 atoms |
+| `铜纳米颗粒 半径 15 Å` | `sphere` | 1,168 atoms |
+| `铜三维多晶 模拟盒60×60×60Å 晶粒数6` | `poly` | 17,266 atoms |
+| `按例子默认做一个铜的孪晶` | `official_twin` | 864 atoms |
+| `做一个铝的孪晶 扩胞 3×8×3` | `official_twin` | 864 atoms |
+| `按例子默认做一个铝的晶界` | `cavs_al_sigma5` | 320 atoms |
+| `铝FCC刃型位错 扩胞 6×6×6` | `cavs_al_edge` | 1,296 atoms |
+| `Cu 空位 超胞 4×4×4 删除1个空位` | `cavs_cu_vacancy` | 255 atoms |
+| `先建铜刃型位错再裁成半径8Å长度30Å纳米线 扩胞5×5×5` | `commands` | 340 atoms |
+| `先建铜纳米线再植入刃型位错，半径8Å，长度30Å，扩胞5×5×5` | `commands` | 340 atoms |
+| `使用 ASE 创建 FCC Ni，重复 3×3×3。沿 z 轴平移 30 Å。导出 XYZ 和 LAMMPS atomic data。` | `tools` | 108 Ni atoms |
+
+### 12.5 Order words and repeats
+
+- "先 A 再 B" (first A, then B) sets the composition order.
+- If a request gives both an axial length and explicit repeat counts, the current implementation uses the **explicit repeats**. Tested: `铜纳米线 直径10Å 长度40Å 扩胞 6×6×6` planned nx = ny = nz = 6 and produced 126 atoms, not the nz = 11 that the 40 Å length would give.
+- With only an axial length and no repeats, the axial repeat count is computed from the length and the lattice constant. Tested: 40 Å with a = 3.615 Å gives nz = 11. The transverse repeats are derived from the radius so that the cylinder fits in the box.
+
+---
+
+## 13. Clarification questions: what to do when the software asks
+
+### 13.1 Principle
+
+ASC does not quietly write an undeclared diameter, length, grain count, or box length as "your size". When a key size is missing, it stops and says what is missing.
+
+### 13.2 How to recognize it on the desktop
+
+- **待补充：** (Pending:) appears after **建模计划** in the conversation;
+- **需要补充：** (Needs input:) appears in the details drawer;
+- or planning fails and the conversation shows **本次修订未通过校验，上一版工作已保留。** followed by the specific reason.
+
+The command line prints `无法直接建模：<reason>` (cannot model directly) or `需要补充：` and ends with exit code **2** and status `needs_input`.
+
+### 13.3 What to do
+
+1. Read which items are missing.
+2. Write the **complete request** again in the input box, adding the missing sizes. Do not type only the missing number unless you know the current conversation will treat it as a supplement (for continuing edits, see section 20).
+3. Click **Send** again.
+4. If you really want the example's default sizes, and the message says this is possible, include 「按例子默认」 in the request (section 14).
+
+### 13.4 Questions and errors observed
+
+| Request | Exit code | Reason given |
+| --- | --- | --- |
+| `铜纳米线` | 2 | `纳米线请求缺少关键尺寸：直径或半径（Å）、轴向长度（Å）或轴向晶胞重复数。请补充后再建模；不会擅自填默认直径/长度冒充完成。` |
+| `铜纳米线 半径5Å` | 2 | `纳米线请求缺少关键尺寸：轴向长度（Å）或轴向晶胞重复数。`… |
+| `铜纳米线 长度40Å` | 2 | `纳米线请求缺少关键尺寸：直径或半径（Å）。`… |
+| `球形纳米颗粒` | 2 | `已在例子中检索到建模框架（sphere），但关键参数不足：请写明材料/元素（例如 Cu、Al、Mg），不会擅自指定元素冒充完成。；球形颗粒缺少半径（Å）；不会用例子默认半径冒充完成。` |
+| `铜多晶体` | 2 | `单质纳米多晶请求缺少：模拟盒尺寸（Å）、晶粒数。请补充后再建模；不会用示例默认盒长/晶粒数冒充已按你的尺寸完成。`… |
+| `铂多晶` | 2 | `已在例子中检索到建模框架（poly），但关键参数不足：多晶缺少晶粒数；不会用例子默认晶粒数冒充完成。；多晶缺少模拟盒尺寸（Å）；不会用例子默认盒长冒充完成。` |
+| `Cu 空位 超胞 4×4×4` | 2 | `已在例子中检索到建模框架（cavs_cu_vacancy），但关键参数不足：空位请求未给出删除数量；请写明空位个数，不会擅自填数量。` |
+| `做一个铜的孪晶` | 2 | `已在例子中检索到建模框架（official_twin），但关键参数不足：孪晶请求未给出扩胞重复数（如 3×8×3）；不会用教程默认扩胞冒充你的尺寸。若要沿用教程尺寸请写明「按例子默认」。` |
+| `铝FCC刃型位错` | 2 | `已在例子中检索到建模框架（cavs_al_edge），但关键参数不足：位错超胞未给出扩胞重复数；不会用例子默认尺寸冒充完成。若要沿用例子默认请写明「按例子默认」。` |
+| `做一个铝的晶界` | 2 | `已在例子中检索到建模框架（cavs_al_sigma5），但关键尺寸未给出：cavs_sigma5_a.nx、cavs_sigma5_a.ny、cavs_sigma5_a.nz、cavs_sigma5_b.nx、cavs_sigma5_b.ny、cavs_sigma5_b.nz。请补充这些尺寸，或写明「按例子默认」。不会用例子默认尺寸冒充完成。` |
+| `铜薄膜` | 2 | `slab` framework found; `expand.nx、expand.ny、expand.nz` missing |
+| `Mg HCP 圆柱纳米线 半径8Å 长度50Å` | 2 | `cavs_mg_nanowire` framework found; `expand.nx、expand.ny、expand.nz` missing. The Mg nanowire did not convert the length into repeats |
+| `石墨烯单层`, `单壁纳米管` | 2 | Asks for the material/element |
+
+In English: these messages say that key sizes are missing (diameter or radius, axial length, repeats, grain count, box size, vacancy count), that default sizes will not be filled in and presented as your result, and, where applicable, that you can write 「按例子默认」 to use the example sizes.
+
+### 13.5 Example answers
+
+After `做一个铜的孪晶` is questioned, rewrite it as:
+
+```text
+做一个铜的孪晶 扩胞 3×8×3
+```
+
+or:
 
 ```text
 按例子默认做一个铜的孪晶
 ```
 
-### 7.3 Missing sizes
-
-ASC does not silently turn an unstated diameter, length, grain count, or box length into “your” size.
-
-| Situation | Behavior |
-| --- | --- |
-| Nanowire missing radius or diameter, or missing axial length / cell repeats | Asks. Does not substitute the example radius or repeats |
-| Sphere missing radius | Asks |
-| Polycrystal missing grain count or box size | Asks |
-| Vacancy request missing the number to delete | Asks for the vacancy count |
-| Twin missing supercell repeats | Asks, and says to write 「按例子默认」 if the tutorial size should be used |
-| Dislocation supercell missing repeats | Asks, and says 「按例子默认」 may be written |
-| Aluminum grain boundary missing critical sizes | Asks, and says 「按例子默认」 may be written |
-
-Command-line checks: `铜纳米线` and `做一个铝的晶界` both exited 2 with `needs_input`. The grain-boundary message is similar to:
+After `铜纳米线` is questioned, rewrite it as:
 
 ```text
-已在例子中检索到建模框架（cavs_al_sigma5），但关键尺寸未给出：cavs_sigma5_a.nx、…。请补充这些尺寸，或写明「按例子默认」。不会用例子默认尺寸冒充完成。
+铜纳米线 直径10Å 长度40Å
 ```
 
-### 7.4 What 「按例子默认」 means
+---
 
-The program treats these phrases as permission to reuse example default sizes: “按例子”, “按示例”, “按教程”, “按官网”, “按CAVS”, “使用默认”, “沿用默认”, “教程尺寸”, and “例子默认”.
+## 14. 「按例子默认」 (use the example defaults)
 
-A tested request is:
+### 14.1 Meaning
+
+「按例子默认」 means you **explicitly agree** that key sizes not given in the request may take the default values of the matched built-in example.
+
+### 14.2 Recognized phrases
+
+A request is treated as allowing example defaults if it contains any of: **按例子, 按示例, 按教程, 按官网, 按CAVS, 使用默认, 沿用默认, 教程尺寸, 例子默认**.
+
+Recommended wording:
 
 ```text
 按例子默认做一个铜的孪晶
 ```
 
-It matches the official twin example `official_twin` and sets the species to the requested Cu. It means you **explicitly allow** that example's default sizes. The assumption record says that the example default was used because the user declared it.
+### 14.3 Tested results
 
-Notes:
+- `按例子默认做一个铜的孪晶`: exit code 0, route `official_twin`, 864 atoms. The assumptions state:
+  - `expand.nx 按用户声明沿用例子默认值 3。`
+  - `expand.ny 按用户声明沿用例子默认值 8。`
+  - `expand.nz 按用户声明沿用例子默认值 3。`
+  - The element is set to the Cu in the request, and the lattice constant is Cu's a = 3.615 Å.
+- `按例子默认做一个铝的晶界`: exit code 0, route `cavs_al_sigma5`, 320 atoms; all six repeat counts are recorded as taken from the example defaults.
 
-- If you neither write this phrase nor give the size, do not expect a default size to be chosen for you.
-- 「按例子默认」 is not a universal switch for every open-ended request. If the material is still missing, the program may still ask for the element.
-- The request-box placeholder says unspecified items use example defaults. That hint is not identical to the clarification rules above. Trust the actual question and the assumption record.
+### 14.4 Notes
 
-### 7.5 Order words and expansion
-
-- “先 A 再 B” sets the composition order.
-- If one request gives both an axial length and an explicit supercell **扩胞** repeat, the current implementation uses the **explicit repeat**.
-- If only the axial length is given, the axial repeat can be converted from the length and the lattice constant. Transverse repeats can be derived from the radius so that the cylinder fits in the box.
+- If you neither write such a phrase nor give sizes, do not expect the software to choose default sizes for you.
+- 「按例子默认」 cannot supply a missing material. If the material is missing, the element is still requested.
+- A nanowire missing its diameter or length is stopped earlier by the nanowire check, which asks for the sizes; supply the sizes directly.
+- Some defaults are used even without 「按例子默认」, but they are recorded as assumptions. For example, if the isolation vacuum is not given, the example's 20 Å is used and noted as `这不是用户指定的模型尺寸。` (this is not a model size specified by the user).
+- `请创建铜纳米球，参数默认` takes the literal (grounded) route and produces a sphere of radius 10 Å with 336 Cu atoms (see section 21).
+- The input-box hint "unspecified items use example defaults" does not fully match the questioning rules above. Rely on the actual questions and the assumption records.
 
 ---
 
-## 8. Search example frameworks, then compose the task
+## 15. Example-framework search and composition
 
-For a new modeling task, the deterministic path first searches built-in examples for a modeling framework, then adapts or combines them.
+### 15.1 When framework search runs
 
-1. **Search**: score examples and write `example-framework-search.json` when a project directory exists.
-2. **Bind**: use the material and sizes in the request when possible. Ask if a critical size is missing.
+For a new modeling task (no previous structure), planning proceeds roughly as follows:
+
+1. From-scratch Cu–TiB₂ commands (title plus JSON) and the detailed Cu–TiB₂ description;
+2. Natural-language descriptions of Cu–TiB₂ cube, hexagonal prism, and disk composites;
+3. Questions for nanowires and single-element nano-polycrystals that lack sizes;
+4. If the literal (grounded) compiler can parse the request completely (for example a request that spells out ASE steps), framework search is skipped and the literal route is used;
+5. Otherwise the built-in example frameworks are searched, adapted, or combined;
+6. Other deterministic compilers (nanowire, step-by-step workflows that name tools, literal geometry steps);
+7. Only if none of these applies does planning move on to interpretation by a local model.
+
+### 15.2 Search, bind, compile, execute
+
+1. **Search**: score the built-in examples and write the candidates and scores to `example-framework-search.json`.
+2. **Bind**: fill example parameters from the element, lattice, lattice constant, radius/diameter, vacuum, grain count, vacancy count, repeats, box, strain, and concentration in the request.
 3. **Compile**:
-   - one match becomes that example route, for example `wire` for a sized copper nanowire;
-   - several examples that can be sequenced become a `commands` Atomsk workflow.
-4. **Execute**: write intermediate structures and the export.
+   - Single match: produce the corresponding example route, for example `wire` for a copper nanowire with sizes.
+   - Several examples that can be chained in order: produce an Atomsk command workflow on the `commands` route.
+   - If several frameworks cannot be chained onto one structure in order, the error is: `已在例子中检索并整合多个建模框架（…），但这些步骤不能按先后顺序接到同一结构上：…。没有生成合并结果，也不会把未完成的整合说成已经完成。` (Several frameworks were found and combined, but the steps cannot be chained in order; no merged result was produced.)
+4. **Execute**: write intermediate structures and export files.
 
-### 8.1 Dislocation first, then cut a nanowire
+When planning succeeds, the command line first prints `已先在内置例子中检索建模框架并整合为可执行方案，无需绕开例子另起流程。` (Built-in example frameworks were searched and combined into an executable plan.)
+
+### 15.3 Dislocation first, then cut a nanowire
+
+Request:
 
 ```text
 先建铜刃型位错再裁成半径8Å长度30Å纳米线 扩胞5×5×5
 ```
 
-Expected:
+Command-line run for this manual:
 
-- route `commands`
-- summary similar to composition of edge + wire, in the order stated by the request
-- command titles: create the cell, orient, expand, insert the opposite-sign dislocation pair, wrap, then crop the geometry, add lateral vacuum, and export
-- local command-line run: exit 0, **340** atoms, final structure `step_08_export.lmp`
-- assumption recorded: lateral isolation vacuum was not stated, so the example-framework value 20 Å was kept
+- Exit code 0, route `commands`, **340** atoms.
+- Summary: `先检索例子建模框架，再按顺序整合并生成可执行步骤：edge + wire。`
+- Assumptions: `检索到多个互补例子，已按任务中的先后顺序整合为一条可执行命令流程：edge + wire。` and the transverse isolation vacuum taken as 20 Å.
+- File order: `step_01_cell.cfg`, `step_02_orient.cfg`, `step_03_expand.cfg`, `step_04_dislocation.cfg`, `step_05_wrap.cfg`, `step_06_shape.cfg`, `step_07_vacuum_xy.cfg`, `step_08_export.lmp`.
+- Final structure: `step_08_export.lmp`.
 
-Check:
+Checks:
 
-1. The integration mode and selected examples in `example-framework-search.json`.
-2. In `ai-plan.json`, the dislocation step is before the crop.
-3. Intermediate files include the dislocated structure and the cropped structure, for example `step_04_dislocation.cfg` and `step_06_shape.cfg`.
-4. Whether the export box is small enough to clip the requested radius. With expand 5×5×5, a radius of 8 Å can be clipped along x.
+1. Open `ai-plan.json` and confirm the dislocation step comes before the cropping step.
+2. Confirm `step_04_dislocation.cfg` comes before `step_06_shape.cfg`.
+3. With repeats 5×5×5, a radius of 8 Å may be cut by the box in the transverse directions. Check the atom count after cropping and the transverse size.
 
-### 8.2 Nanowire first, then insert a dislocation
+### 15.4 Nanowire first, then insert a dislocation
+
+Request:
 
 ```text
 先建铜纳米线再植入刃型位错，半径8Å，长度30Å，扩胞5×5×5
 ```
 
-Expected: route `commands`, but the crop is before the dislocation. The installed desktop previously executed this reverse order successfully and exported **340** atoms. The final coordinates differ between the two orders, so one does not replace the other.
+Command-line run: exit code 0, route `commands`, **340** atoms, summary `…：wire + edge。` The file order is `step_04_shape.cfg`, `step_05_vacuum_xy.cfg`, `step_06_dislocation.cfg`, `step_07_wrap.cfg`, `step_08_export.lmp`, so cropping happens before the dislocation is inserted. The two orders have the same atom count but different final coordinates and cannot replace each other.
 
-Use the same checks, and confirm that cropping happened before the dislocation was inserted.
+### 15.5 A search record is not the final structure
 
-### 8.3 A search record is not the final structure
-
-`example-framework-search.json` only records which frameworks were found. Success still requires finished execution, an existing export, and a check of atom count and geometry.
+`example-framework-search.json` only says which frameworks were found. Success also requires completed execution, an existing export file, and checked atom counts and geometry.
 
 ---
 
-## 9. Cu–TiB₂ cube, hexagonal prism, and disk
+## 16. Catalog of built-in examples and all adjustable parameters
 
-Use the **from-scratch** commands. The older sphere-reference replacement flow needs an existing reference project and is not suitable for a clean installation.
+The parameters below come from the current `app/model_recipes.py`, `app/official_examples.py`, and `app/cavs_examples.py`. Every executable example ends with **Check model** (检查模型) and **Export final model** (导出最终模型):
 
-Paste the whole request into **AI协助生成模型** and click **发送**, or pass the same text to the command line. The deterministic path does not need Ollama.
+- **Check model**: checks the atom count, element composition, cell, and finite coordinates, and keeps the report for this step. This check does not replace energy minimization, nearest-neighbor analysis, or DXA.
+- **Export final model**: **Output format** (输出格式) defaults to `lmp`, with choices `lmp`, `cfg`, `xsf`, `xyz`, `pos`, `cif`, `pdb`; **Additional format (space-separated, or none)** (附加格式（空格分隔，或 none）) defaults to `none`. LAMMPS export first reduces the box tilt; XYZ does not keep the original cell information.
 
-### 9.1 Full-size cube
+Common fields:
+
+| Field | Label | Default | Range |
+| --- | --- | --- | --- |
+| `nx` / `ny` / `nz` | X / Y / Z-direction repetition count | see each example | integer from 1 to 300 |
+| `a` | Lattice constant a / Å | see each example | 0.001 to 10000 |
+| `c` | Lattice constant c / Å (for tetragonal and hexagonal only) | 5.21 | 0.001 to 10000 |
+| `vacuum` | Total vacuum thickness / Å | 20 | positive number |
+
+### 16.1 Basic crystals
+
+**Primitive unit cell / compound** (基础晶胞 / 化合物, `unitcell`)
+Description: cubic, tetragonal, and hexagonal lattices and ordered compounds; FCC, BCC, HCP, diamond, rocksalt, perovskite, and others are available. Note: only the crystal geometry is built; Atomsk does not provide a database of material lattice constants.
+
+| Step | Parameter | Default | Choices / range |
+| --- | --- | --- | --- |
+| Build basic cell | Lattice type | fcc | sc, bcc, fcc, L12, fluorite, diamond, zincblende, rocksalt, perovskite, A15, C15, st, bct, fct, hcp, wurtzite, graphite, BN, C14, C36 |
+| | Element (fill according to lattice requirements, e.g., Cu or MgO) | Cu | the number of elements must match the lattice |
+| | Lattice constant a / Å | 3.615 | |
+| | Lattice constant c / Å (for tetragonal and hexagonal only) | 5.21 | |
+
+Elements required by each lattice: single-element lattices include sc, bcc, fcc, diamond, st, bct, fct, hcp, graphite; two-element lattices include L12, fluorite, zincblende, rocksalt, A15, C15, wurtzite, BN, C14, C36; perovskite needs three elements (for example `Sr Ti O`).
+
+**Oriented single crystal / supercell** (定向单晶 / 超胞, `single`)
+Description: expands any basic cell into a bulk crystal; for cubic lattices, three orthogonal orientations can be specified. Note: for non-cubic lattices, choose "keep the default cell" in the orientation step.
+
+| Step | Parameter | Default |
+| --- | --- | --- |
+| Build basic cell | As above; all lattice types available | fcc, Cu, 3.615 |
+| Build oriented cell | Orientation method (keep the default for non-cubic lattices) | Specify cubic crystallographic direction (alternative: Keep default supercell) |
+| | X / Y / Z orientation | [100] [010] [001] |
+| Expand to target size | X / Y / Z-direction repetition count | 8 / 8 / 8 |
+
+### 16.2 Grain structures
+
+These polycrystals are periodic Voronoi initial structures; they do not guarantee coherent or special Σ boundaries or equilibrated grain boundaries.
+
+**3D isotropic polycrystal** (三维等轴多晶, `poly`): build basic cell → build grain structure → wrap periodic coordinates → clean grain-boundary overlaps
+
+| Parameter | Default | Range |
+| --- | --- | --- |
+| Lattice type | fcc (fixed) | |
+| Element / a | Cu / 3.615 | |
+| Box X length / Å, Box Y length / Å, Box Z length / Å | 60, 60, 60 | |
+| Number of grains | 8 | 2 to 500 |
+| Overlap threshold / Å | 1.8 | must not reach the FCC nearest-neighbor distance |
+
+**Columnar polycrystal** (柱状多晶, `columnar`): build basic cell → build grain structure → extend columnar grains → wrap periodic coordinates → clean grain-boundary overlaps
+
+| Parameter | Default |
+| --- | --- |
+| Box X length / Å, Box Y length / Å | 60, 60 |
+| Number of grains | 8 |
+| Z-direction repetition count | 12 |
+| Overlap threshold / Å | 1.8 |
+
+**Twin grain / tilt boundary** (双晶粒 / 倾转晶界, `bicrystal`): two grains are rotated in opposite directions about the Z axis, forming a bicrystal interface with normal X.
+
+| Parameter | Default |
+| --- | --- |
+| Box X / Y / Z length / Å | 60 / 60 / 60 |
+| Total misorientation between grains / degrees | 20 (0.01 to 180) |
+| Overlap threshold / Å | 1.8 |
+
+### 16.3 Surfaces and nanostructures
+
+Note: the size must accommodate the chosen geometry; surface atoms are not reconstructed and no energy relaxation is performed.
+
+**Thin film / free surface** (薄膜 / 自由表面, `slab`): build basic cell → build oriented cell → expand to target size → add surface vacuum. The lattice is fixed to fcc, Cu, a = 3.615; default orientation [100] [010] [001]; default repeats 8×8×4; default total added vacuum thickness 20 Å. The vacuum width must exceed the effective range of the interaction used; the actual boundary conditions are set in the simulation software.
+
+**Spherical nanoparticle** (球形纳米颗粒, `sphere`): build basic cell → expand to target size → geometric cut → add isolation vacuum. Default repeats 8×8×8; default radius / Å 10; default vacuum 20 Å.
+
+**Cylindrical nanowire** (圆柱纳米线, `wire`): build basic cell → expand to target size → geometric cut → add isolation vacuum. Keeps a cylinder along Z and adds vacuum in the transverse directions. Default repeats 8×8×8; default radius / Å 10; default vacuum 20 Å.
+
+**Bulk with spherical voids** (含球形孔洞的块体, `void`): build basic cell → expand to target size → geometric cut. Deletes an internal spherical region. Default repeats 8×8×8; default radius / Å 10.
+
+**Graphene monolayer** (石墨烯单层, `graphene`): build basic cell → extract a single graphite layer → expand to target size → add interlayer vacuum. Lattice graphite, element C, default a 2.46 Å, default c 6.7 Å; default repeats 8×8×1, and nz must be 1; default vacuum 20 Å. Multilayer stacking sequences are not generated automatically.
+
+**Single-walled nanotube** (单壁纳米管, `nanotube`): build nanotube periodic unit → extend nanotube → set transverse spacing.
+
+| Parameter | Default | Range |
+| --- | --- | --- |
+| Nearest-neighbor bond length a0 / Å | 1.42 | |
+| Chiral index m, chiral index n | 5, 5 | 0 to 100, not both 0 |
+| Element | C | |
+| Tube axis repeat number | 6 | 1 to 300 |
+| Total vacuum thickness / Å | 20 | |
+
+Open or closed ends and multi-wall tubes need additional construction.
+
+### 16.4 Composition and point defects
+
+**Random substitutional solid solution** (随机置换固溶体, `alloy`): build basic cell → expand to target size → random substitution. Default repeats 8×8×8; default solute element Ni; default Substitution ratio / % 10 (0.01 to 99.99). Random substitution does not represent thermodynamic equilibrium.
+
+**Vacancy / random vacancy cluster** (空位 / 随机空位群, `vacancy`): build basic cell → expand to target size → introduce vacancies. Default repeats 8×8×8; default number of atoms deleted 1, which must be smaller than the current atom count.
+
+**Interstitial atom** (间隙原子, `interstitial`): build basic cell → expand to target size → insert interstitial atom. Inserts one atom at a tetrahedral site near a specified atom. Default Insert element Cu; default reference atom ID 1.
+
+### 16.5 Dislocations and planar defects
+
+**FCC edge dislocation pair** (FCC 刃型位错对, `edge`): build basic cell → build oriented cell → expand to target size → insert opposite-sign dislocation pair → wrap periodic coordinates. The Burgers vector magnitude is taken automatically as a/√2.
+
+| Parameter | Default | Range |
+| --- | --- | --- |
+| X / Y / Z orientation | [1-10] [111] [-1-12] (fixed) | |
+| Repeats | 8×8×8 | |
+| First dislocation X / Lx | 0.35 | 0.05 to 0.95 |
+| Second dislocation X / Lx | 0.65 | 0.05 to 0.95 |
+| Dislocation Y / Ly | 0.51 | 0.05 to 0.95 |
+| Poisson's ratio | 0.34 | 0.01 to 0.49 |
+
+Note: an initial model from an isotropic elastic displacement field; periodic stresses are not guaranteed to be fully compatible. Relax afterwards and use DXA to confirm the dislocations that remain.
+
+**FCC screw dislocation pair** (FCC 螺型位错对, `screw`): same steps; orientation fixed to [1-12] [1-1-1] [110]; position and Poisson's ratio defaults as for the edge dipole.
+
+**FCC slip dislocation loop** (FCC 滑移位错环, `loop`): inserts a glide loop in the Y-normal plane of an oriented FCC crystal. Orientation [1-10] [111] [-1-12]; repeats 8×8×8; default dislocation loop radius / Å 8; default Poisson's ratio 0.34. A glide loop usually contains both edge and screw components along its line.
+
+**FCC stacking-fault initial configuration** (FCC 层错初始构型, `fault`): applies an a/6<112> relative displacement to the upper half of the crystal along a {111} plane. Orientation [11-2] [111] [1-10]; repeats 8×8×8; default cut Y / Ly 0.51 (0.05 to 0.95). Periodic boundaries may introduce a second mismatch plane.
+
+**Mode I / II / III crack** (I / II / III 型裂纹, `crack`): build basic cell → expand to target size → construct crack displacement field.
+
+| Parameter | Default | Choices / range |
+| --- | --- | --- |
+| Crack mode | I | I, II, III |
+| 2D elasticity assumption | strain | strain, stress |
+| Stress intensity factor / GPa·Å^½ | 10 | |
+| Shear modulus / GPa | 48 | |
+| Poisson's ratio | 0.34 | 0.01 to 0.49 |
+
+Boundary loading, bond breaking, crack propagation, and energy relaxation are handled by the subsequent simulation.
+
+### 16.6 Deformation and composite structures
+
+**Tension / compression / shear of a crystal** (拉伸 / 压缩 / 剪切晶体, `strain`): build basic cell → expand to target size → apply strain. Default strain component x (choices x, y, z, xy, xz, yz); default engineering strain 0.02 (-0.5 to 0.5); default uniaxial Poisson's ratio 0 (0 to 0.49). Only the geometry changes; this cannot replace a loading simulation with a potential.
+
+**Coherent bilayer heterostructure** (共格双层异质结构, `bilayer`): build basic cell → build second-phase cell → expand to target size → expand second phase → join bilayer along Z. Default first phase Cu, default a 3.615 Å; default second-phase element Ni; default repeats 8×8×4. Sharing one lattice constant imposes a misfit strain on at least one phase.
+
+### 16.7 Official tutorial · step-by-step examples (6)
+
+These are **reduced-size adaptations** of methods from the Atomsk website. The parameters are not a materials database, and the output needs further relaxation and structural analysis.
+
+| Interface title | Steps | Adjustable parameters and defaults | Check after running |
+| --- | --- | --- | --- |
+| Al (111) twin boundary (Al (111) 孪晶界) | build basic cell → build oriented cell → expand to target size → mirror second crystal → join twin | Al, default a 4.02 Å; orientation [11-2] [111] [1-10]; default repeats 3×8×3 | After joining along Y you should see a twin boundary; there is another boundary at the periodic boundary |
+| Au 基底方柱 (Au substrate square pillar) | build basic cell → expand to target size → carve nanopillar and keep substrate | Au, default a 4.08 Å; default repeats 8×8×8; cross-section box; default cylinder radius / Å 9; default substrate thickness / Å 6 | Atoms outside the pillar and above the substrate are removed; the pillar axis is Y |
+| Au 基底方柱阵列 (Au substrate square pillar array) | the previous example, then duplicate nanopillar array | as above | Check that an array, not a single pillar, was produced |
+| Au 基底圆柱 (Au substrate cylinder) | same as the square pillar, cross-section cylinder | default cylinder radius 9 Å; default substrate thickness 6 Å | Check the circular cross-section and the retained substrate |
+| Au 基底圆柱阵列 (Au substrate cylinder array) | cylinder, then duplicate array | as above | Check the array |
+| Dual-sphere combination nanoparticle (双球组合纳米颗粒) | build basic cell → expand to target size → combine two spherical regions | Al, default a 4.046 Å; default Region operations add, choices add, intersect, rm, xor; default Two sphere radii / Å 12 | The sphere centers are at X = 0.35L and 0.65L |
+
+### 16.8 CAVS tutorial · step-by-step examples
+
+Adapted from the CAVS/ICME LAMMPS tutorial index. ASC uses Atomsk to generate **reduced geometry** and does **not** run the MD, energy scans, or polymer simulations of the original tutorials.
+
+| Interface title | Steps | Adjustable parameters and defaults | Not performed |
+| --- | --- | --- | --- |
+| Al FCC cell (cohesive-energy tutorial structure) (Al FCC 晶胞（内聚能教程结构）) | build basic cell → expand to target size | Al fcc, default a 4.05 Å; default repeats 2×2×2 | Cohesive-energy / lattice-constant energy scan |
+| Al <100> single-crystal tensile geometry (Al <100> 单晶拉伸几何) | cell → orient [100] [010] [001] → expand → apply geometric tensile strain | default repeats 6×6×6; default strain component x (x, y, z); default engineering strain 0.02; default Poisson's ratio (uniaxial) 0.0 | MD tension and nucleation |
+| Al <100> single-crystal compressive geometry (Al <100> 单晶压缩几何) | as above, compressive strain | default engineering strain -0.02 | MD compression |
+| Al Σ5(310) symmetric tilt grain boundary (Al Σ5(310) 对称倾转晶界) | build upper grain (Σ5 orientation) → build lower grain (mirror tilt orientation) → join bicrystal along Y → clean boundary overlaps | default upper-grain a 4.05 Å; default X/Y/Z-direction repetition count of upper and lower grains 2×4×2 (1 to 40); default overlap threshold 0.5 Å | Grain-boundary energy minimization and translation scan |
+| Fe symmetric tilt grain boundary (fracture tutorial structure) (Fe 对称倾转晶界（断裂教程结构）) | build Fe BCC upper grain → build Fe BCC lower grain → join bicrystal along Y → clean boundary overlaps | default a 2.86 Å; default repeats 4×6×4; default overlap threshold 0.5 Å | Fracture loading and stress output |
+| Al FCC stacking-fault initial configuration (Al FCC 层错初始构型) | cell → orient [11-2] [111] [1-10] → expand → apply interlayer relative displacement | default repeats 4×6×3; default cut Y/Ly 0.51 | Stacking-fault energy curve |
+| Mg HCP cylindrical nanowire (Mg HCP 圆柱纳米线) | build basic cell → expand to target size → cut cylindrical nanowire → add transverse vacuum | Mg hcp, default a 3.21 Å, default c 5.21 Å; default repeats 12×12×10; default radius / Å 8.0; default vacuum 20 Å | Nanowire MD deformation |
+| Ni/Al FCC bilayer (Ni/Al FCC 双层结构) | build basic cell → expand to target size → build Al layer cell → expand second phase → join bilayer along Z | Ni, default a 3.52 Å; default repeats 5×5×3; default second-phase element Al; default shared lattice constant a / Å 3.52 | Automatic interface relaxation. This is a coherent approximation |
+| Cu FCC vacancy structure (Cu FCC 空位结构) | build basic cell → expand to target size → introduce vacancies | Cu, default a 3.615 Å; default repeats 4×4×4; default number of atoms deleted 1 | Vacancy formation energy |
+| Cu FCC interstitial structure (Cu FCC 间隙结构) | build basic cell → expand to target size → insert interstitial atom | default repeats 4×4×4; default insert element Cu; default reference atom ID 1 | Interstitial formation energy |
+| Ni FCC intrinsic stacking-fault geometry (Ni FCC 本征层错几何) | cell → orient → expand → apply intrinsic stacking-fault displacement | Ni, default a 3.52 Å; default repeats 4×6×3; default cut Y/Ly 0.51 | Intrinsic stacking-fault energy |
+| Al FCC edge dislocation pair (mobility tutorial structure) (Al FCC 刃型位错对（迁移率教程相关结构）) | cell → orient [1-10] [111] [-1-12] → expand → insert opposite-sign edge dislocation pair → wrap periodic coordinates | Al, default a 4.05 Å; default repeats 8×6×4; default dislocation X 0.35 and 0.65; default Y 0.51; default Poisson's ratio 0.34 | Dislocation-mobility MD. The external BCC Ta configuration of the original tutorial is not copied |
+| Al grain-boundary generation (reduced research-page structure) (Al 晶界生成（研究页缩小结构）) | build upper grain → build lower grain → join along Y → clean overlaps | default a 4.05 Å; default repeats 2×4×2; default overlap threshold 0.5 Å | Full degree-of-freedom scan |
+| Al single-crystal supercell for dislocation nucleation (Al 单晶位错成核用超胞) | cell → orient [100] [010] [001] → expand | default repeats 6×6×6 | Loading process |
+| Mg HCP bicrystal interface (reduced) (Mg HCP 双晶粒界面（缩小）) | build basic cell → build bicrystal → wrap periodic coordinates → clean overlaps | Mg hcp; default box X / Y / Z 40×40×30 Å; default total rotation of the two grains 30 degrees; default overlap threshold 1.5 Å | Interface energy calculation |
+| Mg HCP single-crystal tensile geometry (Mg HCP 单晶拉伸几何) | build basic cell → expand to target size → apply geometric tensile strain | default repeats 6×6×6; default strain component z; default engineering strain 0.02; default Poisson's ratio 0.0 | MD. This page in the index returned 404 when it was collected; the structure is provided as ordinary HCP Mg |
+
+**Documentation-only entries, 4 in total.** They are registered in the CAVS catalog with status documented, are **not** in the executable model library, and do not appear as runnable build steps:
+
+- Cu grain boundary (the index points to the Al grain-boundary page). Use the Al Σ5 / grain-boundary examples instead, or build a Cu bicrystal yourself.
+- Polymer chain behavior (documentation)
+- Amorphous polymer deformation (documentation)
+- Polyethylene amorphous generator (documentation)
+
+### 16.9 Checks after running an example
+
+1. Are the final check and export steps in the step list **Completed** (已完成)?
+2. Do the atom count and element composition in the summary on the right match expectations? For example, an uncut conventional FCC 4×4×4 supercell should have 256 atoms; an unexpanded FCC cell has 4 atoms.
+3. Open the project folder and confirm that the final export file exists and is not empty.
+4. Read the notes for the example. Geometric success does not mean the structure has been relaxed, and it does not mean the original tutorial simulation was performed.
+
+---
+
+## 17. Particle shapes and Cu–TiB₂ static composite models
+
+### 17.1 Available particle shapes
+
+| Shape | From-scratch title | `shape` value | Meaning of `edge` | Meaning of `height` | Export file-name prefix |
+| --- | --- | --- | --- | --- | --- |
+| Cube | 从零构建可调参数Cu–TiB₂立方静态模型 | `cube` | cube edge length | ignored | `Cu_TiB2_Cube_` |
+| Hexagonal prism | 从零构建可调参数Cu–TiB₂六棱柱静态模型 | `hexagonal_prism` | corner-to-corner diameter | prism height | `Cu_TiB2_HexagonalPrism_` |
+| Disk | 从零构建可调参数Cu–TiB₂盘状静态模型 | `disk` | disk diameter | disk thickness | `Cu_TiB2_Disk_` |
+| Sphere (older workflow) | see 17.10 | — | — | — | — |
+
+The dash in the titles is an en dash "–" (U+2013), not an ordinary "-". The safest approach is to copy the title from this manual or from `docs/CU-TIB2-STATIC.md`.
+
+Use the **from-scratch** (从零构建) commands. The older workflow that replaces the particle in a spherical reference project needs an existing reference project and is not suitable for a clean installation.
+
+### 17.2 Procedure (desktop)
+
+1. Confirm that Atomsk is configured.
+2. Open **AI-assisted Modeling** (AI协助生成模型).
+3. To clear the current conversation, click **New conversation** (新对话).
+4. Paste the whole title and JSON into the input box. The JSON must be valid: use straight double quotes, write numbers without units, and do not put a comma after the last item.
+5. Click **Send** (发送).
+6. Wait for execution to finish. The full-size models have about 1.7 million atoms and take a long time; use the small size for a first try.
+7. Check the audit files as described in 17.8.
+
+The deterministic path does not need Ollama.
+
+### 17.3 Procedure (command line)
+
+1. Save the title and JSON as a UTF-8 text file, for example `request.txt`.
+2. Run from the source root:
+
+```bat
+.venv\Scripts\python.exe -m asc --file request.txt --output-dir asc-out --json
+```
+
+3. Check the exit code and `cli-result.json`.
+
+### 17.4 Small-size examples (recommended for the first use)
+
+Small cube; contents of `request.txt`:
+
+```text
+从零构建可调参数Cu–TiB₂立方静态模型
+{
+  "cu_a": 3.615,
+  "repeat_x": 10,
+  "repeat_y": 20,
+  "repeat_z": 8,
+  "core_y": 25.56,
+  "core_z": 25.05,
+  "poisson": 0.34,
+  "tib2_a": 3.03,
+  "tib2_c": 3.23,
+  "edge": 8,
+  "offset_y": 7.0,
+  "clearance": 2,
+  "height": 8
+}
+```
+
+Command-line run for this manual: exit code 0, route `tools`, **9,501** atoms; `passed` is true in `acceptance.json`. The audit `cube-3nm-audit.json` records:
+
+- Box lengths about 44.27 × 51.12 × 50.46 Å
+- Element counts Cu 9448, Ti 21, B 32
+- 152 Cu atoms removed
+- Minimum Cu–TiB₂ distance about 2.819 Å
+- Coordinates of the surviving Cu atoms preserved
+- `relaxed` is false
+- `readback_passed` is true
+- Exported `Cu_TiB2_Cube_0.8nm.xyz` and `Cu_TiB2_Cube_0.8nm.lmp`
+
+Small hexagonal prism: change the first line to `从零构建可调参数Cu–TiB₂六棱柱静态模型`, with the same JSON (`edge` is the corner-to-corner diameter 8, `height` is the height 8). Run for this manual: **9,530** atoms (Cu 9497, Ti 21, B 12), exported `Cu_TiB2_HexagonalPrism_0.8nm.xyz` and `.lmp`, minimum Cu–TiB₂ distance about 3.102 Å.
+
+Small disk: change the first line to `从零构建可调参数Cu–TiB₂盘状静态模型` and change `"height"` to `6` (disk thickness). Run for this manual: **9,531** atoms (Cu 9500, Ti 7, B 24), exported `Cu_TiB2_Disk_0.8nm.xyz` and `.lmp`, minimum Cu–TiB₂ distance about 2.658 Å.
+
+### 17.5 Full size (default parameters)
+
+If only the title is given, without JSON, the default parameters of that shape are used. The default size is very large.
 
 ```text
 从零构建可调参数Cu–TiB₂立方静态模型
@@ -526,142 +1215,350 @@ Paste the whole request into **AI协助生成模型** and click **发送**, or p
 }
 ```
 
-On Windows, a full-size cube of about 1.7 million atoms was built from an empty project and read back after export. It is large. Use the small example below for a first trial.
+Command-line runs on Linux for this manual, with the title only (that is, default parameters):
 
-### 9.2 Hexagonal prism
+| Shape | Atoms | Element counts | Export files | Read-back |
+| --- | --- | --- | --- | --- |
+| Cube | 1,713,578 | Cu 1710353, Ti 945, B 2280 | `Cu_TiB2_Cube_3nm.xyz` / `.lmp` | passed |
+| Hexagonal prism | 1,713,760 | Cu 1711711, Ti 549, B 1500 | `Cu_TiB2_HexagonalPrism_3nm.xyz` / `.lmp` | passed |
+| Disk | 1,713,780 | Cu 1711215, Ti 765, B 1800 | `Cu_TiB2_Disk_3nm.xyz` / `.lmp` | passed |
 
-Change the first line to:
+All three have box lengths of about 305.49 × 352.75 × 188.52 Å. These are Linux command-line results; full-size runs on the Windows desktop and on macOS were not tested for this revision. The `3nm` in the file names comes from converting `edge` 30 Å.
 
-```text
-从零构建可调参数Cu–TiB₂六棱柱静态模型
-```
+For the hexagonal prism and the disk, only the first line needs to change to the corresponding title. For a thin disk, set `height` to `6`. The axis of the prism and the disk is z.
 
-The JSON may be the same, but `edge` is then the prism **corner-to-corner diameter**, and `height` is the prism height. The prism axis is z.
+### 17.6 Every field
 
-A local collaboration record says the installed app once completed the full-size hexagonal-prism command with about 1,713,760 atoms. The public note is more cautious about full-size prism acceptance. Use the audit file from your own export.
-
-### 9.3 Disk
-
-Change the first line to:
-
-```text
-从零构建可调参数Cu–TiB₂盘状静态模型
-```
-
-`edge` is the disk **diameter**, and `height` is the disk **thickness**. A thin disk can use `height` 6. The disk axis is z. Do not treat a cube or prism success as acceptance of a full-size disk.
-
-All three shapes have small-cell from-scratch execution, export readback, and project-save checks.
-
-### 9.4 Small cube, 9,501 atoms in a command-line run
-
-This parameter set succeeded on the command line, route `tools`, **9,501** atoms:
-
-```text
-从零构建可调参数Cu–TiB₂立方静态模型
-{"cu_a": 3.615, "repeat_x": 10, "repeat_y": 20, "repeat_z": 8, "core_y": 25.56, "core_z": 25.05, "poisson": 0.34, "tib2_a": 3.03, "tib2_c": 3.23, "edge": 8, "offset_y": 7.0, "clearance": 2, "shape": "cube", "height": 8}
-```
-
-That audit recorded:
-
-- cell lengths about 44.27 × 51.12 × 50.46 Å
-- counts Cu 9448, Ti 21, B 32
-- 152 Cu atoms removed
-- minimum Cu–TiB₂ distance about 2.819 Å
-- surviving Cu coordinates preserved
-- `relaxed` false
-- `readback_passed` true
-- exports `Cu_TiB2_Cube_0.8nm.xyz` and `Cu_TiB2_Cube_0.8nm.lmp`
-- audit file `cube-3nm-audit.json`
-
-A smaller set failed because the particle did not fit in the box:
-
-```text
-{"shape": "cube", "edge": 8.0, "clearance": 1.0, "repeat_x": 4, "repeat_y": 8, "repeat_z": 4, "core_y": 4, "core_z": 2, "offset_y": 10.0}
-```
-
-The error was that the cubic particle and its interface clearance must lie entirely inside the simulation box. Parsed parameters are not necessarily a legal geometry.
-
-### 9.5 Every field
-
-Lengths are in Å. Omitted fields use the defaults.
+Lengths are in Å. Fields that are not written use their defaults.
 
 | Field | Default | Allowed range | Meaning |
 | --- | --- | --- | --- |
 | `cu_a` | 3.615 | 3.4 to 3.9 | Cu lattice constant |
-| `repeat_x` | 69 | 1 to 150, integer | Cu repeats along x |
-| `repeat_y` | 138 | 1 to 250, integer | Cu repeats along y |
-| `repeat_z` | 30 | 1 to 100, integer | Cu repeats along z |
-| `core_y` | 95 | 0 to 650 | Edge-dislocation core y |
-| `core_z` | 93 | 0 to 650 | Edge-dislocation core z |
-| `poisson` | 0.34 | 0.01 to 0.49 | Poisson ratio used to build the dislocation |
+| `repeat_x` | 69 | integer 1 to 150 | Cu repeats along x |
+| `repeat_y` | 138 | integer 1 to 250 | Cu repeats along y |
+| `repeat_z` | 30 | integer 1 to 100 | Cu repeats along z |
+| `core_y` | 95 | 0 to 650 | y position of the edge dislocation core |
+| `core_z` | 93 | 0 to 650 | z position of the edge dislocation core |
+| `poisson` | 0.34 | 0.01 to 0.49 | Poisson's ratio used to build the dislocation |
 | `tib2_a` | 3.03 | 2.8 to 3.3 | TiB₂ lattice constant a |
 | `tib2_c` | 3.23 | 3.0 to 3.5 | TiB₂ lattice constant c |
-| `edge` | 30 | 5 to 60 | Cube edge; prism corner-to-corner diameter; disk diameter |
-| `height` | 30 | 2 to 60 | Prism height or disk thickness. Ignored for a cube |
-| `offset_y` | 160.5 | -300 to 300 | Particle-center offset from the dislocation core along y |
-| `clearance` | 2 | 0.1 to 5 | Extra clearance when cutting the cavity in Cu |
-| `shape` | cube | cube, hexagonal_prism, disk | Normally chosen by the title |
+| `edge` | 30 | 5 to 60 | Cube edge length; hexagonal-prism corner-to-corner diameter; disk diameter |
+| `height` | 30 | 2 to 60 | Prism height or disk thickness. Ignored for the cube |
+| `offset_y` | 160.5 | -300 to 300 | Offset of the particle center from the dislocation core along y |
+| `clearance` | 2 | 0.1 to 5 | Extra gap when cutting the cavity in Cu |
+| `shape` | cube | cube, hexagonal_prism, disk | Determined by the title; need not be written. If written, it must match the title |
 
-The JSON object may contain only these fields. Unknown fields are rejected.
+The JSON may use only these fields.
 
-Geometry constraints:
+### 17.7 Parameter errors and geometric constraints
 
-- The dislocation core must be inside the box.
-- The particle and its clearance must lie entirely inside the box.
-- The absolute value of `offset_y` must be greater than the cavity half-width and smaller than Ly/2.
-- The Cu matrix budget is 2 million atoms, estimated as about `6 * repeat_x * repeat_y * repeat_z`. Reduce the repeats if this is exceeded.
-
-Orientation: Cu x is along [-1 2 -1], y along [-1 0 1], z along [1 1 1]. The dislocation line is x, and the Burgers vector is along y with magnitude `cu_a/sqrt(2)`. The particle center is `(Lx/2, core_y + offset_y, core_z)`.
-
-### 9.6 Pipeline and checks after export
-
-Pipeline: oriented FCC Cu → edge dislocation → independent TiB₂ → crop to the shape → cut a cavity in Cu → embed and merge → export extended XYZ, LAMMPS atomic data, and an audit JSON. **No relaxation.**
-
-After export:
-
-1. In command-line `cli-result.json`, `success` is true, `status` is `completed`, and `route` is `tools`.
-2. `acceptance.json` has `passed` true.
-3. Open `cube-3nm-audit.json`. Check that `parameters` matches the submitted values, `counts` contains Cu, Ti, and B, `readback_passed` is true, and `relaxed` is false.
-4. Confirm that the `.xyz` and `.lmp` files exist and are not empty.
-5. For a later LAMMPS run, the open direction is suggested as boundary `p p f`. That is a later simulation setting, not a relaxation already done by ASC.
-
-A shape title without JSON uses that shape's default parameters. The defaults are large and are not a good first trial.
-
----
-
-## 10. Other supported tasks and copyable requests
-
-This table describes capabilities covered by the current code and existing tests. It is not a guarantee for every wording.
-
-| Task | Copyable request | Note |
+| Error message | Cause | What to do |
 | --- | --- | --- |
-| Sized nanowire | `铜纳米线 直径10Å 长度40Å` | Missing sizes are asked for |
-| Dislocation, then nanowire | `先建铜刃型位错再裁成半径8Å长度30Å纳米线 扩胞5×5×5` | Route commands |
-| Nanowire, then dislocation | `先建铜纳米线再植入刃型位错，半径8Å，长度30Å，扩胞5×5×5` | Reverse order; coordinates differ |
-| Twin using example sizes | `按例子默认做一个铜的孪晶` | The default phrase must be explicit |
-| Aluminum edge dislocation | `铝FCC刃型位错 扩胞 6×6×6` | Tested with repeats 6×6×6 |
-| Vacancy | `Cu 空位 超胞 4×4×4 删除1个空位` | Missing delete count is asked for |
-| Small natural-language Cu–TiB₂ cube | `从零构建含刃型位错的铜基体，嵌入边长8Å的TiB2立方颗粒，界面间隙2Å。基体重复约10×20×8个常规晶胞。` | Tests checked edge 8 and repeats 10×20×8 |
-| Multi-tool examples | Insert from **多工具建模示例** | Includes mixed-tool construction, atomman aluminum edge dislocation, pymatgen SrTiO3 surface, and spherical Cu/TiB₂ |
+| `可调参数必须是JSON对象` (adjustable parameters must be a JSON object) | JSON syntax error | Check quotes, commas, and braces |
+| `参数必须是JSON对象，且只能使用支持的字段` (parameters must be a JSON object and may use only supported fields) | Unknown field present | Remove the unknown field |
+| `shape与任务标题不一致` (shape does not match the task title) | The shape in the JSON differs from the shape in the title | Remove shape or make it consistent |
+| `如需修改参数，请使用可调参数命令` (to change parameters, use the adjustable-parameter command) | Parameters were appended to the older fixed 3 nm command | Use the adjustable-parameter title |
+| `<字段> 必须是 <下限> 至 <上限> 的有限数字` (<field> must be a finite number from <lower> to <upper>) | Value out of range | Move it into the allowed range |
+| `repeat_x 必须是整数` (repeat_x must be an integer), and similar | A repeat count was written as a decimal | Write an integer |
+| `当前静态构建路径的Cu基体上限为200万原子，请减小重复次数` (the Cu matrix limit of this static path is 2 million atoms; reduce the repeats) | 6 × repeat_x × repeat_y × repeat_z exceeds 2 million | Reduce the repeats |
+| `位错芯必须在模拟盒内部，请检查 core_y 和 core_z` (the dislocation core must be inside the simulation box; check core_y and core_z) | The dislocation core is outside the box | Adjust core_y and core_z, or enlarge the box |
+| `立方颗粒及界面间隙必须完整位于模拟盒内` (the cubic particle and the interface gap must lie entirely inside the simulation box) | The particle or gap extends beyond the box | Increase the matrix repeats, or reduce edge, height, and clearance, and check core and offset_y |
+| `offset_y 的绝对值必须大于立方孔半宽且小于盒长 Ly/2` (the absolute value of offset_y must be greater than half the width of the cubic cavity and less than Ly/2) | The particle is too close to or too far from the dislocation core | Adjust offset_y |
+| `未找到ASC的Atomsk引擎：…` (ASC's Atomsk engine was not found) | Atomsk is not configured | See section 5 |
 
-Do not describe the following as completed by ASC:
+Failure example (exit code 2 in the run for this manual):
 
-- MD, energy scans, fracture loading, or polymer generation from the original CAVS tutorials;
-- the 4 documentation-only CAVS entries;
-- a model whose chemical formula, grain count, or particle size was guessed because it was not specified;
-- an equilibrated structure after geometry construction.
+```text
+从零构建可调参数Cu–TiB₂立方静态模型
+{"shape": "cube", "edge": 8.0, "clearance": 1.0, "repeat_x": 4, "repeat_y": 8, "repeat_z": 4, "core_y": 4, "core_z": 2, "offset_y": 10.0}
+```
 
-If a request names a combination that has no general adapter, ASC should fail explicitly rather than substitute another material.
+Reason: `立方颗粒及界面间隙必须完整位于模拟盒内`. Parameters that can be read are not necessarily geometrically valid.
+
+On the command line, such parameter errors are printed starting with `无法直接建模：` (cannot model directly), with exit code 2.
+
+Geometric relations:
+
+- Box lengths are approximately Lx = repeat_x × cu_a × √6 / 2, Ly = repeat_y × cu_a / √2, Lz = repeat_z × cu_a × √3.
+- Cu x is along [-1 2 -1], y along [-1 0 1], z along [1 1 1]. The dislocation line is along x, and the Burgers vector is along y with magnitude `cu_a/sqrt(2)`.
+- The particle center is at `(Lx/2, core_y + offset_y, core_z)`.
+
+### 17.8 Workflow and checks after export
+
+Workflow: oriented FCC Cu → edge dislocation → generate TiB₂ separately → cut to the shape → cut a cavity in Cu → embed and merge → export extended XYZ, LAMMPS atomic data, and an audit JSON. **No relaxation is performed.**
+
+Checks after export:
+
+1. In the command-line `cli-result.json`, `success` is true, `status` is `completed`, and `route` is `tools`.
+2. In `acceptance.json`, `passed` is true.
+3. Open `cube-3nm-audit.json` and check:
+   - whether `parameters` are the parameters you submitted;
+   - whether `particle_shape` is the intended shape;
+   - whether `counts` contains Cu, Ti, and B;
+   - whether `readback_passed` is true;
+   - whether `relaxed` is false;
+   - whether `minimum_Cu_TiB2_distance_A` is reasonable.
+4. Confirm that both the `.xyz` and `.lmp` files exist and are not empty.
+5. If you continue in LAMMPS, the recommended boundary for the open direction is `p p f`. This is a setting for the later simulation, not a relaxation that ASC has already performed.
+
+### 17.9 Describing a Cu–TiB₂ composite in natural language
+
+You do not have to write JSON; one sentence can describe the model. The request must mention Cu (or 铜), TiB2 (or 二硼化钛), a dislocation (位错), and a particle (颗粒), and must mention only one shape (cube 立方, hexagonal prism 六棱柱, or disk 盘状). Spheres and tetrahedra do not use this from-scratch route.
+
+Small cube (9,505 atoms in the run for this manual):
+
+```text
+从零构建含刃型位错的铜基体，嵌入边长8Å的TiB2立方颗粒，界面间隙2Å。基体重复约10×20×8个常规晶胞。
+```
+
+Audit parameters: edge 8.0, clearance 2.0, repeats 10×20×8, offset_y 7.5 (chosen by the program within the allowed range because it was not given), core_y 25.5619, core_z 25.0455. Element counts Cu 9452, Ti 21, B 32.
+
+Small hexagonal prism (9,540 atoms):
+
+```text
+从零构建含刃型位错的铜基体，嵌入直径8Å、高度8Å的TiB2六棱柱颗粒，界面间隙2Å。基体重复约10×20×8个常规晶胞。
+```
+
+Small disk (9,527 atoms):
+
+```text
+从零构建含刃型位错的铜基体，嵌入直径8Å、高度6Å的TiB2盘状颗粒，界面间隙2Å。基体重复约10×20×8个常规晶胞。
+```
+
+Writing rules:
+
+- Write the edge length as `边长 8 Å` or `边长8Å` (or `edge length of 8 Å`); write the size of a hexagonal prism or disk as `直径 8 Å` (or `diameter of 8 Å`).
+- Write the height or thickness as `高度 8 Å` or `厚度 6 Å` (or `height of 8 Å`).
+- Write the matrix size as `基体重复 10×20×8`, or as simulation-cell dimensions `44.3 × 51.1 × 50.1 Å`.
+- The distance of the particle from the dislocation can be written as `距位错 7 Å`.
+- If the request mentions relaxation or energy minimization and does not say "no relaxation", this from-scratch route does not take it.
+
+Messages when parsing fails:
+
+- `说明中提到了边长，但未能解析数值。请写成「边长 60 Å」或「edge length of 60 Å」。` (an edge length was mentioned but its value could not be parsed)
+- `说明中提到了直径，但未能解析数值。请写成「直径 60 Å」或「diameter of 60 Å」。` (a diameter was mentioned but its value could not be parsed)
+- `说明中提到了高度/厚度，但未能解析数值。请写成「高度 30 Å」或「height of 30 Å」。` (a height/thickness was mentioned but its value could not be parsed)
+- `说明中提到了基体尺寸或重复次数，但未能解析。请写成「基体重复 10×20×8」或「simulation cell dimensions of 44.3 × 51.1 × 50.1 Å」。` (a matrix size or repeat count was mentioned but could not be parsed)
+- `说明中的模拟盒尺寸无法换算为整数晶胞重复且误差超过1.5 Å。请改用「基体重复 Nx×Ny×Nz」或给出与取向匹配的盒长。` (the simulation-box size cannot be converted to integer cell repeats within 1.5 Å)
+- `当前基体尺寸无法容纳颗粒及界面间隙，请增大重复次数或减小颗粒边长/高度。` (the current matrix size cannot hold the particle and interface gap)
+
+### 17.10 Spherical Cu/TiB₂ example
+
+The **Cu/TiB₂ 球形纳米颗粒与刃型位错** (Cu/TiB₂ spherical nanoparticle with an edge dislocation) entry under **Multi-tool modeling examples** is a spherical-particle example; its full requirements are in `app/cu_tib2_request.txt`. It is not the same workflow as the cube, hexagonal-prism, and disk from-scratch commands above. The example notes record that the original example actually produced 88,189 atoms, that DXA identified 1 dislocation line, and that the structure was not relaxed. The older commands that replace the particle shape in a spherical reference project need an existing reference project.
 
 ---
 
-## 11. Python command line
+## 18. Viewing results, checking atom counts, and audit files
 
-The command line uses the same planning logic as the desktop, without a window. 3D preview and clicking examples remain desktop features.
+### 18.1 Viewing on the desktop
 
-### 11.1 From the source root
+1. The canvas on the right shows a preview. Large structures may be displayed by sampling, so **the number of points on screen is not the authoritative atom count**.
+2. The preview label shows `版本 N · X 原子` (version N · X atoms) and the project folder. If the version being viewed is not the one being edited, it adds **仅预览。点击“从此版本继续”可切换修改对象。** (Preview only. Click “Continue from this version” to edit this result.)
+3. Use the **Result version · Switch to view only** (结果版本 · 切换仅查看) drop-down to view completed versions; entries look like `已完成版本 N · <工程目录名>` (completed version N · <project folder name>). Switching only changes the display.
+4. Click **Plan and execution details** (方案与执行详情) to see the plan summary, steps, assumptions, and acceptance list.
+5. For the `tools` and `commands` routes, **View / adjust in modeling workspace** (在建模工作台查看 / 调整) in the details opens the **AI command modeling workstation** (AI 命令建模工作台), which has **Run next step** (运行下一步), **Run remaining steps** (运行剩余步骤), **Stop** (停止), **Return to AI discussion** (返回 AI 讨论), and **Open result directory** (打开结果目录).
 
-The source root contains `asc/`, `app/`, and `ASC-CLI.cmd`. After dependencies are installed, prefer that folder's `.venv`:
+Only successfully executed projects appear in the version list: the project must contain `ai-execution.json` with `success` true, and a preview file that can be displayed.
+
+### 18.2 Checking in the project folder
+
+1. Open the project folder (section 7).
+2. Find the final structure file:
+   - example routes: `step_NN_export_<id>.lmp`;
+   - `commands` route: `step_NN_export.lmp`;
+   - `tools` route: `tool-N.lmp`, `export-N.xyz`, `export-N.lmp`, and similar;
+   - Cu–TiB₂: `Cu_TiB2_<shape>_<size>nm.xyz` and `.lmp`.
+3. Open `cli-execution.json` (command line) or `model-project.json` (example routes) and look at the `status` and `summary.count` of each step.
+4. You can also read the export file directly: a LAMMPS data file has an `N atoms` line near the top.
+
+### 18.3 Checking atom counts
+
+| Route | Where to see the atom count |
+| --- | --- |
+| Command line | The `原子数：` (atom count) line in the terminal, and `atom_count` in `cli-result.json` |
+| Example routes | `summary.count` and `summary.composition` of the last step in `model-project.json` |
+| `tools` route | `counts` (atoms per element) in `model-result-audit.json` |
+| Cu–TiB₂ | `counts` in `cube-3nm-audit.json` |
+| Desktop | The atom count after **结构已生成。** (Structure created.) in the conversation (`tools` route), or the summary on the right of the workspace |
+
+Reference values:
+
+- Conventional FCC cell: 4 atoms.
+- Uncut FCC n×m×k supercell: 4 × n × m × k atoms.
+- Vacancies: supercell atom count minus the number deleted. Tested: `Cu 空位 超胞 4×4×4 删除1个空位` gives 256 − 1 = 255.
+
+### 18.4 Audit files
+
+Main fields of **`model-result-audit.json`** (`tools` route):
+
+- `passed`: whether the audit passed;
+- `checks`: the operation of each step and the atom count after it; export steps also have `export.file` and the read-back check result;
+- `counts`: atoms per element;
+- `components`: atoms per component;
+- `cell_A`, `pbc`: cell and periodic boundaries;
+- `distances.min_cartesian_distance_A`: minimum straight-line distance (periodic images not counted);
+- `failures`: failed items.
+
+The audit note states that this is an independent check of supported geometric invariants, not proof that every written requirement is covered or that the structure is at equilibrium.
+
+**`acceptance.json`**: `passed` says whether the requirement acceptance passed; `verified` lists the checked source-text fragments and the corresponding operations.
+
+**`cube-3nm-audit.json`**: see 17.8.
+
+### 18.5 Assumption records
+
+`plan.assumptions` in `ai-plan.json` lists the defaults or conversions the software adopted. The command line prints them one by one under `默认/假设项：` (defaults/assumptions). Check whether any size there was not specified by you but affects the result.
+
+---
+
+## 19. Exporting
+
+### 19.1 Desktop
+
+1. Confirm that the build has finished, rather than stopped at a question or a failure.
+2. In the **Modeling Workbench** (建模工作台), select the final export step, confirm the format, and run it.
+3. The top **Export** (导出) button locates the export according to the route:
+   - In the AI workspace when the plan has not been executed: it says **请先执行建模方案，再导出结构。** (Execute the modeling plan before exporting the structure.)
+   - `commands` route: it switches to the corresponding build interface;
+   - other step-by-step projects: it switches to that project and selects the last step.
+4. Click **Open project directory** (打开工程目录) and confirm that the export file exists and is not empty.
+
+### 19.2 Formats
+
+| Format | Use | Notes |
+| --- | --- | --- |
+| lmp | LAMMPS data | Geometry and types, no potential; export first reduces the box tilt |
+| cfg | Atomsk format | Keeps richer structural properties |
+| xyz | Coordinates | Does not keep the original cell information |
+| xsf | Structure exchange | |
+| cif | Crystallography | |
+| pos | VASP coordinates | Copy to POSCAR when using it |
+| pdb | PDB | |
+
+The export step of the example routes defaults to format `lmp` and additional formats `none`. The five-step interface defaults the additional formats to `cfg xyz`.
+
+The from-scratch Cu–TiB₂ workflow writes both extended XYZ and LAMMPS atomic data.
+
+### 19.3 Command line
+
+The command line writes files according to the export steps in the plan; there is no separate export option. The final structure path is printed on the `最终结构：` (final structure) line and written to `final_structure` in `cli-result.json`.
+
+### 19.4 Success and failure
+
+- Success: the export file exists, is not empty, and has the same atom count as the summary when read back.
+- Failure: the `commands` route reports `缺少/空输出 <文件名>` (missing/empty output) when an output is missing; a failed structure check reports `结构检查失败：…` (structure check failed) or `模型检查未通过` (model check did not pass).
+
+---
+
+## 20. Continuing, revising, and undoing a task
+
+### 20.1 Continuing from a completed version
+
+1. Choose a completed version in **Result version · Switch to view only** (结果版本 · 切换仅查看).
+2. Click **Continue from this version** (从此版本继续).
+3. On success the status bar shows `后续操作基于版本 N，保留其他版本。` (Further operations are based on version N; other versions are kept.)
+4. On failure it shows `无法切换，保留当前版本。` (Cannot switch; the current version is kept.) plus the reason, for example `所选版本未成功完成` (the selected version did not complete successfully).
+5. Write the revision request in the input box and click **Send** (发送).
+
+Example (from `OPERATION_MANUAL.md`): first build a copper matrix, then add a gold sphere, then select the original copper matrix again and ask for a cylindrical hole. The two results are kept separately.
+
+### 20.2 Writing a revision request
+
+- Name the component to change.
+- State what must be kept: atom count, orientation, coordinates.
+- State whether a distance is a surface gap or a center-to-center distance, and which component moves or rotates.
+- State whether to relax.
+
+For example:
+
+```text
+Keep copper_block and all its atoms.
+Translate only copper_block by +5 Angstrom along x.
+Do not change its orientation, species, atom count, or internal geometry.
+Export updated extended XYZ and LAMMPS atomic data.
+```
+
+(This is the example wording from the operation manual; it was not tested for this revision.)
+
+### 20.3 When a revision fails
+
+- `本次修订未通过校验，上一版工作已保留。` (This revision failed validation; the previous version was kept.) means the change did not take effect and the previous version is still kept.
+- `上次结构未通过完整性检查，已停止本次增量修改。请切换到一个已完成版本。` (The previous structure failed the integrity check; this incremental edit was stopped. Switch to a completed version.) means the base structure cannot be used; choose another completed version first.
+- `没有可编辑的已完成结构` (there is no editable completed structure) means there is currently no structure that can be edited.
+
+### 20.4 Undo
+
+You can ask to undo in the conversation. On a successful restore the reply is `已恢复上一个完成版本作为后续修改基线；已有文件保留。` (The previous completed version was restored as the base for further edits; existing files are kept.); if there is no earlier version, the reply is `没有更早的已完成版本可撤销；当前模型保留。` (There is no earlier completed version to undo; the current model is kept.) When `撤销` (undo) was entered on the command line for this manual, the exit code was 2 with the local-service-not-ready message, because no local AI was running.
+
+### 20.5 New conversation and continuing the last task
+
+- **New conversation** (新对话) clears the current conversation, task memory, and display; the status bar shows **新对话；此前工程文件保留。** (New conversation; previous project files retained.)
+- **Continue Previous Task** (继续上一次任务) in the startup dialog restores the last conversation and project.
+- Each command-line run is a new task and does not read the previous project as the object to edit.
+
+### 20.6 Automatic error correction
+
+If execution fails and **Auto-check manual for errors** (自动查手册纠错) is checked, the software may correct automatically; the status bar shows `<模型> 正在依据执行与需求验收证据修正，第 N/3 次；已完成模型保留。` (<model> is correcting based on execution and requirement-acceptance evidence, attempt N/3; completed models are kept.) After repeated failures it shows `已尝试 3 次自动修正仍未通过；模型和错误记录已保留，请补充意见后继续。` (3 automatic corrections were tried and still did not pass; the model and error records are kept; add comments and continue.) Automatic correction depends on the local model.
+
+---
+
+## 21. Local AI versus offline deterministic planning
+
+### 21.1 Two kinds of planning
+
+| Kind | Needs local AI | Examples |
+| --- | --- | --- |
+| Offline deterministic planning | No | Cu–TiB₂ from-scratch commands and natural-language descriptions; example-framework search (nanowires, spheres, polycrystals, twins, grain boundaries, dislocations, vacancies, and so on); ASE steps compiled literally |
+| Local AI planning | Needs Ollama or LM Studio | Open-ended requests the program cannot parse deterministically, discussions, some continued revisions |
+
+### 21.2 The literal (grounded) compilation route
+
+A request that spells out the operations can be turned directly into a `tools` plan by the literal compiler. Tested:
+
+```text
+使用 ASE 创建 FCC Ni，重复 3×3×3。沿 z 轴平移 30 Å。导出 XYZ 和 LAMMPS atomic data。
+```
+
+(Use ASE to create FCC Ni, repeat 3×3×3. Translate 30 Å along z. Export XYZ and LAMMPS atomic data.)
+
+- Exit code 0, route `tools`, 108 Ni atoms.
+- Plan steps: `ase_crystal` (Ni, a = 3.52 Å, 3×3×3, non-periodic) → `translate` (30 Å along z) → export xyz → export lammps-data.
+- `passed` is true in `model-result-audit.json`; `export-2.xyz` and `export-3.lmp` were exported and read back successfully.
+- `planner` is `grounded_program` in `task-state.json`. Its `fallback` field records that the local service was not ready; this only means no local model was used and does not indicate failure.
+
+`请创建铜纳米球，参数默认` (please create a copper nanosphere, default parameters) and `构建铜纳米颗粒` (build a copper nanoparticle) also take this route: the plan is a 7×7×7 Cu supercell plus a spherical cut of radius 10 Å, giving 336 Cu atoms. Note that `构建铜纳米颗粒` gives no radius but still uses 10 Å. So for requests without sizes, also check the actual radius in the plan.
+
+### 21.3 Configuring local AI
+
+1. Install [Ollama](https://ollama.com/) or [LM Studio](https://lmstudio.ai/) and download a chat model that supports structured JSON replies and fits your memory.
+2. Start Ollama, or enable the local server in LM Studio.
+3. Choose the model in ASC's model drop-down. ASC checks the service at startup and every 15 seconds while idle; after installing or removing a model, click **Refresh models** (刷新模型).
+4. Ollama's default port is 11434; use `ollama list` to see models. LM Studio's default port is 1234 and can be changed with `ASC_LM_STUDIO_PORT`; entries in the list are prefixed `LM Studio ·`. Servers that require authentication are not supported.
+5. ASC does not download model weights automatically.
+
+### 21.4 When the local service is unavailable
+
+Requests that need the local model fail with:
+
+```text
+本地服务未就绪，请启动 Ollama 或 LM Studio 本地服务后刷新模型。
+```
+
+(The local service is not ready; start the Ollama or LM Studio local service and refresh the models.)
+
+The command-line exit code is 2. Use a deterministic request or a built-in example instead.
+
+---
+
+## 22. Python command line
+
+The command line uses the same planning logic as the desktop but opens no window. The 3D preview and clicking examples remain desktop-only.
+
+### 22.1 Running from the source root
+
+The source root contains `asc/`, `app/`, and `ASC-CLI.cmd`. After installing dependencies, prefer the `.venv` in that folder.
+
+Windows:
 
 ```bat
 .venv\Scripts\python.exe -m asc "铜纳米线 直径10Å 长度40Å"
@@ -669,20 +1566,25 @@ The source root contains `asc/`, `app/`, and `ASC-CLI.cmd`. After dependencies a
 ASC-CLI.cmd "铜纳米线 直径10Å 长度40Å"
 ```
 
-If `.venv\Scripts\python.exe` exists beside `ASC-CLI.cmd`, the script uses it for `python -m asc`. Otherwise it uses `python` from `PATH`.
+macOS:
 
-### 11.2 Installed layout with only the app package
+```bash
+.venv/bin/python -m asc "铜纳米线 直径10Å 长度40Å"
+.venv/bin/python -m asc --file request.txt
+```
 
-Some installed copies have no top-level `asc` package. From the parent of the `app` directory:
+If `ASC-CLI.cmd` finds `.venv\Scripts\python.exe` next to it, it uses that to run `python -m asc`; otherwise it uses `python` from `PATH`.
+
+### 22.2 When only the app package is present
+
+Some installed copies have no top-level `asc` package. Run from the folder that contains the `app` directory:
 
 ```bat
 python -m app "铜纳米线 直径10Å 长度40Å"
 python -m app --file request.txt --json
 ```
 
-Do not assume every installation can run `python -m asc`.
-
-### 11.3 Arguments
+### 22.3 Options
 
 ```text
 usage: asc [-h] [-f FILE] [-o OUTPUT_DIR] [--engine ENGINE] [--plan-only]
@@ -690,37 +1592,78 @@ usage: asc [-h] [-f FILE] [-o OUTPUT_DIR] [--engine ENGINE] [--plan-only]
            [query]
 ```
 
-| Argument | Meaning |
+| Option | Meaning |
 | --- | --- |
-| `query` | Modeling request text |
-| `-f` / `--file` | Read the request from a UTF-8 text file. The file may contain several lines, such as a title plus JSON |
-| `-o` / `--output-dir` | Create a timestamped project starting with `cli_` under this directory |
+| `query` | Modeling request text. Quote it if it contains spaces |
+| `-f` / `--file` | Read the request from a UTF-8 text file. The file may contain several lines, for example a title plus JSON. In Windows Notepad, save with UTF-8 encoding |
+| `-o` / `--output-dir` | Create a new timestamped project starting with `cli_` inside this folder |
 | `--engine` | Path to the Atomsk executable |
-| `--plan-only` | Plan only; do not execute |
+| `--plan-only` | Plan only, do not execute |
 | `--json` | Print a JSON summary at the end |
 | `-h` / `--help` | Show help |
 
-If there is no request text and no `--file`, the command reports an error and exits 2. An empty request file also fails.
-
-### 11.4 Exit codes
+### 22.4 Exit codes
 
 | Exit code | Status | Meaning |
 | --- | --- | --- |
-| 0 | `planned` or `completed` | Planning succeeded, or planning and execution succeeded |
-| 2 | `needs_input` | More information is required, or the request text is missing. Not success |
-| 1 | failure | Execution error, unsupported route, or similar |
+| 0 | `planned` or `completed` | Planning only succeeded, or planning and execution succeeded |
+| 2 | `needs_input` | More information is needed, the request text is missing, or a parameter or local-service problem prevents direct modeling. Not success |
+| 1 | failure | Execution error, request file does not exist, unsupported route, and so on |
 
-### 11.5 Output
+In Windows Command Prompt, use `echo %ERRORLEVEL%` to see the exit code of the previous command; in PowerShell use `$LASTEXITCODE`; in the macOS terminal use `echo $?`.
 
-Each run creates a project directory and writes `cli-result.json`. A successful execution also writes `cli-execution.json`. The terminal prints the project directory, and on success the final structure and atom count.
+### 22.5 Terminal output
 
-### 11.6 Success example
+On success it prints, in order:
+
+```text
+工程目录：<路径>
+开始规划…
+方案路线：<路线>
+方案摘要：<摘要>
+默认/假设项：
+ - <假设>
+开始执行…
+[1/6] 建立基础晶胞
+  -> 4 atoms
+...
+构建完成。
+工程目录：<路径>
+最终结构：<路径>
+原子数：231
+```
+
+(Project folder; planning started; plan route; plan summary; defaults/assumptions; execution started; steps with atom counts; build completed; final structure; atom count.)
+
+Each run creates a project folder and writes `cli-result.json`. After successful execution there is also `cli-execution.json`.
+
+### 22.6 Success example
 
 ```bat
 .venv\Scripts\python.exe -m asc "铜纳米线 直径10Å 长度40Å" --json
 ```
 
-Expected: exit 0, `success` true, `status` `completed`, `route` `wire`, 231 atoms.
+Run for this manual: exit code 0, `success` true, `status` `completed`, `route` `wire`, 231 atoms. JSON summary:
+
+```json
+{
+  "success": true,
+  "status": "completed",
+  "project": "<工程目录>",
+  "route": "wire",
+  "summary": "先检索例子建模框架并适配：圆柱纳米线。按框架步骤构建，不绕开已有例子另起流程。",
+  "final_structure": "<工程目录>/step_06_export_<编号>.lmp",
+  "atom_count": 231,
+  "assumptions": [
+    "检索到最接近的例子框架：圆柱纳米线（wire）。",
+    "结构步骤框架来自例子 wire。",
+    "Cu 晶格类型未在原文写出，采用软件已验证材料表：fcc。",
+    "Cu 晶格常数未在原文写出，采用软件已验证材料表：a=3.615 Å。",
+    "轴向长度 40 Å 按 a=3.615 Å 换算为 nz=11。",
+    "vacuum_xy.vacuum 未在原文给出，沿用例子框架的隔离真空 20 Å；这不是用户指定的模型尺寸。"
+  ]
+}
+```
 
 Plan only:
 
@@ -728,110 +1671,314 @@ Plan only:
 .venv\Scripts\python.exe -m asc "铜纳米线 直径10Å 长度40Å" --plan-only --json
 ```
 
-Expected: exit 0, `status` `planned`, no final structure.
+Expected: exit code 0, `status` `planned`, no final structure generated.
 
-For a multi-line Cu–TiB₂ request in a UTF-8 file `request.txt`:
-
-```bat
-.venv\Scripts\python.exe -m asc --file request.txt --output-dir asc-out --json
-```
-
-### 11.7 Missing-size examples
+### 22.7 Missing-size example
 
 ```bat
 .venv\Scripts\python.exe -m asc "铜纳米线" --json
 ```
 
-Expected: exit 2, `success` false, `status` `needs_input`, and a message that the diameter or radius and the axial length or axial repeats are missing.
+Run for this manual: exit code 2, output:
+
+```text
+无法直接建模：纳米线请求缺少关键尺寸：直径或半径（Å）、轴向长度（Å）或轴向晶胞重复数。请补充后再建模；不会擅自填默认直径/长度冒充完成。
+```
+
+```json
+{
+  "success": false,
+  "status": "needs_input",
+  "project": "<工程目录>",
+  "error": "纳米线请求缺少关键尺寸：直径或半径（Å）、轴向长度（Å）或轴向晶胞重复数。请补充后再建模；不会擅自填默认直径/长度冒充完成。"
+}
+```
 
 ```bat
 .venv\Scripts\python.exe -m asc "做一个铝的晶界" --json
 ```
 
-Expected: exit 2, with a prompt to supply the sizes or write 「按例子默认」.
+Expected: exit code 2, with a message that you can supply the sizes or write 「按例子默认」.
 
-### 11.8 Routes supported by the command line
+### 22.8 Other errors
 
-Headless execution supports:
-
-- `tools`, for example from-scratch Cu–TiB₂ static composites
-- `commands`, for example a composed dislocation and nanowire
-- model-recipe routes, for example `wire`
-
-An unsupported route fails instead of pretending to finish.
-
----
-
-## 12. How to judge a result, and export formats
-
-| Class | How to recognize it | What to do |
+| Situation | Output | Exit code |
 | --- | --- | --- |
-| Success | Command-line exit 0 and `status` `completed`; a final structure in the project; atom count greater than 0. Desktop steps are completed, and the export is in the project directory | Then check counts, elements, sizes, and the audit file |
-| Needs input | Open questions, or command-line exit 2 and `needs_input` | Add the sizes, or write 「按例子默认」 where that is accepted, and submit again |
-| Failure | Exit 1, or the desktop reports that the revision failed, a step failed, or parameters were rejected | Read the concrete error. Keep the last successful result. Do not treat the failure message as a new model |
+| No request text and no `--file` | `错误：provide a modeling request text, or use --file` | 2 |
+| Request file does not exist | `执行失败：[Errno 2] No such file or directory: ...` | 1 |
+| Atomsk not found | `未找到 Atomsk 可执行文件：…。请设置环境变量 ATOMSK_ENGINE，或运行 Configure-Atomsk.cmd。` | 1 |
+| Unsupported route | `命令行暂不支持该建模路线：…` | 1 |
+| Supercell too large | `扩胞估算超过自动运行的 500 万原子限制` | 1 |
 
-Check at least:
+### 22.9 Routes supported by the command line
 
-1. Total and per-element atom counts.
-2. Cell lengths and units.
-3. Whether the requested radius, length, or edge is actually present.
-4. Which sizes in the assumptions came from example defaults or conversion.
-5. Whether the export can be read back.
-6. Whether the audit says the structure was not relaxed.
-
-| Format | Use |
-| --- | --- |
-| lmp | LAMMPS data. Geometry and types, no potential |
-| cfg | Richer structure attributes |
-| xyz | Coordinates. Does not keep the original cell |
-| xsf | Structure exchange |
-| cif | Crystal |
-| pos | VASP-related coordinates |
-| pdb | PDB |
-
-The from-scratch Cu–TiB₂ workflow writes both extended XYZ and LAMMPS atomic data.
+- `tools`: for example Cu–TiB₂ from-scratch static composites and literally compiled ASE steps;
+- `commands`: for example combinations of dislocations and nanowires;
+- model recipe routes: for example `wire`, `sphere`, `poly`, `official_twin`, `cavs_al_edge`, `cavs_cu_vacancy`, `cavs_al_sigma5`.
 
 ---
 
-## 13. Known limitations
+## 23. Worked examples (complete request text and JSON)
 
-- This manual revision did not re-test desktop button clicks. Command-line results and earlier records are not the same as a new UI click test.
-- Open-ended local-model tasks depend on a working Ollama or LM Studio service. Deterministic routes should not pretend to succeed when the model fails.
-- If one request gives both an axial length and an expansion, the explicit expansion wins.
-- A small expansion can clip the requested nanowire radius.
-- An unspecified isolation vacuum may keep the example default and should be recorded as an assumption.
-- Cu–TiB₂ and many example outputs are static, unrelaxed structures.
-- Documentation-only CAVS entries are not built automatically.
-- The public source preview requires you to install Python 3.11 and dependencies. It is not a single-file installer.
+Unless stated otherwise, the examples below were run for this manual on the Linux command line with Atomsk b0.13.1 and no local AI. The desktop steps are based on the source and were not tested by clicking.
+
+### 23.1 Copper nanowire
+
+Desktop:
+
+1. Open **AI-assisted Modeling** (AI协助生成模型).
+2. Paste the request and click **Send** (发送).
+3. Wait for execution to finish.
+
+Command line:
+
+```bat
+.venv\Scripts\python.exe -m asc "铜纳米线 直径10Å 长度40Å" --json
+```
+
+Request:
+
+```text
+铜纳米线 直径10Å 长度40Å
+```
+
+On success you should see:
+
+- route `wire`, 231 atoms;
+- steps: build basic cell (4 atoms) → expand to target size (396) → geometric cut (231) → add isolation vacuum (231) → check model (231) → export final model (231);
+- plan parameters: radius 5.0 Å, repeats nx = 3, ny = 3, nz = 11, vacuum 20 Å;
+- cell after adding vacuum about 30.845 × 30.845 × 39.765 Å.
+
+Signs of failure: exit code 2; or an atom count or radius that does not match the request.
+
+### 23.2 Nanowire with a specified transverse vacuum
+
+```text
+铜纳米线 直径10Å 长度40Å 横向真空10Å
+```
+
+Tested: 231 atoms; the vacuum in the plan is 10 Å, and the assumptions no longer say that the example framework's isolation vacuum was used.
+
+### 23.3 Spherical nanoparticle
+
+```text
+铜球形纳米颗粒 半径12Å
+```
+
+Tested: route `sphere`, 610 atoms. The repeats are taken as 7×7×7 from the 12 Å radius and a = 3.615 Å, and the assumptions state that this is not the example's default expansion. The isolation vacuum uses 20 Å.
+
+### 23.4 3D polycrystal
+
+```text
+铜三维多晶 模拟盒60×60×60Å 晶粒数6
+```
+
+Tested: route `poly`, 17,266 atoms; the plan has 6 grains, a 60×60×60 Å box, and overlap threshold 1.8 Å.
+
+### 23.5 Twin
+
+```text
+按例子默认做一个铜的孪晶
+```
+
+Tested: route `official_twin`, 864 atoms, repeats 3×8×3, element Cu, a = 3.615 Å.
+
+```text
+做一个铝的孪晶 扩胞 3×8×3
+```
+
+Tested: route `official_twin`, 864 atoms, Al, a = 4.05 Å (from the software's material table, not the 4.02 Å in the example).
+
+### 23.6 Aluminum grain boundary
+
+```text
+按例子默认做一个铝的晶界
+```
+
+Tested: route `cavs_al_sigma5`, 320 atoms.
+
+### 23.7 Aluminum edge dislocation
+
+```text
+铝FCC刃型位错 扩胞 6×6×6
+```
+
+Tested: route `cavs_al_edge`, 1,296 atoms.
+
+### 23.8 Copper vacancy
+
+```text
+Cu 空位 超胞 4×4×4 删除1个空位
+```
+
+Tested: route `cavs_cu_vacancy`, 255 atoms.
+
+### 23.9 Dislocation and nanowire combinations
+
+See 15.3 and 15.4; both orders give 340 atoms.
+
+### 23.10 ASE step-by-step request
+
+```text
+使用 ASE 创建 FCC Ni，重复 3×3×3。沿 z 轴平移 30 Å。导出 XYZ 和 LAMMPS atomic data。
+```
+
+Tested: route `tools`, 108 Ni atoms, audit passed.
+
+### 23.11 Cu–TiB₂ small cube (from a file)
+
+Save the following as the UTF-8 file `request.txt`:
+
+```text
+从零构建可调参数Cu–TiB₂立方静态模型
+{
+  "cu_a": 3.615,
+  "repeat_x": 10,
+  "repeat_y": 20,
+  "repeat_z": 8,
+  "core_y": 25.56,
+  "core_z": 25.05,
+  "poisson": 0.34,
+  "tib2_a": 3.03,
+  "tib2_c": 3.23,
+  "edge": 8,
+  "offset_y": 7.0,
+  "clearance": 2,
+  "height": 8
+}
+```
+
+Run:
+
+```bat
+.venv\Scripts\python.exe -m asc --file request.txt --json
+```
+
+Tested: 9,501 atoms; see 17.4 for details.
+
+### 23.12 Cu–TiB₂ small disk (from a file)
+
+```text
+从零构建可调参数Cu–TiB₂盘状静态模型
+{
+  "cu_a": 3.615,
+  "repeat_x": 10,
+  "repeat_y": 20,
+  "repeat_z": 8,
+  "core_y": 25.56,
+  "core_z": 25.05,
+  "poisson": 0.34,
+  "tib2_a": 3.03,
+  "tib2_c": 3.23,
+  "edge": 8,
+  "offset_y": 7.0,
+  "clearance": 2,
+  "height": 6
+}
+```
+
+Tested: 9,531 atoms.
+
+---
+
+## 24. Telling success, needs-input, and failure apart
+
+| Category | How to recognize it | What to do |
+| --- | --- | --- |
+| Success | Command-line exit code 0 and `status` `completed`; the project has a final structure; atom count greater than 0. On the desktop the status bar starts with **构建完成。** (Build completed.) and the project folder contains export files | Then check the route, steps, atom count, elements, sizes, and audit files |
+| Needs input | Pending questions appear, or the command line exits with 2 and `needs_input` | Supply the sizes, or write 「按例子默认」 where applicable, and submit again |
+| Failure | Exit code 1, or the desktop shows a failed revision, a failed step, or failed parameter validation | Read the specific error. Keep the previous successful result; do not treat a failure message as a new model |
+
+**Exit code 0 does not necessarily mean you got the structure you asked for.** In the runs for this manual, some requests exited with 0 but produced a different structure (see section 25). Check at least:
+
+1. Whether `route` and the plan summary correspond to the structure type you want.
+2. Whether the step list contains the operations you asked for. For example, if you asked for relaxation, is there really a relaxation step?
+3. The total atom count and the atoms per element.
+4. Cell edge lengths and units.
+5. Whether the radius, length, or edge length in the request really appears in the plan parameters and the result.
+6. Which sizes in the assumptions are example defaults or conversions.
+7. Whether the export files can be read back.
+8. Whether the audit files state that the structure is not relaxed.
+
+---
+
+## 25. Known limitations and observed anomalies
+
+- Desktop button clicks were not accepted for this revision. Conclusions from the command line and the source do not automatically mean the interface clicks were re-tested.
+- Open-ended local-model tasks depend on a working Ollama or LM Studio.
+- If one request gives both an axial length and repeats, the explicitly written repeats are used.
+- Repeats that are too small may cut off the requested nanowire radius.
+- An unspecified isolation vacuum may use the example default and should be recorded as an assumption.
+- The output of Cu–TiB₂ and many examples is a static, unrelaxed structure.
+- CAVS documentation-only entries are not built into structures automatically.
+- The public source preview requires you to install Python 3.11 and dependencies yourself; it is not a single-file installer.
+- The input-box hint says unspecified items use example defaults, but deterministic requests missing key sizes are questioned.
 - Do not overwrite the public `paths.py` with an installed local `paths.py`.
-- The request-box placeholder mentions example defaults, but deterministic requests that lack critical sizes ask for them. See section 7.
+
+Behavior observed in the command-line runs for this manual that users should watch for:
+
+| Request | Actual result | Advice |
+| --- | --- | --- |
+| `创建铜纳米球并使用纯Cu示例EAM做能量最小化` | Exit code 0, route `unitcell`, only a 4-atom Cu cell, no sphere and no minimization | Check steps and atom count; do relaxation in the later simulation software |
+| `Create a new component named copper_block using ASE. Use conventional FCC Cu cells with a = 3.615 Angstrom, repeat 4 x 4 x 4, and use nonperiodic boundaries in all directions. Keep all atoms. Do not crop, delete atoms, or relax the structure. Export extended XYZ and LAMMPS atomic data. Check that the structure contains 256 Cu atoms and read back both exports.` | Exit code 0, route `unitcell`, only 4 atoms instead of 256 | Check the atom count; or build the 4×4×4 supercell manually in the Modeling Workbench |
+| `构建 Cu FCC 单晶，a=3.615 Å，重复 8×8×8，保留完整块体，不删除原子，输出 LAMMPS 和 CFG。` | Exit code 2, treated as a vacancy request, missing `vacancy.number` | Use **Oriented single crystal / supercell** (定向单晶 / 超胞) in the Modeling Workbench |
+| `用atomman构建铝刃型位错……尺寸至少20x50x50Å……` | Exit code 0, `20x50x50` taken as repeat counts, 300,000 atoms | Check the repeats and atom count |
+| `构建铜纳米颗粒` | Exit code 0, no radius given, radius 10 Å used, 336 atoms | Write the radius explicitly |
+| `Mg HCP 圆柱纳米线 半径8Å 长度50Å` | Exit code 2, asks for repeats | Write the repeats, or use this example in the Modeling Workbench |
+| **Multi-tool modeling examples** button | The source imports a nonexistent `example_request`, so the dialog may not open (not tested) | Paste the example request text directly |
+
+Do not describe the following as already completed by ASC:
+
+- The MD, energy scans, fracture loading, and polymer generation of the original CAVS tutorials;
+- The 4 documentation-only CAVS entries;
+- A model "guessed" by the software when the chemical formula, grain count, or particle size was not specified;
+- An equilibrated configuration after geometric construction.
+
+If a request names a combination that has no general adapter, the software should fail clearly rather than present a substitute material as completed. For example, the source has explicit failure messages for "graphene inserted into a copper single crystal" and "perovskite nano-polycrystal + copper nanoparticles". In the runs for this manual, `在铜多晶中加入石墨烯` and `钙钛矿纳米多晶体加入铜纳米颗粒` both exited with code 2 during example-framework search because sizes were missing.
 
 ---
 
-## 14. Troubleshooting
+## 26. Troubleshooting
 
-| Symptom | Check |
+| Symptom | What to check |
 | --- | --- |
-| Asked to run Install-Dependencies.cmd first | `.venv` has not been created |
+| `Run Install-Dependencies.cmd first.` | `.venv` has not been created; install the core dependencies first |
+| `py` not found | Install Python 3.11 x64 and the launcher, and reopen Command Prompt |
+| Dependency download fails | Check the network, proxy, and certificates. Do not disable TLS or hash checking |
+| Hash mismatch | Stop and check the package source and lock file; do not remove `--require-hashes` |
+| `conda` not found | Run the materials-tool installation script in the Miniforge Prompt |
 | Atomsk not found | Run `Configure-Atomsk.cmd`, or set `--engine`, `ATOMSK_ENGINE`, or `PATH` |
-| Dependency or hash installation fails | See [INSTALL.md](../INSTALL.md). Do not drop `--require-hashes` just to continue |
-| Command-line exit code 2 | Read the question and supply the sizes. This is expected |
-| `python -m asc` works in the source tree, but an installation cannot find asc | Use `python -m app` |
-| Parameters changed but the result did not | Click **应用参数** after editing, and check whether later steps are **需重算** |
-| Cu–TiB₂ says the particle must be inside the box | Increase matrix repeats, or reduce edge, height, or clearance, and check core and offset_y |
-| Expansion rejected as too large | Reduce repeats. The Cu–TiB₂ path has a budget of about 2 million Cu atoms |
-| Empty OpenGL view | Update the graphics driver, or set `ATOMSK_RENDERER=cpu` |
-| Local AI unavailable | Start Ollama or LM Studio, or use a deterministic request or a built-in example |
-| The conversation says done, but there is no export | Trust the files in the project directory, not the sentence alone |
+| Command-line exit code 2 | Read the question and complete the sizes. In most cases this is expected behavior |
+| Source works with `python -m asc`, installed copy says asc not found | Use `python -m app` instead |
+| Request file cannot be read | Confirm the path is correct and the file is UTF-8 |
+| JSON error | Use straight double quotes, check commas, and make sure the title and JSON are on separate lines |
+| Parameters changed but the result did not | Did you click **Apply parameters** (应用参数) after editing, and are later steps still **Needs recalculation** (需重算)? |
+| Cu–TiB₂ says the particle must be inside the simulation box | Increase the matrix repeats, or reduce edge, height, and clearance, and check core and offset_y |
+| Supercell rejected as too large | Reduce the repeats. The Cu–TiB₂ path has a limit of about 2 million Cu atoms; the command route has a 5 million atom limit |
+| OpenGL view is blank | Update the graphics driver, or set `ATOMSK_RENDERER=cpu` |
+| Local AI unavailable | Start Ollama or LM Studio and click **Refresh models**; or use a deterministic request or a built-in example |
+| The conversation says completed, but there is no export file | Rely on the files in the project folder, not only on the conversation text |
+| Exit code 0, but the structure is wrong | Check the route, steps, and atom count; see section 25 |
+| Access denied when saving | Choose a writable `ASC_DATA` folder |
+| Multi-tool modeling examples does not open | See 11.5; paste the example request directly |
 
-Keep the project directory and logs when reporting a problem, but do not upload credentials or private projects.
-
----
-
-## 15. Privacy
-
-Do not commit or upload credentials, private projects, model weights, developer personal configuration, or collaboration notes that contain local absolute paths. Keep a machine-specific `paths.py` local.
+When reporting a problem, keep the project folder and logs, but do not upload credentials or private projects.
 
 ---
 
-*This manual describes ASC itself. Read third-party tutorials on their original sites.*
+## 27. Privacy and what not to upload
+
+Do not submit or upload credentials, private projects, model weights, personal settings, or collaboration notes that contain absolute paths on your machine. The machine-specific `paths.py` stays local. ASC sends model requests to the local service on your own computer; dependency installation and fetching official manuals use the network.
+
+---
+
+## 28. What this manual verified
+
+- Checked: interface labels, buttons, example titles, parameters, defaults, ranges, command-line options, and error messages, all against the current public source `dba29da`.
+- Tested: the command-line results marked "tested" in sections 12, 13, 14, 15, 17, 21, 22, 23, and 25, run on Linux with Python 3.13, Atomsk b0.13.1, and no Ollama/LM Studio. Command-line results on Windows and macOS should be the same, but were not run on those systems for this revision.
+- Not tested: button clicks, dialog display, version switching, and the DXA window in the desktop; the Windows/macOS installation process; planning that involves local AI.
+- Atom counts of random polycrystals may vary with the random seeds.
+
+---
+
+*This manual describes only the operation of ASC itself. For the original text of third-party tutorials, read the original sites.*
