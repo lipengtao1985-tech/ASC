@@ -8,9 +8,9 @@ permissions:
   contents: read
 jobs:
   smoke:
-    # macos-14 was retired Nov 2026 (immediate cancel). Use macos-15.
-    # Hosted macOS may still queue ~15m then cancel if no capacity; retry.
-    runs-on: macos-15
+    # macos-14 was retired Nov 2026 (immediate cancel). macos-15 queued ~15m then cancelled without a runner.
+    # macos-26 is a standard GitHub-hosted arm64 label. Retry if capacity is unavailable.
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: macos-report-macos-15
+          name: macos-report-macos-26
           path: clean-environment-test.json
           if-no-files-found: warn
           retention-days: 14
