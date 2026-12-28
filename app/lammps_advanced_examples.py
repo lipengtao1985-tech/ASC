@@ -1092,7 +1092,7 @@ def simulation(c,s,keys,p,pot):
             B += [base.define_group(keys,"enda","end_a"),base.define_group(keys,"endb","end_b"),
                   "fix pulla enda addforce -0.15 0 0","fix pullb endb addforce 0.15 0 0",nv(),run]
         else:
-            rate = 0.2 if name=="polymer_break" else 0.01
+            rate = 1.5 if name=="polymer_break" else 0.01
             B += [nv(),f"fix stretch all deform 1 x erate {fmt(rate)} units box remap x",run]
     elif name in ("pe_shear","ni_shear","ni_shear_slip","solution_shear"):
         L.insert(next(i for i,line in enumerate(L) if line.startswith("read_data "))+1,"change_box all triclinic")
@@ -1211,10 +1211,13 @@ def simulation(c,s,keys,p,pot):
     elif name in ("filtration","filtration_relax","filtration_porosity"):
         B=["fix walls all wall/reflect zlo 1.0 zhi 39.0"]
         if name!="filtration_relax":
-            B += ["velocity fluid set 0 0 -30 units box","fix drive fluid addforce 0 0 -0.01"]
-        B += [nv(100),"region permeate block INF INF INF INF 0 17 units box",
+            B += ["velocity fluid set 0 0 -100 units box","fix drive fluid addforce 0 0 -0.02"]
+        # Driven filtration uses NVE so that a thermostat does not remove the flow.
+        integration=nv(100) if name=="filtration_relax" else f"fix integ {mob} nve"
+        duration=run if name=="filtration_relax" else f"run {n*4}"
+        B += [integration,"region permeate block INF INF INF INF 0 17 units box",
               "variable passed equal count(fluid,permeate)",
-              save("permeation","v_passed","filtration.dat"),run]
+              save("permeation","v_passed","filtration.dat"),duration]
         if name=="filtration_porosity":
             write_filtration_variants(c,s,p,pot)
     elif name in ("casting","pouring"):
