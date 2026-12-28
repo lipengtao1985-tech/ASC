@@ -50,4 +50,6 @@ class BuilderHub(QWidget):
                     b.status.setText('已指向已有模型：'+BY_ID[linked]['title']+'（'+linked+'）。此链接条目本身不构建；如需构建请载入该已有模型。')
                 b.ai_atom_limit=None;self.stack.setCurrentWidget(b);return
             b.begin_model(route)
+            if meta.get('execution_mode') == 'lammps_classic':
+                b.status.setText('已载入 LAMMPS 经典案例；调整参数后点击“连续完成剩余步骤”。')
         b.ai_atom_limit=None;self.stack.setCurrentWidget(b)

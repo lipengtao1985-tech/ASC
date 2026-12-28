@@ -43,8 +43,10 @@ def build_parser():
     p.add_argument("--example", default="", help="run official example id")
     p.add_argument("--list-high-order", nargs="?", const="", default=None, metavar="QUERY",
                    help="list or search original high-order LAMMPS examples")
-    p.add_argument("--set", dest="example_params", action="append", default=[], metavar="KEY=VALUE",
+    p.add_argument("--set", dest="high_order_params", action="append", default=[], metavar="KEY=VALUE",
                    help="set a parameter of a high-order example; repeat for multiple parameters")
+    p.add_argument("--list-classic", action="store_true", help="list free classic LAMMPS examples as JSON")
+    p.add_argument("--example-params", default="", help="JSON object overriding parameters of a classic example")
     return p
 
 
@@ -226,15 +228,32 @@ def main(argv=None):
             for e in entries:
                 print(e['id'], e['family'], e['title'], sep=" | ")
         return 0
-    if getattr(args, "example_params", None) and not getattr(args, "example", ""):
+    if getattr(args, "high_order_params", None) and not getattr(args, "example", ""):
         parser.error("--set requires --example")
+    if getattr(args, "list_classic", False):
+        from lammps_classic_examples import catalog_entries
+        from lammps_advanced_examples import INDEX
+        print(json.dumps({"examples": catalog_entries(), "second_collection": INDEX}, ensure_ascii=False, indent=2))
+        return 0
+    classic_params = None
+    if getattr(args, "example_params", ""):
+        from lammps_classic_examples import is_classic, BY_ID as CLASSIC_BY_ID, resolve, validate_params
+        if not args.example or not is_classic(args.example.strip()):
+            parser.error("--example-params requires a classic --example")
+        try:
+            classic_params = json.loads(args.example_params)
+            if not isinstance(classic_params, dict):
+                raise ValueError("参数必须是 JSON 对象")
+            validate_params(CLASSIC_BY_ID[resolve(args.example.strip())], classic_params)
+        except ValueError as exc:
+            parser.error(str(exc))
     if getattr(args, "example", ""):
         from lammps_high_order_examples import is_example, resolve, build, report, parse_overrides
         requested = args.example.strip()
         if is_example(requested):
             try:
                 example_id = resolve(requested)
-                overrides = parse_overrides(args.example_params)
+                overrides = parse_overrides(args.high_order_params)
                 from lammps_high_order_examples import parameters
                 parameters(example_id, overrides)
                 if args.plan_only:
@@ -254,17 +273,27 @@ def main(argv=None):
             except (ValueError, OSError) as exc:
                 print("错误：" + str(exc), flush=True)
                 return 2
-        if args.example_params:
+        if args.high_order_params:
             parser.error("--set is supported only for high-order examples")
         from model_recipes import BY_ID as MODEL_BY_ID
         from integrated_official_examples import BY_ID as IO_BY_ID
         from headless_runner import run_official_example
         example_id = args.example.strip()
+        from lammps_classic_examples import resolve as resolve_classic
+        example_id = resolve_classic(example_id)
         if example_id not in MODEL_BY_ID and example_id not in IO_BY_ID:
             raise SystemExit('unknown example id: ' + example_id)
         project = _make_project(args.output_dir)
-        report = run_official_example(example_id, project, engine=args.engine)
+        if classic_params is not None:
+            from lammps_classic_examples import build as build_classic
+            report = build_classic(example_id, project, classic_params, engine=args.engine)
+        else:
+            report = run_official_example(example_id, project, engine=args.engine)
         payload = {"example": example_id, "success": report.get("success", True), "atom_count": report.get("atom_count"), "project": str(project), "route": report.get("route"), "preferred_engine": report.get("preferred_engine")}
+        if report.get("route") == "lammps_classic":
+            for key in ("output_directory", "final_structure", "final_atom_count", "simulation_status",
+                        "analysis_status", "potential", "files", "elapsed_seconds"):
+                payload[key] = report.get(key)
         if report.get("route") == "library_only":
             payload["built"] = False
             payload["catalog_status"] = report.get("catalog_status")
