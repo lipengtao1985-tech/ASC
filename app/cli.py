@@ -41,6 +41,10 @@ def build_parser():
     p.add_argument("--plan-only", action="store_true", help="Only plan; do not execute.")
     p.add_argument("--json", action="store_true", help="Print JSON summary at the end.")
     p.add_argument("--example", default="", help="run official example id")
+    p.add_argument("--list-high-order", nargs="?", const="", default=None, metavar="QUERY",
+                   help="list or search original high-order LAMMPS examples")
+    p.add_argument("--set", dest="example_params", action="append", default=[], metavar="KEY=VALUE",
+                   help="set a parameter of a high-order example; repeat for multiple parameters")
     return p
 
 
@@ -208,7 +212,50 @@ def main(argv=None):
     _prepare_sys_path()
     parser = build_parser()
     args = parser.parse_args(argv)
+    if getattr(args, "list_high_order", None) is not None:
+        from lammps_high_order_examples import search as search_high_order
+        entries = [
+            dict(id=e["id"], title=e["title"], family=e["family"],
+                 source_numbers=e["numbers"], aliases=e["aliases"],
+                 parameters={p["key"]: p["default"] for p in e["fields"]})
+            for e in search_high_order(args.list_high_order)
+        ]
+        if args.json:
+            print(json.dumps(entries, ensure_ascii=False, indent=2))
+        else:
+            for e in entries:
+                print(e['id'], e['family'], e['title'], sep=" | ")
+        return 0
+    if getattr(args, "example_params", None) and not getattr(args, "example", ""):
+        parser.error("--set requires --example")
     if getattr(args, "example", ""):
+        from lammps_high_order_examples import is_example, resolve, build, report, parse_overrides
+        requested = args.example.strip()
+        if is_example(requested):
+            try:
+                example_id = resolve(requested)
+                overrides = parse_overrides(args.example_params)
+                from lammps_high_order_examples import parameters
+                parameters(example_id, overrides)
+                if args.plan_only:
+                    from lammps_high_order_examples import CATALOG
+                    print(json.dumps(dict(example=example_id, title=CATALOG[example_id]["title"],
+                                          parameters=parameters(example_id, overrides), built=False),
+                                     ensure_ascii=False, indent=2))
+                    return 0
+                project = _make_project(args.output_dir)
+                metadata = build(example_id, project, overrides)
+                payload = report(metadata, project)
+                payload.update(example=example_id, project=str(project))
+                (project / "cli-execution.json").write_text(
+                    json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+                print(json.dumps(payload, ensure_ascii=False, indent=2))
+                return 0
+            except (ValueError, OSError) as exc:
+                print("错误：" + str(exc), flush=True)
+                return 2
+        if args.example_params:
+            parser.error("--set is supported only for high-order examples")
         from model_recipes import BY_ID as MODEL_BY_ID
         from integrated_official_examples import BY_ID as IO_BY_ID
         from headless_runner import run_official_example

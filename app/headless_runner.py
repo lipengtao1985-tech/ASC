@@ -261,6 +261,9 @@ def run_recipe(plan, project, engine=None):
     project = Path(project)
     engine = _engine_path(engine)
     route = plan["route"]
+    if route in BY_ID and BY_ID[route].get("execution_mode") == "high_order":
+        from lammps_high_order_examples import run_plan
+        return run_plan(plan, project)
     if route not in BY_ID:
         raise ValueError("未知模型路线：" + str(route))
 
@@ -407,6 +410,9 @@ def run_official_example(example_id, project, engine=None):
     if example_id not in BY_ID:
         raise ValueError('unknown example id: ' + str(example_id))
     meta = BY_ID[example_id]
+    if meta.get('execution_mode') == 'high_order':
+        from lammps_high_order_examples import run_plan
+        return run_plan({'route': example_id, 'steps': {}}, project)
     if meta.get('library_only'):
         status = meta.get('catalog_status')
         report = {

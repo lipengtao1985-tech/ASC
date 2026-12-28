@@ -102,6 +102,8 @@ def _detected_elements(query):
 
 
 def _tool_role(stage_key, category):
+    if stage_key == "high_order_build":
+        return "ASC/NumPy：生成原子结构与 LAMMPS 输入脚本"
     if stage_key == "check":
         return TOOL_ROLE_CHECK
     if stage_key == "export":
@@ -170,7 +172,11 @@ def search(query, limit=5, min_score=0.08):
     caps = _detected_capabilities(query)
     elements = {e.lower() for e in _detected_elements(query)}
     ranked = []
+    from lammps_high_order_examples import relevant_to_query
+    include_high_order = relevant_to_query(query)
     for card in index():
+        if card["id"].startswith("ho_") and not include_high_order:
+            continue
         overlap = len(wanted & card['terms']) / max(1, len(wanted | card['terms']))
         score = overlap
         for cap in caps:
@@ -230,6 +236,13 @@ def search(query, limit=5, min_score=0.08):
                     have.add(card["id"])
                     break
         chosen.sort(key=lambda c: (-c["score"], c["id"]))
+    from lammps_high_order_examples import exact_matches
+    exact = exact_matches(query)
+    if exact:
+        preferred = [dict(card, score=10.0, matched_capabilities=caps,
+                          matched_elements=_detected_elements(query))
+                     for card in index() if card["id"] in exact]
+        chosen = (preferred + [c for c in chosen if c["id"] not in exact])[:max(limit, len(preferred))]
     return chosen
 
 def _measure(query, labels):
@@ -365,6 +378,10 @@ def _critical_questions(query, card, bindings):
 def integrate(query, hits=None):
     """Select and merge frameworks for the current task."""
     hits = list(hits if hits is not None else search(query))
+    from lammps_high_order_examples import exact_matches
+    exact = exact_matches(query)
+    if exact and hits and hits[0]["id"] in exact:
+        hits = hits[:1]
     caps = _detected_capabilities(query)
     if not hits:
         return {

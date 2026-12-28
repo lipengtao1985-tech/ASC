@@ -197,6 +197,43 @@ class ModelWizard(QWidget):
         self.step_list.setEnabled(not active)
     def run_next(self):self.start_route(False)
     def run_remaining(self):self.start_route(True)
+    def execute_high_order_example(self):
+        self.record=f'run_high_order_{time.time_ns()}'
+        self.logs=''
+        self.running_index=0
+        try:
+            params=next(s['params'] for s in self.steps if s['key']=='high_order_build')
+            name=self.record+'.json'
+            (self.project/name).write_text(json.dumps(params,ensure_ascii=False,indent=2),encoding='utf-8')
+            self.command.setPlainText('ASC · '+self.model_id)
+            self.launch(sys.executable,[str(BASE/'lammps_high_order_examples.py'),self.model_id,
+                        '--output-dir',str(self.project),'--params-file',str(self.project/name)],'high_order')
+        except (ValueError,OSError,KeyError,StopIteration) as ex:
+            self.fail(str(ex))
+
+    def finish_high_order_example(self,code):
+        if code:
+            self.fail('高阶示例构建失败，请查看日志。');return
+        try:
+            from lammps_high_order_examples import resolve
+            eid=resolve(self.model_id)
+            meta=json.loads((self.project/(eid+'.json')).read_text(encoding='utf-8'))
+            final=meta['files']['data'];path=self.project/final;stat=path.stat()
+            self.preview_name=self.record+'_preview.json'
+            from preview import inspect_structure
+            d=inspect_structure(path,cache_dir=self.project)
+            (self.project/self.preview_name).write_text(json.dumps(d,ensure_ascii=False),encoding='utf-8')
+            summary={k:v for k,v in d.items() if k not in ['points','grains','species']}
+            for s in self.steps:
+                s.update(status='done',output=final,summary=summary,preview=self.preview_name,
+                         size=stat.st_size,mtime_ns=stat.st_mtime_ns)
+            self.owner.current=path;self.owner.oriented=False
+            self.running=False;self.refresh_steps(len(self.steps)-1);self.persist()
+            self.status.setText(f"高阶示例构建完成：{meta['atom_count']:,} 个原子；LAMMPS 输入：{meta['files']['input']}")
+            self.update_controls()
+        except (ValueError,OSError,KeyError,ImportError) as ex:
+            self.fail('结果读取失败：'+str(ex))
+
     def execute_native_example(self):
         """Build ASE/pymatgen/atomman official examples via the tools route."""
         import json, time
@@ -273,6 +310,9 @@ class ModelWizard(QWidget):
         if self.owner.busy() or not self.steps:return
         if not self.apply_parameters():return
         meta = BY_ID.get(self.model_id) or {}
+        if meta.get('execution_mode') == 'high_order':
+            self.run_all=continuous;self.cancelled=False;self.running=True;self.update_controls()
+            self.execute_high_order_example();return
         if meta.get('execution_mode') == 'native_tools' or (meta.get('has_native_plan') and meta.get('preferred_engine') in ('ASE', 'pymatgen', 'atomman')):
             self.run_all=continuous;self.cancelled=False;self.running=True;self.update_controls();self.execute_native_example();return
         self.run_all=continuous;self.cancelled=False;self.running=True;self.update_controls();self.execute_next()
@@ -335,6 +375,8 @@ class ModelWizard(QWidget):
         (self.project/(self.record+'.log')).write_text(self.logs,encoding='utf-8')
         if self.cancelled:self.fail('任务已停止；保留已有检查点。',cancelled=True);return
         if code!=0 or re.search(r'\bERROR\b|X!X|FATAL',self.logs,re.I):self.fail('本步骤执行失败，请查看日志。');return
+        if self.phase=='high_order':
+            self.finish_high_order_example(code);return
         if self.phase=='native_tools':
             self.finish_native_example(code);return
         if self.phase=='engine':
