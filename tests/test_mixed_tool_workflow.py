@@ -64,6 +64,40 @@ def test_engine_labels_are_real_software():
     assert engines[3] == 'ASE'
     assert engines[4] == 'LAMMPS'
 
+
+
+BULK_DISL = (
+    '请混合调用工具创建一个新模型：先用pymatgen建立Cu晶体，晶格重复2×2×2，非周期；'
+    '再用atomman建立Al刃型位错，尺寸20×40×40Å；'
+    '再用Atomsk建立2x2x2晶胞的Ni块体，放在上方5Å处；'
+    '用ASE将镍块沿X方向平移1Å；'
+    '最后用LAMMPS对全部原子的z坐标施加沿x变化的正弦位移，振幅0.1Å，波长15Å。不要弛豫。'
+)
+
+
+def test_mixed_bulk_and_dislocation_same_task():
+    compiled = compile_mixed_tools(BULK_DISL)
+    assert compiled is not None
+    plan, requirements, repairs = compiled
+    assert repairs == []
+    validate(plan)
+    ops = [o['op'] for o in plan['operations']]
+    assert ops == ['pmg_bulk', 'am_dislocation', 'atomsk_bulk', 'translate', 'wave']
+    bulk = plan['operations'][0]
+    assert bulk['params']['material'] == 'Cu'
+    assert bulk['params']['repeat'] == [2, 2, 2]
+    assert bulk['params']['periodic'] is False
+    disl = plan['operations'][1]
+    assert disl['params']['material'] == 'Al'
+    assert disl['params']['character'] == 'edge'
+    assert disl['params']['size'] == [20.0, 40.0, 40.0]
+    ni = plan['operations'][2]
+    assert ni['params']['material'] == 'Ni'
+    assert ni['params']['repeat'] == [2, 2, 2]
+    assert ni['params']['gap'] == 5.0
+    engines = [ENGINES.get(o['op'], 'LAMMPS' if o['op'] in ['wave', 'relax'] else 'ASE') for o in plan['operations']]
+    assert engines == ['pymatgen', 'atomman', 'Atomsk', 'ASE', 'LAMMPS']
+
 def load_tests(loader, tests, pattern):
     import sys
     from unittest_compat import function_suite
