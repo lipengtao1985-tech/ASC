@@ -1,6 +1,6 @@
 # ASC · Atomistic Structure Construction
 
-[中文版](README.zh-CN.md) · [Download ASC v0.3.4 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.4-preview/ASC-v0.3.4-preview.zip) · [Operation manual](OPERATION_MANUAL.md) · [Modeling manual](docs/MODELING-MANUAL.md) · [建模操作手册](docs/MODELING-MANUAL.zh-CN.md) · [Cite ASC](#cite-asc) · [Acknowledgements](docs/ACKNOWLEDGEMENTS.md)
+[中文版](README.zh-CN.md) · [Download ASC v0.3.5 source preview](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.5-preview/ASC-v0.3.5-preview.zip) · [Operation manual](OPERATION_MANUAL.md) · [Modeling manual](docs/MODELING-MANUAL.md) · [建模操作手册](docs/MODELING-MANUAL.zh-CN.md) · [Cite ASC](#cite-asc) · [Acknowledgements](docs/ACKNOWLEDGEMENTS.md)
 
 Start with “Build a copper crystal.” Rotate it in the 3D viewer, then say “Remove the atom closest to the center.”
 
@@ -15,7 +15,7 @@ In development tests, plans from a **local Qwen 3.5 4B model** successfully buil
 
 ## Latest changes
 
-These changes are included in the v0.3.4-preview source package. Earlier v0.3.3-preview and v0.3.2-preview downloads remain available but do not contain the newest items below.
+These changes are included in the v0.3.5-preview source package. Earlier v0.3.3-preview and v0.3.2-preview downloads remain available but do not contain the newest items below.
 
 - Added a portable Python command-line mode (`python -m asc` in the source tree; `python -m app` in some installed layouts) for planning and headless execution, including `--file`, `--output-dir`, `--engine`, `--plan-only`, and `--json`. Missing sizes still cause clarification and a non-zero exit instead of invented diameters or lengths.
 - Added a detailed modeling operation manual in English and Chinese: [docs/MODELING-MANUAL.md](docs/MODELING-MANUAL.md) and [docs/MODELING-MANUAL.zh-CN.md](docs/MODELING-MANUAL.zh-CN.md).
@@ -29,8 +29,8 @@ These changes were checked on the Windows development machine by planning and by
 
 | Platform | Download | Setup |
 | --- | --- | --- |
-| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.4-preview/ASC-v0.3.4-preview.zip) | [Windows guide](INSTALL.md) |
-| macOS (Apple Silicon and Intel) | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.4-preview/ASC-v0.3.4-preview.zip) | [Mac guide](INSTALL-macOS.md) |
+| Windows x64 | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.5-preview/ASC-v0.3.5-preview.zip) | [Windows guide](INSTALL.md) |
+| macOS (Apple Silicon and Intel) | [ASC ZIP](https://github.com/lipengtao1985-tech/ASC/releases/download/v0.3.5-preview/ASC-v0.3.5-preview.zip) | [Mac guide](INSTALL-macOS.md) |
 
 | Example | What to check |
 | --- | --- |
@@ -63,7 +63,7 @@ bash Install-macOS.command
 bash Start-macOS.command
 ```
 
-Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.4-preview) for details.
+Apple Silicon and Intel macOS 15 CI passed dependency installation, offscreen GUI construction, and structure export/readback. This is a source preview; interactive GPU graphics, live AI planning, and optional simulation engines still need validation. See the [macOS release](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.5-preview) for details.
 
 ### Try a crystal and a single vacancy
 
@@ -111,7 +111,7 @@ We thank Pierre Hirel and the Atomsk contributors for the manuals behind ASC’s
 
 If you used ASC in your research, cite the version you ran. For v0.3.3-preview, use the following reference.
 
-> lipengtao1985-tech. (2026). *ASC (Atomistic Structure Construction)* (Version 0.3.3-preview) [Computer software]. GitHub. [https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.4-preview](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.4-preview)
+> lipengtao1985-tech. (2026). *ASC (Atomistic Structure Construction)* (Version 0.3.3-preview) [Computer software]. GitHub. [https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.5-preview](https://github.com/lipengtao1985-tech/ASC/releases/tag/v0.3.5-preview)
 
 [Citation metadata](CITATION.cff) · [BibTeX](CITATION.bib)
 
