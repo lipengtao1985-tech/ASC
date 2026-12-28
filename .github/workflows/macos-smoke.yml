@@ -6,13 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: macos-smoke-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   smoke:
-    # macos-15 / macos-latest often stay queued without acquiring a hosted runner.
-    # macos-14 has been more available while keeping the same test steps.
+    # Prefer macos-14; macos-15 labels often never acquire a hosted runner.
     runs-on: macos-14
     timeout-minutes: 25
     steps:
