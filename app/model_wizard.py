@@ -51,8 +51,43 @@ class ModelWizard(QWidget):
     def selected_model(self):
         item=self.models.currentItem();return BY_ID.get(item.data(0,Qt.ItemDataRole.UserRole)) if item else None
     def describe_model(self,*_):
-        m=self.selected_model();self.model_description.setText((m['summary']+'\n\n路线：'+' → '.join(s['title'] for s in m['steps'])+'\n\n'+m['caution']) if m else '选择具体模型查看构建路线。')
+        m=self.selected_model()
+        if m and m.get('library_only'):
+            self.model_description.setText(m['summary']+'\n\n'+m['caution'])
+            if m.get('catalog_status')=='linked':
+                self.choose_button.setText('转到已有模型')
+            else:
+                self.choose_button.setText('查看官网说明（不构建）')
+            self.choose_button.setEnabled(not self.busy())
+            return
+        self.choose_button.setText('选用此模型 · 导入构建步骤')
+        self.model_description.setText((m['summary']+'\n\n路线：'+' → '.join(s['title'] for s in m['steps'])+'\n\n'+m['caution']) if m else '选择具体模型查看构建路线。')
         self.choose_button.setEnabled(m is not None and not self.busy())
+    def show_library_entry(self,model_id):
+        """Show a documented or linked official entry without building anything."""
+        m=BY_ID.get(model_id) or {}
+        self.model_id=None;self.steps=[];self.form_index=None
+        self.project_title.setText(m.get('title') or model_id)
+        self.caution.setText(m.get('caution') or '')
+        self.step_list.clear();self.explanation.setText(m.get('summary') or '')
+        self.summary.setText('此条目不生成结构。')
+        self.command.setPlainText('不执行构建。')
+        self.log.setPlainText(m.get('summary') or '')
+        if m.get('catalog_status')=='linked' and m.get('links_model') in BY_ID:
+            self.status.setText('链接已有模型：请使用已有模型 '+BY_ID[m['links_model']]['title']+'（'+m['links_model']+'）。未构建任何结构。')
+        else:
+            self.status.setText('仅文档：不构建结构。官网来源与未构建原因见说明。')
+        self.refresh_steps(0)
+        self.update_controls()
+    def focus_model(self,model_id):
+        self.search.clear()
+        for i in range(self.models.topLevelItemCount()):
+            group=self.models.topLevelItem(i)
+            for j in range(group.childCount()):
+                item=group.child(j)
+                if item.data(0,Qt.ItemDataRole.UserRole)==model_id:
+                    self.models.setCurrentItem(item);return True
+        return False
     def filter_models(self,text):
         for i in range(self.models.topLevelItemCount()):
             group=self.models.topLevelItem(i)
@@ -63,11 +98,24 @@ class ModelWizard(QWidget):
         if self.owner.busy():return
         m=self.selected_model()
         if not m:return
+        if m.get('library_only'):
+            self.show_library_entry(m['id'])
+            if m.get('catalog_status')=='linked' and m.get('links_model') in BY_ID:
+                linked=m['links_model']
+                self.focus_model(linked)
+                self.status.setText('已指向已有模型：'+BY_ID[linked]['title']+'（'+linked+'）。此链接条目本身不构建；如需构建请选用该已有模型。')
+            return
         if not self.apply_parameters():return
         if self.steps and QMessageBox.question(self,'新建模型工程','当前工程会自动保存；是否为选定模型新建工程？')!=QMessageBox.StandardButton.Yes:return
         self.begin_model(m['id'])
     def begin_model(self,model_id,project=None):
         if self.busy():raise ValueError('任务运行中')
+        meta=BY_ID.get(model_id) or {}
+        if meta.get('library_only'):
+            self.show_library_entry(model_id)
+            if meta.get('catalog_status')=='linked' and meta.get('links_model') in BY_ID:
+                self.focus_model(meta['links_model'])
+            return
         self.ai_atom_limit=None
         if self.project:self.persist()
         self.form_index=None;self.inputs={};self.model_id=model_id;self.steps=new_steps(model_id);self.project=project if project is not None else self.owner.directory();self.record=None;self.log.clear();self.command.clear();self.view.points=None;self.view.update()
@@ -149,9 +197,84 @@ class ModelWizard(QWidget):
         self.step_list.setEnabled(not active)
     def run_next(self):self.start_route(False)
     def run_remaining(self):self.start_route(True)
+    def execute_native_example(self):
+        """Build ASE/pymatgen/atomman official examples via the tools route."""
+        import json, time
+        from integrated_official_examples import prepare_native_tools_project, preferred_engine
+        self.record = f'run_native_{time.time_ns()}'
+        self.logs = ''
+        self.log.clear()
+        try:
+            prepare_native_tools_project(self.model_id, self.project)
+            self.status.setText(f'正在用 {preferred_engine(self.model_id)} 构建官网例子…')
+            self.command.setPlainText(f'tools route · {self.model_id} · {preferred_engine(self.model_id)}')
+            self.phase = 'native_tools'
+            self.running_index = 0
+            for s in self.steps:
+                if s['key'] not in ('check', 'export'):
+                    s['status'] = 'running'
+            self.refresh_steps(0)
+            self.persist()
+            self.launch(sys.executable, [str(BASE / 'tool_worker.py'), str(self.project)], 'native_tools')
+        except Exception as ex:
+            self.fail(str(ex))
+
+    def finish_native_example(self, code):
+        import json
+        (self.project / (self.record + '.log')).write_text(self.logs, encoding='utf-8')
+        if self.cancelled:
+            self.fail('任务已停止；保留已有检查点。', cancelled=True)
+            return
+        if code:
+            self.fail('官网例子原生构建失败，请查看日志。')
+            return
+        try:
+            result = json.loads((self.project / 'tool-result.json').read_text(encoding='utf-8'))
+            steps = result.get('steps') or []
+            final = None
+            summary = None
+            for s in reversed(steps):
+                if s.get('output'):
+                    final = s['output']
+                    summary = s.get('summary')
+                    break
+            if not final or not (self.project / final).is_file():
+                raise ValueError('未生成结构文件')
+            acceptance = json.loads((self.project / 'acceptance.json').read_text(encoding='utf-8'))
+            if not acceptance.get('passed'):
+                raise ValueError('需求验收未通过')
+            for s in self.steps:
+                s.update(status='done', output=final, summary=summary or {})
+            self.owner.current = self.project / final
+            self.running = False
+            self.refresh_steps(len(self.steps) - 1)
+            self.persist()
+            count = (summary or {}).get('count')
+            try:
+                from integrated_official_examples import preferred_engine as _pe
+                eng = _pe(self.model_id)
+            except Exception:
+                eng = None
+            msg = '官网例子构建完成'
+            if eng:
+                msg += f'（{eng}）'
+            if count is not None:
+                msg += f'：{count:,} 个原子'
+            self.status.setText(msg + '。')
+            self.update_controls()
+        except Exception as ex:
+            self.fail('结果读取失败：' + str(ex))
+
     def start_route(self,continuous):
+        meta = BY_ID.get(self.model_id) or {}
+        if meta.get('library_only'):
+            self.status.setText('此条目为仅文档或链接已有模型，不执行构建。')
+            return
         if self.owner.busy() or not self.steps:return
         if not self.apply_parameters():return
+        meta = BY_ID.get(self.model_id) or {}
+        if meta.get('execution_mode') == 'native_tools' or (meta.get('has_native_plan') and meta.get('preferred_engine') in ('ASE', 'pymatgen', 'atomman')):
+            self.run_all=continuous;self.cancelled=False;self.running=True;self.update_controls();self.execute_native_example();return
         self.run_all=continuous;self.cancelled=False;self.running=True;self.update_controls();self.execute_next()
     def execute_next(self):
         if not self.running:return
@@ -212,6 +335,8 @@ class ModelWizard(QWidget):
         (self.project/(self.record+'.log')).write_text(self.logs,encoding='utf-8')
         if self.cancelled:self.fail('任务已停止；保留已有检查点。',cancelled=True);return
         if code!=0 or re.search(r'\bERROR\b|X!X|FATAL',self.logs,re.I):self.fail('本步骤执行失败，请查看日志。');return
+        if self.phase=='native_tools':
+            self.finish_native_example(code);return
         if self.phase=='engine':
             if self.pending_commands:self.launch_pending();return
             if not (self.project/self.expected).is_file():self.fail('Atomsk 没有生成预期文件。');return

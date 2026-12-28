@@ -40,6 +40,7 @@ def build_parser():
     p.add_argument("--engine", help="Path to atomsk executable.")
     p.add_argument("--plan-only", action="store_true", help="Only plan; do not execute.")
     p.add_argument("--json", action="store_true", help="Print JSON summary at the end.")
+    p.add_argument("--example", default="", help="run official example id")
     return p
 
 
@@ -207,6 +208,24 @@ def main(argv=None):
     _prepare_sys_path()
     parser = build_parser()
     args = parser.parse_args(argv)
+    if getattr(args, "example", ""):
+        from model_recipes import BY_ID as MODEL_BY_ID
+        from integrated_official_examples import BY_ID as IO_BY_ID
+        from headless_runner import run_official_example
+        example_id = args.example.strip()
+        if example_id not in MODEL_BY_ID and example_id not in IO_BY_ID:
+            raise SystemExit('unknown example id: ' + example_id)
+        project = _make_project(args.output_dir)
+        report = run_official_example(example_id, project, engine=args.engine)
+        payload = {"example": example_id, "success": report.get("success", True), "atom_count": report.get("atom_count"), "project": str(project), "route": report.get("route"), "preferred_engine": report.get("preferred_engine")}
+        if report.get("route") == "library_only":
+            payload["built"] = False
+            payload["catalog_status"] = report.get("catalog_status")
+            payload["source_url"] = report.get("source_url")
+            payload["links_model"] = report.get("links_model")
+            payload["message"] = report.get("message")
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0 if report.get("success", True) else 1
     try:
         query = _read_query(args)
         project = _make_project(args.output_dir)

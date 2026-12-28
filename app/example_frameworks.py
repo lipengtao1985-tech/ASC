@@ -23,24 +23,25 @@ CN_ELEMENTS = {
 
 CAPABILITY_TAGS = {
     "nanowire": {"query": r"纳米线|nanowire", "ids": ("wire", "cavs_mg_nanowire"), "tokens": ("纳米线", "nanowire", "圆柱")},
-    "sphere": {"query": r"球形|纳米颗粒|nanoparticle|sphere", "ids": ("sphere",), "tokens": ("球形", "纳米颗粒", "sphere")},
+    "sphere": {"query": r"球形|纳米颗粒|nanoparticle|sphere", "ids": ("sphere", "io_atomsk_si_sphere", "io_lmp_sphere"), "tokens": ("球形", "纳米颗粒", "sphere")},
     "void": {"query": r"孔洞|空腔|void|球形孔", "ids": ("void",), "tokens": ("孔洞", "void")},
-    "poly": {"query": r"多晶|voronoi|polycrystal", "ids": ("poly", "columnar", "bicrystal"), "tokens": ("多晶", "晶粒", "voronoi", "polycrystal")},
+    "poly": {"query": r"多晶|voronoi|polycrystal", "ids": ("poly", "columnar", "bicrystal", "io_atomsk_polyx"), "tokens": ("多晶", "晶粒", "voronoi", "polycrystal")},
     "twin": {"query": r"孪晶|twin", "ids": ("official_twin",), "tokens": ("孪晶", "twin", "镜像")},
     "edge": {"query": r"刃型位错|位错对|edge.?dislocation|异号位错|位错", "ids": ("edge", "cavs_al_edge"), "tokens": ("刃型", "位错", "dislocation", "edge")},
     "screw": {"query": r"螺型位错|screw.?dislocation", "ids": ("screw",), "tokens": ("螺型", "screw")},
-    "vacancy": {"query": r"空位|vacancy", "ids": ("vacancy", "cavs_cu_vacancy"), "tokens": ("空位", "vacancy")},
+    "vacancy": {"query": r"空位|vacancy", "ids": ("vacancy", "cavs_cu_vacancy", "io_atomsk_vacancy", "io_am_vacancy"), "tokens": ("空位", "vacancy")},
     "interstitial": {"query": r"间隙原子|interstitial", "ids": ("interstitial", "cavs_cu_interstitial"), "tokens": ("间隙", "interstitial")},
-    "graphene": {"query": r"石墨烯|graphene", "ids": ("graphene",), "tokens": ("石墨烯", "graphene")},
-    "nanotube": {"query": r"碳纳米管|纳米管|nanotube", "ids": ("nanotube",), "tokens": ("纳米管", "nanotube", "碳管")},
-    "slab": {"query": r"薄膜|自由表面|\\bslab\\b", "ids": ("slab",), "tokens": ("薄膜", "slab")},
+    "graphene": {"query": r"石墨烯|graphene", "ids": ("graphene", "io_ase_graphene"), "tokens": ("石墨烯", "graphene")},
+    "nanotube": {"query": r"碳纳米管|纳米管|nanotube", "ids": ("nanotube", "io_atomsk_cnt", "io_ase_nanotube"), "tokens": ("纳米管", "nanotube", "碳管")},
+    "slab": {"query": r"薄膜|自由表面|\\bslab\\b", "ids": ("slab", "io_ase_fcc111", "io_pmg_slab111"), "tokens": ("薄膜", "slab")},
     "alloy": {"query": r"固溶|合金|alloy|置换", "ids": ("alloy",), "tokens": ("固溶", "合金", "alloy")},
     "gb": {"query": r"晶界|grain.?boundary|STGB|Sigma|Σ\d", "ids": ("bicrystal", "cavs_al_sigma5", "cavs_fe_stgb", "cavs_al_gb_research", "cavs_mg_gb"), "tokens": ("晶界", "boundary", "sigma", "stgb")},
     "strain": {"query": r"拉伸|压缩|应变|tension|compression|strain", "ids": ("strain", "cavs_al_tension", "cavs_al_compression", "cavs_mg_tension"), "tokens": ("拉伸", "压缩", "应变", "tension", "compression")},
-    "stacking": {"query": r"层错|stacking.?fault|ISF", "ids": ("fault", "cavs_al_stacking", "cavs_ni_isf"), "tokens": ("层错", "stacking", "isf")},
-    "bilayer": {"query": r"双层|bilayer|异质结", "ids": ("bilayer", "cavs_ni_al_bilayer"), "tokens": ("双层", "bilayer")},
+    "dislocation": {"query": r"位错|dislocation|刃型|螺型|edge.?disloc|screw.?disloc", "ids": ("edge", "cavs_al_edge", "io_atomsk_al_edge", "io_atomsk_al_screw", "io_am_al_edge", "io_am_al_screw"), "tokens": ("位错", "刃型", "螺型", "dislocation")},
+    "stacking": {"query": r"层错|stacking.?fault|ISF", "ids": ("fault", "cavs_al_stacking", "cavs_ni_isf", "io_atomsk_stacking"), "tokens": ("层错", "stacking", "isf")},
+    "bilayer": {"query": r"双层|bilayer|异质结", "ids": ("bilayer", "cavs_ni_al_bilayer", "io_pmg_interface", "io_atomsk_cuta"), "tokens": ("双层", "bilayer")},
     "pillar": {"query": r"纳米柱|pillar|阵列", "ids": ("official_box_pillar", "official_cylinder_pillar", "official_box_array", "official_cylinder_array"), "tokens": ("纳米柱", "pillar", "阵列")},
-    "unitcell": {"query": r"晶胞|unit.?cell|原胞", "ids": ("unitcell", "cavs_al_cell"), "tokens": ("晶胞", "unitcell")},
+    "unitcell": {"query": r"晶胞|unit.?cell|原胞", "ids": ("unitcell", "cavs_al_cell", "io_ase_bulk_cu", "io_pmg_spacegroup_cu", "io_lmp_fcc_box", "io_atomsk_orient"), "tokens": ("晶胞", "unitcell")},
 }
 
 TOOL_ROLE_ATOMSK = "Atomsk：按阶段构建几何晶体并写出检查点"
@@ -178,17 +179,28 @@ def search(query, limit=5, min_score=0.08):
                 score += 0.45
             elif any(tok.lower() in card['search_blob'].lower() for tok in spec['tokens']):
                 score += 0.12
-        blob_l = card["search_blob"].lower()
+        # Element affinity from id/title only — not generic field help text like "如 Cu 或 Mg".
+        title_l = (card.get("title") or "").lower()
+        id_parts = set(card["id"].lower().replace("-", "_").split("_"))
         for el in elements:
-            if el in blob_l or el in card["id"]:
+            if el in id_parts or re.search(r"(?<![a-z])" + re.escape(el) + r"(?![a-z0-9])", title_l):
                 score += 0.35
-        # Penalize material-specific CAVS examples that conflict with the requested element.
+        # Penalize material-specific examples that conflict with the requested element.
         material_prefix = {
             "cavs_mg": "mg", "cavs_al": "al", "cavs_cu": "cu", "cavs_ni": "ni", "cavs_fe": "fe",
+            "io_atomsk_al": "al", "io_atomsk_fe": "fe", "io_atomsk_si": "si",
+            "io_am_al": "al",
         }
         for prefix, el in material_prefix.items():
             if card["id"].startswith(prefix) and elements and el not in elements:
                 score -= 0.55
+        # Catch io_*_<element>_... / cavs_* patterns such as io_atomsk_al_edge.
+        id_l = card["id"].lower()
+        for part in id_l.replace("-", "_").split("_"):
+            if part in {"al", "mg", "cu", "ni", "fe", "si", "w", "au", "ag"} and elements and part not in elements:
+                if id_l.startswith(("cavs_", "io_", "official_")):
+                    score -= 0.35
+                    break
         if card["id"].startswith(("cavs_", "official_")) and caps:
             score += 0.05
         if card["id"] in {"unitcell", "single"} and caps and not set(caps) <= {"unitcell"}:
@@ -202,8 +214,23 @@ def search(query, limit=5, min_score=0.08):
             "matched_elements": _detected_elements(query),
         })
     ranked.sort(key=lambda c: (-c["score"], c["id"]))
-    return ranked[:limit]
-
+    chosen = ranked[:limit]
+    # When the query asks for multiple capabilities, keep a preferred example for each.
+    if len(caps) >= 2:
+        have = {c["id"] for c in chosen}
+        for cap in caps:
+            if cap == "unitcell":
+                continue
+            preferred = CAPABILITY_TAGS[cap]["ids"]
+            if any(cid in have for cid in preferred):
+                continue
+            for card in ranked:
+                if card["id"] in preferred and card["id"] not in have:
+                    chosen.append(card)
+                    have.add(card["id"])
+                    break
+        chosen.sort(key=lambda c: (-c["score"], c["id"]))
+    return chosen
 
 def _measure(query, labels):
     match = re.search(r"(?:" + labels + r")\s*(?:为|是|=|：|:)?\s*(" + NUMBER + r")\s*" + UNIT, query, re.I)
@@ -361,17 +388,30 @@ def integrate(query, hits=None):
     secondary = []
     if len(caps) >= 2 and uncovered:
         for card in hits[1:]:
-            for cap in uncovered:
+            for cap in list(uncovered):
                 spec = CAPABILITY_TAGS[cap]
                 if card["id"] in spec["ids"]:
                     secondary.append(card)
+                    uncovered = [c for c in uncovered if c != cap]
                     break
-        seen = {primary["id"]}
+        seen = {primary["id"]} | {s["id"] for s in secondary}
+        # If a capability was crowded out of the top hits, pull its preferred card.
+        if uncovered:
+            pool = hits if len(hits) >= 20 else search(query, limit=20)
+            for cap in list(uncovered):
+                preferred = CAPABILITY_TAGS[cap]["ids"]
+                for card in pool:
+                    if card["id"] in preferred and card["id"] not in seen:
+                        secondary.append(card)
+                        seen.add(card["id"])
+                        uncovered = [c for c in uncovered if c != cap]
+                        break
         uniq = []
+        seen2 = {primary["id"]}
         for s in secondary:
-            if s["id"] not in seen:
+            if s["id"] not in seen2:
                 uniq.append(s)
-                seen.add(s["id"])
+                seen2.add(s["id"])
         secondary = uniq
 
     selected = [primary] + secondary

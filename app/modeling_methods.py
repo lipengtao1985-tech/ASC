@@ -12,6 +12,19 @@ FAMILIES=[
  ('二维材料','石墨烯 碳管 graphene nanotube','由正确基元创建→获得单层或管→面内/轴向扩展→添加隔离空间→检查层数、管轴和组成',['nanotubes']),
  ('分析与输出','导出 转换 输出 插值 平均 rdf export lammps vasp','完成结构检查→选择保留所需信息的格式→导出→重新读取核对；模拟代码边界条件/势函数不由几何文件代替',['rdf','lammps','vasp','QE','interpolate','average','list','properties','shellmodel','velocity','functions','bash','options_modes','install'])]
 
+def _integrated_hits(query, limit):
+ from integrated_official_examples import catalog_for_methods, INDEX as IO_INDEX
+ q=query.casefold()
+ hits=[]
+ for c in catalog_for_methods():
+  blob=(c['title']+' '+c.get('simulation','')+' '+c['id']+' '+c.get('package','')).casefold()
+  score=sum(1 for w in q.replace('，',' ').replace(',',' ').split() if w and w in blob)
+  if score or any(k in q for k in ['官网','official','ase','pymatgen','atomman','atomsk','lammps']):
+   hits.append({**c,'score':score})
+ hits=sorted(hits,key=lambda x:(-x['score'], x['id']))[: max(6, limit)]
+ out=[{'id':c['id'],'title':c['title'],'status':c['status'],'package':c['package'],'source_url':c['source_url'],'simulation':c['simulation']} for c in hits]
+ return out, IO_INDEX
+
 def retrieve(query,limit=3):
  from lammps_methods import retrieve as lammps_retrieve
  from cavs_examples import CATALOG, INDEX as CAVS_INDEX
@@ -25,14 +38,15 @@ def retrieve(query,limit=3):
    cavs.append({**c,'score':score})
  cavs=sorted(cavs,key=lambda x:(-x['score'], x['id']))[: max(3, limit)]
  cavs_out=[{'id':c['id'],'title':c['title'],'status':c['status'],'source_url':c['source_url'],'simulation':c['simulation']} for c in cavs]
+ io_out, IO_INDEX = _integrated_hits(query, limit)
  if not path.exists():
-  return {'lammps':lammps_retrieve(query),'principles':PRINCIPLES,'families':[],'tutorials':[],'cavs_tutorials':cavs_out,'cavs_index':CAVS_INDEX}
+  return {'lammps':lammps_retrieve(query),'principles':PRINCIPLES,'families':[],'tutorials':[],'cavs_tutorials':cavs_out,'cavs_index':CAVS_INDEX,'integrated_official':io_out,'integrated_index':IO_INDEX}
  data=json.loads(path.read_text(encoding='utf-8'))
  ranked=sorted(enumerate(FAMILIES),key=lambda x:sum(k.casefold() in q for k in x[1][1].split()),reverse=True)
  selected=[v for _,v in ranked if any(k.casefold() in q for k in v[1].split())][:limit] or [FAMILIES[0]]
  names=list(dict.fromkeys(n for f in selected for n in f[3]))
  pages=[p for n in names for p in data['pages'] if p['url'].endswith('/tutorial_'+n+'.php')][:6]
- return {'lammps':lammps_retrieve(query),'principles':PRINCIPLES,'families':[{'name':f[0],'method':f[2]} for f in selected],'tutorials':[{'title':p['title'],'url':p['url'],'commands':p['commands'][:4],'headings':p['headings'][:8]} for p in pages],'cavs_tutorials':cavs_out,'cavs_index':CAVS_INDEX}
+ return {'lammps':lammps_retrieve(query),'principles':PRINCIPLES,'families':[{'name':f[0],'method':f[2]} for f in selected],'tutorials':[{'title':p['title'],'url':p['url'],'commands':p['commands'][:4],'headings':p['headings'][:8]} for p in pages],'cavs_tutorials':cavs_out,'cavs_index':CAVS_INDEX,'integrated_official':io_out,'integrated_index':IO_INDEX}
 
 if __name__=='__main__':
  data=json.loads((ROOT/'tutorial-index.json').read_text(encoding='utf-8'))

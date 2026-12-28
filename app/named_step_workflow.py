@@ -47,7 +47,7 @@ def compile_named_steps(query):
         operations.append(item)
         sources.append([index])
         covered.add(index)
-        if name and op in {'pmg_interface', 'pmg_slab', 'atomsk_bulk'}:
+        if name and op in {'pmg_interface', 'pmg_slab', 'pmg_bulk', 'am_dislocation', 'atomsk_bulk'}:
             last_new = name
             if op == 'atomsk_bulk':
                 bulk_names.append(name)
@@ -84,7 +84,8 @@ def compile_named_steps(query):
     for index, text in enumerate(fragments):
         if re.search(r'(?:不要|不必|无需|禁止|不做).{0,12}(?:弛豫|能量最小化|最小化)', text):
             covered.add(index); continue
-        if re.search(r'^(?:请)?(?:新建一个|创建一个新模型|实际构建)', text) and len(text) < 48:
+        # Bare intro only; do not swallow a glued first modeling step.
+        if re.match(r'^(?:请)?(?:新建一个|创建一个新模型|实际构建|混合调用工具创建)[:：]?$', text):
             covered.add(index); continue
 
         interface = re.search(
@@ -117,6 +118,77 @@ def compile_named_steps(query):
                 rep = re.search(r'面内重复\s*(\d+)\s*' + TIMES + r'\s*(\d+)', text)
                 if rep: params['repeat'] = [int(rep[1]), int(rep[2]), 1]
                 emit(index, 'pmg_slab', 'new', params, name='slab')
+                continue
+
+
+        if (
+            re.search(r'pymatgen', text, re.I)
+            and re.search(r'晶体|块体|超胞', text)
+            and not re.search(r'界面|薄板|表面薄板|共格', text)
+        ):
+            mat = re.search(
+                r'(?:建立|构建|生成|创建)s*([A-Z][a-z]?(?:[A-Z][a-z]?d*)?)s*(?:晶体|块体|超胞)',
+                text,
+            )
+            if not mat:
+                mat = re.search(
+                    r'pymatgen.{0,40}?([A-Z][a-z]?(?:[A-Z][a-z]?d*)?)s*(?:晶体|块体|超胞)',
+                    text,
+                    re.I,
+                )
+            if mat:
+                params = {'material': mat[1], 'periodic': False}
+                rep = re.search(
+                    r'(?:晶格)?重复s*(d+)s*' + TIMES + r's*(d+)s*' + TIMES + r's*(d+)',
+                    text,
+                )
+                if not rep:
+                    rep = re.search(
+                        r'(d+)s*' + TIMES + r's*(d+)s*' + TIMES + r's*(d+)',
+                        text,
+                    )
+                if rep:
+                    params['repeat'] = [int(rep[1]), int(rep[2]), int(rep[3])]
+                if re.search(r'周期(?!性)', text) and not re.search(r'非周期', text):
+                    params['periodic'] = True
+                emit(index, 'pmg_bulk', 'new', params, name=mat[1])
+                continue
+
+        if re.search(r'atomman', text, re.I) and re.search(r'位错', text):
+            mat = re.search(
+                r'(?:建立|构建|生成|创建)s*([A-Z][a-z]?)s*(?:刃型|螺型|edge|screw)?s*位错',
+                text,
+                re.I,
+            )
+            if not mat:
+                mat = re.search(r'([A-Z][a-z]?)s*(?:刃型|螺型)s*位错', text)
+            if not mat:
+                mat = re.search(r'atomman.{0,40}?([A-Z][a-z]?)s*(?:刃型|螺型|位错)', text, re.I)
+            if mat:
+                character = 'edge'
+                if re.search(r'螺型|screw', text, re.I):
+                    character = 'screw'
+                elif re.search(r'刃型|edge', text, re.I):
+                    character = 'edge'
+                params = {'material': mat[1], 'character': character}
+                size = re.search(
+                    r'尺寸s*' + N + r's*' + TIMES + r's*' + N + r's*' + TIMES + r's*' + N + r's*Å',
+                    text,
+                )
+                if size:
+                    params['size'] = [_f(size[1]), _f(size[2]), _f(size[3])]
+                for key, pat in (
+                    ('C11', r'C11s*=s*' + N),
+                    ('C12', r'C12s*=s*' + N),
+                    ('C44', r'C44s*=s*' + N),
+                ):
+                    m = re.search(pat, text, re.I)
+                    if m:
+                        params[key] = _f(m[1])
+                place = re.search(r'(?:上方|之上|表面间距)s*' + N + r's*Å', text)
+                if place:
+                    params['gap'] = _f(place[1]); params['axis'] = 'z'; params['side'] = 1
+                emit(index, 'am_dislocation', 'new', params, name=mat[1])
                 continue
 
         if re.search(r'atomman', text, re.I) and '空位' in text:
@@ -200,7 +272,7 @@ def compile_named_steps(query):
 
     if not operations:
         return None
-    builders = {o['op'] for o in operations} & {'pmg_interface', 'pmg_slab', 'atomsk_bulk'}
+    builders = {o['op'] for o in operations} & {'pmg_interface', 'pmg_slab', 'pmg_bulk', 'am_dislocation', 'atomsk_bulk'}
     if not builders:
         return None
     ops = {o['op'] for o in operations}

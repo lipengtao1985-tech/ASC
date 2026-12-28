@@ -75,6 +75,8 @@ from official_examples import register, command as official_command
 register(MODELS,seed,orientation,expand,stage,field,model)
 from cavs_examples import register as cavs_register, command as cavs_command, CATALOG as CAVS_CATALOG
 cavs_register(MODELS,seed,orientation,expand,stage,field,model)
+from integrated_official_examples import register as io_register, command as io_command, CATALOG as IO_CATALOG
+io_register(MODELS,seed,orientation,expand,stage,field,model)
 BY_ID={m['id']:m for m in MODELS}
 from five_recipe import definition
 BY_ID['five_step']=definition(field,stage,LATTICES)
@@ -154,6 +156,37 @@ def build_command(model_id,steps,index,output):
                 if kind=='dimensions':return np.diag(np.array(summary()['cell'])[:,:3])
                 raise ValueError(kind)
             args=cavs_command(key,p,previous(),output,cavs_summary,cavs_lookup)
+    elif key.startswith('io_'):
+        def io_lookup(name):
+            if name=='dimensions':return np.diag(np.array(summary()['cell'])[:,:3])
+            if name=='merge_left':
+                for k in ('io_ta_sub','expand','cell','io_inc_matrix','io_polyx_cu_sel'):
+                    try:return out(k)
+                    except StopIteration:pass
+                raise ValueError('缺少拼接左侧结构')
+            if name=='merge_right':
+                for k in ('io_cu_half','io_expand_b','io_inc_sphere','io_polyx_w_sel'):
+                    try:return out(k)
+                    except StopIteration:pass
+                raise ValueError('缺少拼接右侧结构')
+            if name=='cell_b':return out('io_cell_b')
+            if name=='lattice_a':
+                try:return param(steps,'cell')['a']
+                except StopIteration:
+                    for k in ('io_ta_sub','io_cu_half'):
+                        try:return param(steps,k)['a']
+                        except StopIteration:pass
+                    raise ValueError('缺少晶格常数')
+            return out(name)
+        def io_summary(kind):
+            if kind=='dimensions':return np.diag(np.array(summary()['cell'])[:,:3])
+            raise ValueError(kind)
+        result=io_command(key,p,previous(),output,io_summary,io_lookup)
+        if isinstance(result, tuple):
+            args, more_files = result
+            files.update(more_files or {})
+        else:
+            args=result
     elif key=='cell':args=cell_args()+[output]
     elif key=='orient':
         if p.get('method')=='保持默认晶胞':args=[previous(),output]

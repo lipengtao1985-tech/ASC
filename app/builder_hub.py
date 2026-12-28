@@ -1,5 +1,5 @@
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,QPushButton,QStackedWidget
-from model_recipes import MODELS
+from model_recipes import MODELS, BY_ID
 
 MAPPED={'unitcell':('保持超胞',{}),'single':('保持超胞',{}),'poly':('三维多晶',{}),'columnar':('柱状多晶',{}),'bicrystal':('双晶粒界面',{}),'slab':('薄膜 / 自由表面',{}),'sphere':('球形颗粒',{}),'wire':('圆柱纳米线',{}),'void':('球形孔洞',{}),'alloy':('保持超胞',{'material':'随机多元素固溶体','species':'Cu Ni','fractions':'90 10'}),'fault':('FCC 层错',{'orientation':'指定立方晶向','axes':'[11-2] [111] [1-10]'}),'strain':('均匀应变',{}),'bilayer':('同晶格异质双层',{}),'official_twin':('FCC (111) 孪晶界',{'species':'Al','a':4.02,'orientation':'指定立方晶向','axes':'[11-2] [111] [1-10]'}),'official_cylinder_pillar':('基底纳米柱',{'species':'Au','a':4.08}),'official_cylinder_array':('纳米柱阵列',{'species':'Au','a':4.08})}
 
@@ -34,5 +34,17 @@ class BuilderHub(QWidget):
                 if route=='unitcell':b.steps[1]['params'].update(nx=1,ny=1,nz=1)
                 if route=='slab':b.steps[1]['params']['nz']=4
             b.refresh_steps(0);b.persist()
-        else:b=self.owner.wizard;b.begin_model(route)
+        else:
+            b=self.owner.wizard
+            meta=BY_ID.get(route) or {}
+            if meta.get('library_only'):
+                b.show_library_entry(route)
+                if meta.get('catalog_status')=='linked' and meta.get('links_model') in BY_ID:
+                    linked=meta['links_model']
+                    idx=self.templates.findData(linked)
+                    if idx>=0:self.templates.setCurrentIndex(idx)
+                    b.focus_model(linked)
+                    b.status.setText('已指向已有模型：'+BY_ID[linked]['title']+'（'+linked+'）。此链接条目本身不构建；如需构建请载入该已有模型。')
+                b.ai_atom_limit=None;self.stack.setCurrentWidget(b);return
+            b.begin_model(route)
         b.ai_atom_limit=None;self.stack.setCurrentWidget(b)
