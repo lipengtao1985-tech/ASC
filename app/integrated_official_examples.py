@@ -173,22 +173,24 @@ CATALOG = [
          package='Atomsk', preferred_engine='Atomsk',
          source_url='https://atomsk.univ-lille.fr/tutorial_polyx_multi.php',
          simulation='需要多节点多晶参数文件与多相晶胞；ASC 现有 io_atomsk_polyx 为单相 Voronoi，本条仅文档。'),
-    dict(id='io_doc_ase_mx2', title='ASE mx2 二维材料（仅文档）', status='documented',
-         package='ASE', preferred_engine='ASE',
-         source_url='https://docs.ase-lib.org/ase/build/build.html',
-         simulation='ase.build.mx2 未接入 ASC 当前适配器，仅文档。'),
-    dict(id='io_doc_ase_nanoribbon', title='ASE graphene_nanoribbon（仅文档）', status='documented',
-         package='ASE', preferred_engine='ASE',
-         source_url='https://docs.ase-lib.org/ase/build/build.html',
-         simulation='ase.build.graphene_nanoribbon 未接入 ASC 适配器，仅文档。'),
-    dict(id='io_doc_ase_cluster', title='ASE cluster 纳米颗粒（仅文档）', status='documented',
-         package='ASE', preferred_engine='ASE',
-         source_url='https://docs.ase-lib.org/ase/cluster.html',
-         simulation='ase.cluster 纳米颗粒模块未接入 ASC 适配器，仅文档。'),
-    dict(id='io_doc_ase_fcc100', title='ASE fcc100 等更多表面（仅文档）', status='documented',
-         package='ASE', preferred_engine='ASE',
+    dict(id='io_ase_mx2', title='ASE mx2：MoS2 二维材料单层', status='structure',
+         package='ASE', preferred_engine='ASE', recipe_engine='ASE',
          source_url='https://docs.ase-lib.org/ase/build/surface.html',
-         simulation='ASC 已接入 ase.build.fcc111；fcc100/bcc/hcp 等表面函数尚未作为独立操作接入，仅文档。'),
+         also=['https://docs.ase-lib.org/ase/build/build.html'],
+         simulation='正常选用本例子时通过 tools 路线调用 ase.build.mx2（ASE，MoS2 2H，4×4×1，真空 10 Å）；不弛豫。'),
+    dict(id='io_ase_nanoribbon', title='ASE graphene_nanoribbon：氢饱和锯齿型石墨烯纳米带', status='structure',
+         package='ASE', preferred_engine='ASE', recipe_engine='ASE',
+         source_url='https://docs.ase-lib.org/ase/build/build.html',
+         simulation='正常选用本例子时通过 tools 路线调用 ase.build.graphene_nanoribbon(2, 6, zigzag, saturated=True)（ASE 官网示例参数）；不弛豫。'),
+    dict(id='io_ase_cluster', title='ASE cluster：FCC Cu 纳米颗粒', status='structure',
+         package='ASE', preferred_engine='ASE', recipe_engine='ASE',
+         source_url='https://docs.ase-lib.org/ase/cluster/cluster.html',
+         simulation='正常选用本例子时通过 tools 路线调用 ase.cluster.cubic.FaceCenteredCubic（ASE 官网示例：Cu，{100}/{110}/{111} 层数 6/9/5，a=3.61 Å）；不弛豫。'),
+    dict(id='io_ase_fcc100', title='ASE fcc100：Cu(100) 表面', status='structure',
+         package='ASE', preferred_engine='ASE', recipe_engine='ASE',
+         source_url='https://docs.ase-lib.org/ase/build/surface.html',
+         also=['https://docs.ase-lib.org/ase/build/build.html'],
+         simulation='正常选用本例子时通过 tools 路线调用 ase.build.fcc100（ASE，Cu 4×4×4，真空 10 Å）；未放置吸附物。bcc/hcp 等其他表面函数仍未接入。'),
     dict(id='io_am_al_screw', title='atomman：Al 螺型位错（NIST 教程）', status='structure',
          package='atomman', preferred_engine='atomman', recipe_engine='Atomsk',
          source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4.9._Dislocation_configurations_generator.html',
@@ -209,6 +211,18 @@ CATALOG = [
          package='ASE', preferred_engine='ASE',
          source_url='https://docs.ase-lib.org/ase/build/build.html',
          simulation='ase.build.molecule 分子库不在 ASC 当前晶体/表面适配器范围内。'),
+    dict(id='io_doc_am_free_surface', title='atomman 自由表面生成（FreeSurface，仅文档）', status='documented',
+         package='atomman', preferred_engine='atomman',
+         source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4.2._Free_surface_generator.html',
+         simulation='atomman.defect.FreeSurface 可按 Miller 指数切出任意晶面自由表面；ASC 的 atomman 适配器目前只有 am_dislocation 与 am_vacancy，未接入 FreeSurface，因此不构建，仅收录官网来源。'),
+    dict(id='io_doc_am_stacking_fault', title='atomman 层错生成（StackingFault，仅文档）', status='documented',
+         package='atomman', preferred_engine='atomman',
+         source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4.3._Stacking_fault_generator.html',
+         simulation='atomman.defect.StackingFault 生成广义层错构型；ASC 未接入该 atomman 类，不构建，仅收录官网来源。ASC 另有 Atomsk 层错例子 io_atomsk_stacking，但那不是 atomman 执行。'),
+    dict(id='io_doc_am_point_defects', title='atomman 间隙、置换与哑铃点缺陷（仅文档）', status='documented',
+         package='atomman', preferred_engine='atomman',
+         source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4.1._Point_defect_generation.html',
+         simulation='官网 4.1 除 vacancy 外还有 interstitial、substitutional、dumbbell；ASC 只接入 am_vacancy（见 io_am_vacancy），其余点缺陷未接入，不构建，仅收录官网来源。'),
     dict(id='io_doc_lmp_minimize', title='LAMMPS minimize 弛豫（仅文档）', status='documented',
          package='LAMMPS', preferred_engine='LAMMPS',
          source_url='https://docs.lammps.org/latest/minimize.html',
@@ -302,6 +316,35 @@ NATIVE_PLANS = {
             {'op': 'am_vacancy', 'target': 'component_1', 'params': {}},
         ],
     },
+    'io_ase_mx2': {
+        'summary': 'ASE 官网 mx2：MoS2 2H 单层（ase.build.mx2）',
+        'operations': [
+            {'op': 'ase_mx2', 'target': 'new',
+             'params': {'formula': 'MoS2', 'kind': '2H', 'size': [4, 4, 1], 'vacuum': 10.0, 'periodic': False}},
+        ],
+    },
+    'io_ase_nanoribbon': {
+        'summary': 'ASE 官网 graphene_nanoribbon：氢饱和锯齿型纳米带（ase.build.graphene_nanoribbon）',
+        'operations': [
+            {'op': 'ase_nanoribbon', 'target': 'new',
+             'params': {'ribbon_n': 2, 'ribbon_m': 6, 'ribbon_type': 'zigzag', 'saturated': True,
+                        'vacuum': 3.0, 'periodic': False}},
+        ],
+    },
+    'io_ase_cluster': {
+        'summary': 'ASE 官网 cluster：FCC Cu 纳米颗粒（ase.cluster.cubic.FaceCenteredCubic）',
+        'operations': [
+            {'op': 'ase_cluster', 'target': 'new',
+             'params': {'element': 'Cu', 'cluster_layers': [6, 9, 5], 'a': 3.61}},
+        ],
+    },
+    'io_ase_fcc100': {
+        'summary': 'ASE 官网 fcc100：Cu(100) 表面（ase.build.fcc100）',
+        'operations': [
+            {'op': 'ase_fcc100', 'target': 'new',
+             'params': {'element': 'Cu', 'size': [4, 4, 4], 'a': 3.615, 'vacuum': 10.0, 'periodic': False}},
+        ],
+    },
     # Honest Atomsk geometry for LAMMPS-concept examples (not LAMMPS create_atoms execution)
     'io_lmp_fcc_box': {
         'summary': 'LAMMPS lattice/create_atoms 概念对应的 FCC 盒子（atomsk_bulk，非 LAMMPS 执行）',
@@ -327,10 +370,15 @@ def register(models, seed, orientation, expand, stage, field, model):
         meta = _meta(key)
         engine_note = ''
         if meta.get('preferred_engine') and meta.get('preferred_engine') != meta.get('recipe_engine'):
-            engine_note = (
-                f" 本菜谱步骤走 {meta.get('recipe_engine', 'Atomsk')}；"
-                f"正常选用本例子时将通过 tools 路线调用 {meta['preferred_engine']}；不再需要单独运行 native_official_runner。"
-            )
+            if meta.get('recipe_engine') == meta.get('preferred_engine'):
+                engine_note = (
+                    f" 正常选用本例子时将通过 tools 路线调用 {meta['preferred_engine']}；不再需要单独运行 native_official_runner。"
+                )
+            else:
+                engine_note = (
+                    f" 本菜谱步骤走 {meta.get('recipe_engine', 'Atomsk')}；"
+                    f"正常选用本例子时将通过 tools 路线调用 {meta['preferred_engine']}；不再需要单独运行 native_official_runner。"
+                )
         caution = (
             f"{meta['package']} 官网例子的缩小尺寸改编；原始教程仍在官网。"
             + meta['simulation']
@@ -562,6 +610,19 @@ def register(models, seed, orientation, expand, stage, field, model):
         'LAMMPS region/create_atoms 球形区域的 Atomsk 等价实现。')
 
 
+    for key, title, note in [
+        ('io_ase_mx2', 'ASE mx2：MoS2 二维材料单层', 'ase.build.mx2 官网二维材料；由 ASE 原生构建。'),
+        ('io_ase_nanoribbon', 'ASE graphene_nanoribbon：氢饱和锯齿型石墨烯纳米带', 'ase.build.graphene_nanoribbon 官网示例；由 ASE 原生构建。'),
+        ('io_ase_cluster', 'ASE cluster：FCC Cu 纳米颗粒', 'ase.cluster.cubic.FaceCenteredCubic 官网示例；由 ASE 原生构建。'),
+        ('io_ase_fcc100', 'ASE fcc100：Cu(100) 表面', 'ase.build.fcc100 官网表面函数；由 ASE 原生构建。'),
+    ]:
+        if key in {m['id'] for m in models}:
+            continue
+        add(key, title,
+            [stage('io_native_ase', '由 ASE 原生构建', '本步骤不调用 Atomsk；选用本例子并执行时，ASC 通过 tools 路线调用 ASE 生成结构。',
+                   source='mode_create.html')],
+            note)
+
     # Enrich already-registered models referenced by linked catalog entries.
     by_model = {m['id']: m for m in models}
     for item in CATALOG:
@@ -593,6 +654,70 @@ def register(models, seed, orientation, expand, stage, field, model):
                    source='option_dislocation.html'),
              wrap],
             'atomman 螺型位错；正常选用时走 native_tools / am_dislocation。')
+
+    register_library_entries(models)
+
+
+LIBRARY_LABELS = {'documented': '仅文档', 'linked': '链接已有模型'}
+
+
+def library_description(item, by_model=None):
+    """Human-readable explanation shown when a documented/linked entry is selected."""
+    status = item.get('status')
+    lines = []
+    if status == 'documented':
+        lines.append('【仅文档】' + item['title'])
+        lines.append('此条目不会构建结构。')
+    elif status == 'linked':
+        target = (by_model or {}).get(item.get('links_model') or '')
+        target_title = target['title'] if target else item.get('links_model')
+        lines.append('【链接已有模型】' + item['title'])
+        lines.append(f"此条目本身不单独构建；对应的已有模型是：{target_title}（{item.get('links_model')}）。请在例子列表中选择该已有模型进行构建。")
+    lines.append('官网来源：' + item['source_url'])
+    for url in item.get('also') or []:
+        lines.append('相关页面：' + url)
+    lines.append('说明：' + item['simulation'])
+    return '\n'.join(lines)
+
+
+def register_library_entries(models):
+    """Expose documented and linked catalog entries in the model library.
+
+    These entries are selectable and described, but they never build a structure.
+    """
+    by_model = {m['id']: m for m in models}
+    present = set(by_model)
+    for item in CATALOG:
+        status = item.get('status')
+        if status not in LIBRARY_LABELS or item['id'] in present:
+            continue
+        label = LIBRARY_LABELS[status]
+        title = item['title'].replace('（仅文档）', '').replace('（仅文档，运行时 I/O）', '')
+        if not title.startswith('【'):
+            title = f'【{label}】' + title
+        entry = dict(
+            id=item['id'],
+            title=title,
+            category=CATEGORY,
+            summary=library_description(item, by_model),
+            caution=('仅文档：ASC 不构建此条目，只展示官网来源与未构建原因。' if status == 'documented'
+                     else '链接已有模型：请改用对应的已有模型构建。'),
+            steps=[],
+            source_url=item['source_url'],
+            package=item['package'],
+            preferred_engine=item.get('preferred_engine'),
+            catalog_status=status,
+            library_only=True,
+            links_model=item.get('links_model'),
+            simulation_status=item['simulation'],
+            reviewed=REVIEWED,
+            catalog_index=INDEX.get(item['package']),
+            has_native_plan=False,
+        )
+        if item.get('also'):
+            entry['also_urls'] = list(item['also'])
+        models.append(entry)
+        present.add(item['id'])
 
 
 def command(key, p, previous, out, summary, lookup):

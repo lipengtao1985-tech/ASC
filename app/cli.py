@@ -217,7 +217,14 @@ def main(argv=None):
             raise SystemExit('unknown example id: ' + example_id)
         project = _make_project(args.output_dir)
         report = run_official_example(example_id, project, engine=args.engine)
-        print(json.dumps({"example": example_id, "success": report.get("success", True), "atom_count": report.get("atom_count"), "project": str(project), "route": report.get("route"), "preferred_engine": report.get("preferred_engine")}, ensure_ascii=False, indent=2))
+        payload = {"example": example_id, "success": report.get("success", True), "atom_count": report.get("atom_count"), "project": str(project), "route": report.get("route"), "preferred_engine": report.get("preferred_engine")}
+        if report.get("route") == "library_only":
+            payload["built"] = False
+            payload["catalog_status"] = report.get("catalog_status")
+            payload["source_url"] = report.get("source_url")
+            payload["links_model"] = report.get("links_model")
+            payload["message"] = report.get("message")
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0 if report.get("success", True) else 1
     try:
         query = _read_query(args)

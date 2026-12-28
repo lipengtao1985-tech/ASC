@@ -406,6 +406,26 @@ def run_official_example(example_id, project, engine=None):
 
     if example_id not in BY_ID:
         raise ValueError('unknown example id: ' + str(example_id))
+    meta = BY_ID[example_id]
+    if meta.get('library_only'):
+        status = meta.get('catalog_status')
+        report = {
+            'success': False,
+            'built': False,
+            'model': example_id,
+            'catalog_status': status,
+            'route': 'library_only',
+            'source_url': meta.get('source_url'),
+            'links_model': meta.get('links_model'),
+            'message': meta.get('summary'),
+            'atom_count': None,
+        }
+        project = Path(project)
+        project.mkdir(parents=True, exist_ok=True)
+        (project / 'cli-execution.json').write_text(
+            json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8'
+        )
+        return report
     if uses_native_tools(example_id):
         prepare_native_tools_project(example_id, project)
         report = run_tools(project)

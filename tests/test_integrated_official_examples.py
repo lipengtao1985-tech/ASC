@@ -24,13 +24,18 @@ def test_structure_recipes_registered_with_source_urls():
         assert any(s["key"] not in {"check", "export"} for s in model["steps"])
 
 
-def test_documented_entries_are_not_models():
+def test_documented_entries_are_visible_library_entries():
     from integrated_official_examples import CATALOG
     from model_recipes import BY_ID
 
     for item in CATALOG:
         if item["status"] == "documented":
-            assert item["id"] not in BY_ID
+            model = BY_ID[item["id"]]
+            assert model.get("library_only") is True
+            assert model.get("catalog_status") == "documented"
+            assert model["title"].startswith("【仅文档】")
+            assert item["source_url"] in model["summary"]
+            assert "不会构建结构" in model["summary"]
 
 
 def _prepare(steps):
@@ -148,7 +153,12 @@ def test_linked_and_documented_catalog_entries():
     assert any(c["id"] == "io_doc_atomsk_frank_loop" for c in documented)
     assert any(c["id"] == "io_doc_ovito_create_particles" for c in documented)
     for item in documented:
-        assert item["id"] not in BY_ID
+        assert BY_ID[item["id"]].get("catalog_status") == "documented"
+    for item in linked:
+        entry = BY_ID[item["id"]]
+        assert entry.get("catalog_status") == "linked"
+        assert entry["title"].startswith("【链接已有模型】")
+        assert item["links_model"] in entry["summary"]
 
 def test_native_tools_helpers_and_am_screw():
     from integrated_official_examples import NATIVE_PLANS, uses_native_tools, native_tools_plan
@@ -168,6 +178,50 @@ def test_ovito_index_url_is_live_docs():
     ovito = [c for c in CATALOG if c["package"] == "OVITO"]
     assert ovito
     assert all("docs.ovito.org" in c["source_url"] for c in ovito)
+
+
+def test_new_ase_structure_examples_have_native_plans():
+    from integrated_official_examples import NATIVE_PLANS, uses_native_tools, CATALOG
+    from model_recipes import BY_ID
+    from tool_planner import validate
+
+    expected = {
+        "io_ase_mx2": "ase_mx2",
+        "io_ase_nanoribbon": "ase_nanoribbon",
+        "io_ase_cluster": "ase_cluster",
+        "io_ase_fcc100": "ase_fcc100",
+    }
+    status = {c["id"]: c["status"] for c in CATALOG}
+    for eid, op in expected.items():
+        assert status[eid] == "structure"
+        assert uses_native_tools(eid)
+        assert BY_ID[eid].get("execution_mode") == "native_tools"
+        assert NATIVE_PLANS[eid]["operations"][0]["op"] == op
+        assert validate(NATIVE_PLANS[eid])
+    for old in ("io_doc_ase_mx2", "io_doc_ase_nanoribbon", "io_doc_ase_cluster", "io_doc_ase_fcc100"):
+        assert old not in status
+
+
+def test_atomman_documented_leftovers_are_listed():
+    from integrated_official_examples import CATALOG
+    ids = {c["id"] for c in CATALOG if c["status"] == "documented"}
+    assert {"io_doc_am_free_surface", "io_doc_am_stacking_fault", "io_doc_am_point_defects"} <= ids
+
+
+def test_library_only_examples_do_not_build(tmp_path=None):
+    import tempfile
+    from pathlib import Path
+    from headless_runner import run_official_example
+
+    for eid, status in (("io_doc_ovito_pipeline", "documented"), ("io_link_atomsk_loop", "linked")):
+        project = Path(tempfile.mkdtemp(prefix="asc12-lib-"))
+        report = run_official_example(eid, project)
+        assert report["success"] is False
+        assert report["built"] is False
+        assert report["catalog_status"] == status
+        assert not list(project.glob("*.lmp"))
+        assert not list(project.glob("*.cfg"))
+
 def load_tests(loader, tests, pattern):
     from unittest_compat import function_suite
     import sys
