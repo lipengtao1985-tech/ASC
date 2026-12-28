@@ -179,17 +179,28 @@ def search(query, limit=5, min_score=0.08):
                 score += 0.45
             elif any(tok.lower() in card['search_blob'].lower() for tok in spec['tokens']):
                 score += 0.12
-        blob_l = card["search_blob"].lower()
+        # Element affinity from id/title only — not generic field help text like "如 Cu 或 Mg".
+        title_l = (card.get("title") or "").lower()
+        id_parts = set(card["id"].lower().replace("-", "_").split("_"))
         for el in elements:
-            if el in blob_l or el in card["id"]:
+            if el in id_parts or re.search(r"(?<![a-z])" + re.escape(el) + r"(?![a-z0-9])", title_l):
                 score += 0.35
-        # Penalize material-specific CAVS examples that conflict with the requested element.
+        # Penalize material-specific examples that conflict with the requested element.
         material_prefix = {
             "cavs_mg": "mg", "cavs_al": "al", "cavs_cu": "cu", "cavs_ni": "ni", "cavs_fe": "fe",
+            "io_atomsk_al": "al", "io_atomsk_fe": "fe", "io_atomsk_si": "si",
+            "io_am_al": "al",
         }
         for prefix, el in material_prefix.items():
             if card["id"].startswith(prefix) and elements and el not in elements:
                 score -= 0.55
+        # Catch io_*_<element>_... / cavs_* patterns such as io_atomsk_al_edge.
+        id_l = card["id"].lower()
+        for part in id_l.replace("-", "_").split("_"):
+            if part in {"al", "mg", "cu", "ni", "fe", "si", "w", "au", "ag"} and elements and part not in elements:
+                if id_l.startswith(("cavs_", "io_", "official_")):
+                    score -= 0.35
+                    break
         if card["id"].startswith(("cavs_", "official_")) and caps:
             score += 0.05
         if card["id"] in {"unitcell", "single"} and caps and not set(caps) <= {"unitcell"}:
@@ -203,8 +214,23 @@ def search(query, limit=5, min_score=0.08):
             "matched_elements": _detected_elements(query),
         })
     ranked.sort(key=lambda c: (-c["score"], c["id"]))
-    return ranked[:limit]
-
+    chosen = ranked[:limit]
+    # When the query asks for multiple capabilities, keep a preferred example for each.
+    if len(caps) >= 2:
+        have = {c["id"] for c in chosen}
+        for cap in caps:
+            if cap == "unitcell":
+                continue
+            preferred = CAPABILITY_TAGS[cap]["ids"]
+            if any(cid in have for cid in preferred):
+                continue
+            for card in ranked:
+                if card["id"] in preferred and card["id"] not in have:
+                    chosen.append(card)
+                    have.add(card["id"])
+                    break
+        chosen.sort(key=lambda c: (-c["score"], c["id"]))
+    return chosen
 
 def _measure(query, labels):
     match = re.search(r"(?:" + labels + r")\s*(?:为|是|=|：|:)?\s*(" + NUMBER + r")\s*" + UNIT, query, re.I)
@@ -362,17 +388,30 @@ def integrate(query, hits=None):
     secondary = []
     if len(caps) >= 2 and uncovered:
         for card in hits[1:]:
-            for cap in uncovered:
+            for cap in list(uncovered):
                 spec = CAPABILITY_TAGS[cap]
                 if card["id"] in spec["ids"]:
                     secondary.append(card)
+                    uncovered = [c for c in uncovered if c != cap]
                     break
-        seen = {primary["id"]}
+        seen = {primary["id"]} | {s["id"] for s in secondary}
+        # If a capability was crowded out of the top hits, pull its preferred card.
+        if uncovered:
+            pool = hits if len(hits) >= 20 else search(query, limit=20)
+            for cap in list(uncovered):
+                preferred = CAPABILITY_TAGS[cap]["ids"]
+                for card in pool:
+                    if card["id"] in preferred and card["id"] not in seen:
+                        secondary.append(card)
+                        seen.add(card["id"])
+                        uncovered = [c for c in uncovered if c != cap]
+                        break
         uniq = []
+        seen2 = {primary["id"]}
         for s in secondary:
-            if s["id"] not in seen:
+            if s["id"] not in seen2:
                 uniq.append(s)
-                seen.add(s["id"])
+                seen2.add(s["id"])
         secondary = uniq
 
     selected = [primary] + secondary

@@ -69,7 +69,7 @@ ASC is an atomistic structure modeling workbench that runs on your own computer.
 - Build solid solutions, vacancies, and interstitial atoms.
 - Insert FCC edge/screw dislocation pairs and glide loops, and construct stacking faults, crack displacement fields, and uniform strain.
 - Join coherent bilayers.
-- Run reduced-size adaptations of the official Atomsk tutorials and the CAVS tutorials.
+- Run reduced-size adaptations of the official Atomsk tutorials and the CAVS tutorials, plus the six-package official example catalog in §16.10 (buildable or linked to existing models).
 - Build from scratch a static composite: a TiB₂ cube, hexagonal prism, or disk embedded in a Cu matrix that contains an edge dislocation.
 - For some requests that spell out the steps, carry out geometry operations such as creation, translation, cropping, and export with ASE and other tools.
 
@@ -1100,7 +1100,7 @@ Adapted from the CAVS/ICME LAMMPS tutorial index. ASC uses Atomsk to generate **
 | Mg HCP bicrystal interface (reduced) (Mg HCP 双晶粒界面（缩小）) | build basic cell → build bicrystal → wrap periodic coordinates → clean overlaps | Mg hcp; default box X / Y / Z 40×40×30 Å; default total rotation of the two grains 30 degrees; default overlap threshold 1.5 Å | Interface energy calculation |
 | Mg HCP single-crystal tensile geometry (Mg HCP 单晶拉伸几何) | build basic cell → expand to target size → apply geometric tensile strain | default repeats 6×6×6; default strain component z; default engineering strain 0.02; default Poisson's ratio 0.0 | MD. This page in the index returned 404 when it was collected; the structure is provided as ordinary HCP Mg |
 
-**Documentation-only entries, 4 in total.** They are registered in the CAVS catalog with status documented, are **not** in the executable model library, and do not appear as runnable build steps:
+**Documentation-only entries, 4 in total.** They are registered in the CAVS catalog with status documented, are **not** in the executable model library, and do not appear as runnable build steps: The six-package official catalog in §16.10 is buildable or linked; do not treat those rows as documentation-only.
 
 - Cu grain boundary (the index points to the Al grain-boundary page). Use the Al Σ5 / grain-boundary examples instead, or build a Cu bicrystal yourself.
 - Polymer chain behavior (documentation)
@@ -1115,6 +1115,86 @@ Adapted from the CAVS/ICME LAMMPS tutorial index. ASC uses Atomsk to generate **
 4. Read the notes for the example. Geometric success does not mean the structure has been relaxed, and it does not mean the original tutorial simulation was performed.
 
 ---
+
+### 16.10 Official examples from six packages (all buildable or linked)
+
+ASC folds tutorials from Atomsk, ASE, OVITO, LAMMPS, pymatgen, and atomman into the built-in example list. They appear in the Modeling Workbench **New project template** drop-down (titles usually mention the package name). The catalog has **45** entries:
+
+| Status | Count | Meaning |
+| --- | --- | --- |
+| structure (buildable) | 38 | Choosing the entry builds a structure; ASC prefers the matching software adapter or Atomsk steps |
+| linked | 7 | An existing ASC model already covers the tutorial; choosing the entry loads that model instead of registering a duplicate recipe |
+
+Earlier releases marked some entries as documentation-only. Those are now buildable; the drop-down **no longer shows a documentation-only tag** for this official catalog. The separate CAVS documentation-only polymer entries in §16.8 are unrelated.
+
+#### How to choose one
+
+1. Open **Modeling Workbench**.
+2. Pick an official-example title in **New project template**.
+3. Click **Load template / New project**, then follow §9, or click **Finish remaining steps**.
+4. Or run by id on the command line (see §22.3):
+
+```text
+python -m app --example io_ase_molecule --json
+python -m app --example io_atomsk_frank_loop -o projects --json
+```
+
+A successful run writes `official-example.json` (id, package, upstream URL, preferred_engine) plus `cli-execution.json` and structure exports.
+
+#### Which software actually builds what
+
+| Package | Role when you choose the example |
+| --- | --- |
+| Atomsk | Runs `atomsk` steps; Frank loop, anisotropic screw, inclusion, and multiphase polycrystal use dedicated Atomsk flows |
+| ASE | Calls `ase.build` / `ase.cluster` / `ase.build.molecule` on the tools route |
+| pymatgen | Calls `pmg_bulk` / `pmg_slab` / `pmg_interface` / `pmg_molecule` |
+| atomman | Calls `am_dislocation` / `am_vacancy` / `am_free_surface` / `am_stacking_fault` / `am_point_defect`, etc. |
+| OVITO | Programmatic particle creation; or ASE-built Cu followed by CNA / OVITO writers for LAMMPS data |
+| LAMMPS | `io_lmp_minimize` really runs LAMMPS minimize; `io_lmp_fcc_box` and `io_lmp_sphere` are conceptual lattice/region examples built as equivalent Atomsk geometry and labeled as such |
+
+Install optional engines as in §5 before expecting pymatgen, atomman, or LAMMPS examples to succeed. Missing engines fail with an explicit message; ASC does not silently substitute another package.
+
+#### Reduced sizes and orientation notes (heavy Atomsk cases)
+
+These follow the upstream tutorial steps but use **smaller** repeats or feature sizes for local checks. Outputs remain unrelaxed starting geometries.
+
+| Example id | What changed versus the upstream page | Atoms in this verification run |
+| --- | --- | --- |
+| `io_atomsk_frank_loop` | Repeats about 8×6×10 and loop radius 6 Å (upstream about 20×14×30 and radius 14 Å); Z orientation changed from `[-110]` to `[1-10]` for a right-handed basis | 2861 Al |
+| `io_atomsk_anisotropic` | Repeats about 8×10×1 (upstream about 20×30×1) | 480 |
+| `io_atomsk_inclusion` | Smaller cell / sphere (about 10×6×6, sphere radius about 5 Å) | 2161 (Al 2132 + Si 29) |
+| `io_atomsk_polyx_multi` | Box about 24³ Å with 4 grains | about 1084 this run (Voronoi seeds can change the count slightly) |
+
+#### Point defects, OVITO export, and LAMMPS minimize
+
+- **atomman point-defect example** (`io_am_point_defects`) currently builds a **dumbbell** (`ptd_type=db`). On a 3×3×3 Al cell the atom count goes from 108 to **109**. The same `am_point_defect` adapter can switch `ptd_type` for interstitial or substitutional defects; those are not separate catalog rows.
+- **OVITO export example** (`io_ovito_export`): ASE first builds a small Cu cell (32 atoms in this run), then ASC exports several formats. File headers show the **XYZ (`export-1.xyz`) is ASE extended XYZ**, while the **LAMMPS data (`export-2.lmp`) is written by OVITO** (“written by OVITO Pro …”). Do not describe both files as coming from the same writer.
+- **OVITO pipeline example** (`io_ovito_pipeline`): ASE builds Cu (108 atoms), then OVITO runs Common Neighbor Analysis without rewriting coordinates.
+- **OVITO create-particles example** (`io_ovito_create_particles`): 108 Cu atoms in this run.
+- **LAMMPS minimize** (`io_lmp_minimize`): ASE builds non-periodic Cu (108 atoms), then ASC’s verified `relax_interface` template with `Cu_u3.eam` runs `minimize 1.0e-8 1.0e-6 1000 10000`. This run lowered the energy from about **-323.69** to **-326.70**. **Stopping criterion = energy tolerance**; the recorded max force was about **0.000686**, so the **1e-6 force tolerance was not met** (`force_tolerance_met: false`). The input data file is written via OVITO; the result is read back and written again via OVITO.
+
+#### Other command-line `--example` results from this verification
+
+| Example id | Engine / operation | Atoms | Composition |
+| --- | --- | --- | --- |
+| `io_ase_molecule` | ASE `ase_molecule` | 3 | H2 O1 |
+| `io_pmg_molecule` | pymatgen `pmg_molecule` | 3 | H2 O1 |
+| `io_am_free_surface` | atomman `am_free_surface` | 96 | Al |
+| `io_am_stacking_fault` | atomman `am_stacking_fault` | 96 | Al |
+| `io_ase_bulk_cu` | ASE `ase_crystal` | 108 | Cu |
+| `io_ase_mx2` | ASE `ase_mx2` | 48 | Mo16 S32 |
+| `io_pmg_spacegroup_cu` | pymatgen `pmg_bulk` | 32 | Cu |
+| `io_am_al_edge` | atomman `am_dislocation` | 2520 | Al |
+| `io_atomsk_al_edge` | Atomsk | 1152 | — |
+| `io_atomsk_si_sphere` | Atomsk | 99 | — |
+
+Linked rows (`io_link_*`) open the existing models already documented in §§16.1–16.7 (twin, pillars, bicrystal, glide loop, graphene, nanotube).
+
+#### Honest limits
+
+- Upstream MD, energy scans, and interactive visualization scripts do not run just because you selected an example—only the wired build / analysis / minimize steps do.
+- LAMMPS lattice/region **concept** examples do not pretend to have executed LAMMPS `create_atoms`; the entry text states the Atomsk equivalent geometry.
+- Reduced-size examples do **not** reproduce upstream default atom counts, radii, or grain counts; read each entry’s caution / simulation notes before comparing to the official page.
 
 ## 17. Particle shapes and Cu–TiB₂ static composite models
 
@@ -1599,6 +1679,7 @@ usage: asc [-h] [-f FILE] [-o OUTPUT_DIR] [--engine ENGINE] [--plan-only]
 | `-o` / `--output-dir` | Create a new timestamped project starting with `cli_` inside this folder |
 | `--engine` | Path to the Atomsk executable |
 | `--plan-only` | Plan only, do not execute |
+| `--example ID` | Build an official example by id (see §16.10); writes `official-example.json` on success |
 | `--json` | Print a JSON summary at the end |
 | `-h` / `--help` | Show help |
 
@@ -1973,6 +2054,8 @@ Do not submit or upload credentials, private projects, model weights, personal s
 ---
 
 ## 28. What this manual verified
+
+This round also verified §16.10: the installed CLI `--example` path built all 13 formerly documentation-only official examples plus several ASE/pymatgen/atomman/Atomsk examples; 109 unit tests passed. Mouse-driven GUI runs of those official examples were not re-tested here.
 
 - Checked: interface labels, buttons, example titles, parameters, defaults, ranges, command-line options, and error messages, all against the current public source `dba29da`.
 - Tested: the command-line results marked "tested" in sections 12, 13, 14, 15, 17, 21, 22, 23, and 25, run on Linux with Python 3.13, Atomsk b0.13.1, and no Ollama/LM Studio. Command-line results on Windows and macOS should be the same, but were not run on those systems for this revision.

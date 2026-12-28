@@ -67,7 +67,7 @@ ASC 是在本机运行的原子结构建模工作台。它把 Atomsk 等建模�
 - 建立固溶体、空位、间隙原子；
 - 植入 FCC 刃型/螺型位错对、滑移位错环，构造层错、裂纹位移场、均匀应变；
 - 拼接共格双层；
-- 运行官网教程和 CAVS 教程改编的缩小尺寸例子；
+- 运行官网教程和 CAVS 教程改编的缩小尺寸例子，以及第 16.10 节六款软件官网例子目录（可构建或链接到已有模型）；
 - 从零构建含刃型位错的 Cu 基体中嵌入 TiB₂ 立方、六棱柱或盘状颗粒的静态复合模型；
 - 对部分明确写出步骤的请求，用 ASE 等工具做创建、平移、裁剪、导出等几何操作。
 
@@ -367,7 +367,7 @@ DXA 窗口说明：**分析完整结构；请选择基体晶格。DXA 不直接�
 
 ### 9.1 界面组成
 
-- 顶部：**新工程模板：** 下拉框，第一项是 **自定义 · 五步建模**，其后按模型库顺序列出全部内置例子；按钮 **载入模板 / 新建工程**。
+- 顶部：**新工程模板：** 下拉框，第一项是 **自定义 · 五步建模**，其后按模型库顺序列出全部内置例子（含第 16.10 节六款软件官网例子与链接条目）；按钮 **载入模板 / 新建工程**。
 - 中间：步骤列表，每行形如 `01  建立基础晶胞   · 待执行`。状态文字有：**待执行**、**执行中**、**已完成**、**失败**、**需重算**、**已停止**。
 - 中间下方：当前步骤标题（**第 N 步 · 步骤标题**）、步骤说明、参数表单。参数不合法时，表单下方显示红色错误。
 - 按钮：**应用参数**、**本步官方说明**、**执行下一步**、**连续完成剩余步骤**、**停止**、**打开工程目录**。
@@ -1106,6 +1106,86 @@ ASC 不会把未声明的直径、长度、晶粒数或盒长悄悄写成“你�
 
 ---
 
+### 16.10 六款软件官网例子目录（全部可构建或可链接）
+
+ASC 把 Atomsk、ASE、OVITO、LAMMPS、pymatgen、atomman 的官网教程整理进内置例子，并出现在建模工作台 **新工程模板** 下拉框中（界面标题通常带「Atomsk 官网」「ASE …」「pymatgen…」「atomman…」「OVITO…」「LAMMPS…」等字样）。目录合计 **45** 条：
+
+| 状态 | 条数 | 含义 |
+| --- | --- | --- |
+| structure（可构建） | 38 | 选用后会真正生成结构；优先调用对应软件的适配器或 Atomsk 步骤 |
+| linked（链接已有模型） | 7 | 官网教程已有 ASC 内置模型覆盖，选用时载入对应已有模型，不重复注册菜谱 |
+
+原先若干条曾标为「仅文档、不能构建」。当前版本已全部改为可构建；下拉框中 **不再出现【仅文档】** 标签。CAVS 目录里另有 4 条「仅文档」聚合物相关条目（见 16.8），与本节官网例子无关。
+
+#### 怎样选用
+
+1. 打开 **建模工作台**。
+2. 在 **新工程模板** 下拉框中按标题选择官网例子（或链接条目）。
+3. 点击 **载入模板 / 新建工程**，再按第 9 节逐步执行，或点 **连续完成剩余步骤**。
+4. 命令行也可直接指定例子 id（见 22.3）：
+
+```text
+python -m app --example io_ase_molecule --json
+python -m app --example io_atomsk_frank_loop -o projects --json
+```
+
+成功时工程目录会出现 `official-example.json`（记录 id、软件包、官网 URL、preferred_engine），以及 `cli-execution.json` / 结构导出文件。
+
+#### 按软件包：谁真正构建
+
+| 软件包 | 正常选用时实际调用 |
+| --- | --- |
+| Atomsk | `atomsk` 步骤；Frank 环、各向异性位错、夹杂、多相多晶等为专用 Atomsk 流程 |
+| ASE | `ase.build` / `ase.cluster` / `ase.build.molecule` 等，经 tools 路线 |
+| pymatgen | `pmg_bulk` / `pmg_slab` / `pmg_interface` / `pmg_molecule` |
+| atomman | `am_dislocation` / `am_vacancy` / `am_free_surface` / `am_stacking_fault` / `am_point_defect` 等 |
+| OVITO | 程序化建粒子；或 ASE 建结构后做 CNA / 经 OVITO 写出 LAMMPS data |
+| LAMMPS | `io_lmp_minimize` 真正调用 LAMMPS minimize；`io_lmp_fcc_box` 与 `io_lmp_sphere` 为官网 lattice/region **概念**例子，ASC 用 Atomsk 生成等价几何并已在条目说明中标明 |
+
+需要 pymatgen、atomman、LAMMPS 时，请先按第 5 节安装可选依赖；未安装时对应例子会失败并提示缺少引擎，而不是静默换成别的软件冒充完成。
+
+#### 缩小尺寸与取向说明（Atomsk 高成本例子）
+
+下列例子按官网步骤生成，但为便于本机快速验证，**故意缩小**了扩胞或特征尺寸。输出仍是初始几何，需要后续弛豫与缺陷分析。
+
+| 例子 id | 缩小与改动 | 本轮命令行实测原子数 |
+| --- | --- | --- |
+| `io_atomsk_frank_loop` | 扩胞约 8×6×10、环半径 6 Å（官网约 20×14×30、半径约 14 Å）；为满足右手系，Z 晶向由官网 `[-110]` 改为 `[1-10]` | 2861（Al） |
+| `io_atomsk_anisotropic` | 扩胞约 8×10×1（官网约 20×30×1） | 480 |
+| `io_atomsk_inclusion` | 扩胞/球半径缩小（约 10×6×6，球半径约 5 Å） | 2161（Al 2132 + Si 29） |
+| `io_atomsk_polyx_multi` | 盒子约 24³ Å、4 个晶粒 | 本轮约 1084（晶粒随机，原子数可能略变） |
+
+#### 点缺陷、OVITO 导出与 LAMMPS 最小化（重要细节）
+
+- **atomman 点缺陷例子**（`io_am_point_defects`）当前做成 **哑铃（dumbbell，`ptd_type=db`）**：3×3×3 Al 超胞实测由 108 个原子变为 **109** 个原子。同一适配器 `am_point_defect` 也可改 `ptd_type` 做间隙或置换；本目录没有再各建一条单独例子。
+- **OVITO 导出例子**（`io_ovito_export`）：先用 ASE 生成缩小 Cu（本轮 32 原子），再导出多种格式。实测文件头显示：**XYZ（`export-1.xyz`）由 ASE 扩展 XYZ 写出**；**LAMMPS data（`export-2.lmp`）文件头为 “written by OVITO Pro …”**，即经 OVITO 写出路径。不要把两种格式都说成同一种写出器。
+- **OVITO 流水线例子**（`io_ovito_pipeline`）：ASE 生成 Cu（本轮 108 原子）后，OVITO 做 Common Neighbor Analysis；分析不改写原子坐标。
+- **OVITO 程序化创建粒子**（`io_ovito_create_particles`）：本轮生成 108 个 Cu 原子。
+- **LAMMPS minimize**（`io_lmp_minimize`）：ASE 先生成非周期 Cu（本轮 108 原子），再用 ASC 已核验的 `relax_interface` 模板与 `Cu_u3.eam` 势函数执行 `minimize 1.0e-8 1.0e-6 1000 10000`。本轮实测能量约从 **-323.69** 降到 **-326.70**；**停止判据为能量容差（energy tolerance）**；记录的最大力约 **0.000686**，**未达到** 1e-6 的力容差（`force_tolerance_met: false`）。输入 data 经 OVITO 写出，结果 data 再经 OVITO 回读写出。
+
+#### 其他实测可构建结果（命令行 `--example`）
+
+| 例子 id | 引擎 / 操作 | 原子数 | 组成（如有） |
+| --- | --- | --- | --- |
+| `io_ase_molecule` | ASE `ase_molecule` | 3 | H2 O1 |
+| `io_pmg_molecule` | pymatgen `pmg_molecule` | 3 | H2 O1 |
+| `io_am_free_surface` | atomman `am_free_surface` | 96 | Al |
+| `io_am_stacking_fault` | atomman `am_stacking_fault` | 96 | Al |
+| `io_ase_bulk_cu` | ASE `ase_crystal` | 108 | Cu |
+| `io_ase_mx2` | ASE `ase_mx2` | 48 | Mo16 S32 |
+| `io_pmg_spacegroup_cu` | pymatgen `pmg_bulk` | 32 | Cu |
+| `io_am_al_edge` | atomman `am_dislocation` | 2520 | Al |
+| `io_atomsk_al_edge` | Atomsk | 1152 | — |
+| `io_atomsk_si_sphere` | Atomsk | 99 | — |
+
+链接条目（`io_link_*`）选用后进入对应已有模型（如孪晶 `official_twin`、纳米柱、双晶、滑移环、石墨烯、纳米管），步骤与第 16.1–16.7 节已有模型一致。
+
+#### 诚实边界
+
+- 官网 MD、能量扫描、可视化交互脚本不会因选了例子就自动跑完；只有 ASC 已接线的构建/分析/最小化步骤会执行。
+- LAMMPS 的 lattice/region **概念**例子不会假装执行了 LAMMPS `create_atoms`；条目说明里写明了 Atomsk 等价几何。
+- 缩小尺寸例子的原子数、环半径、晶粒数 **不等于** 官网原文默认值；对照官网时请先读本条目的 caution / simulation 说明。
+
 ## 17. 颗粒形状与 Cu–TiB₂ 静态复合模型
 
 ### 17.1 可用的颗粒形状
@@ -1585,6 +1665,7 @@ usage: asc [-h] [-f FILE] [-o OUTPUT_DIR] [--engine ENGINE] [--plan-only]
 | `-o` / `--output-dir` | 在该目录下新建以 `cli_` 开头的时间戳工程 |
 | `--engine` | Atomsk 可执行文件路径 |
 | `--plan-only` | 只规划，不执行 |
+| `--example ID` | 按官网例子 id 直接构建（见 16.10）；成功时写出 `official-example.json` |
 | `--json` | 结束时打印 JSON 摘要 |
 | `-h` / `--help` | 显示帮助 |
 
@@ -1894,7 +1975,7 @@ Cu 空位 超胞 4×4×4 删除1个空位
 - 过小的扩胞可能裁掉请求的纳米线半径。
 - 未指定的隔离真空可能沿用例子默认值，并应记为假设。
 - Cu–TiB₂ 和许多例子的输出是静态、未弛豫结构。
-- CAVS 仅文档条目不会自动建成结构。
+- CAVS 仅文档条目不会自动建成结构。六款软件官网例子目录（16.10）中原先不能构建的条目现已可构建；不要再把它们当成仅文档。
 - 公开源码预览需要自行安装 Python 3.11 和依赖，不是单文件安装包。
 - 输入框提示文字提到未指定项采用例子默认值，但缺关键尺寸的确定性请求会追问。
 - 不要用本机安装版的 `paths.py` 覆盖公开仓库中的 `paths.py`。
@@ -1957,6 +2038,8 @@ Cu 空位 超胞 4×4×4 删除1个空位
 ---
 
 ## 28. 本手册的验证范围
+
+本轮补充验证了第 16.10 节官网例子：安装版命令行 `--example` 对原先不能构建的 13 条以及若干 ASE/pymatgen/atomman/Atomsk 例子全部成功；unittest 109 项通过。图形界面里用鼠标点选官网例子并逐步执行，本轮未测。
 
 - 已核对：界面标签、按钮、例子标题、参数、默认值、范围、命令行参数、错误提示，均对照当前公开源码 `dba29da`。
 - 已实测：第 12、13、14、15、17、21、22、23、25 节中标注“实测”的命令行结果，在 Linux、Python 3.13、Atomsk b0.13.1、未启动 Ollama/LM Studio 的条件下运行。Windows 和 macOS 上的命令行结果应相同，但本轮未在这两个系统上运行。
