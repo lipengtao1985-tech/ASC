@@ -150,8 +150,8 @@ def test_linked_and_documented_catalog_entries():
         assert item.get("links_model") in BY_ID
         assert item["source_url"].startswith("http")
     documented = [c for c in CATALOG if c["status"] == "documented"]
-    assert any(c["id"] == "io_doc_atomsk_frank_loop" for c in documented)
-    assert any(c["id"] == "io_doc_ovito_create_particles" for c in documented)
+    # Former documented tutorials were converted to buildable structure examples.
+    assert not any(c["id"].startswith("io_doc_") for c in CATALOG)
     for item in documented:
         assert BY_ID[item["id"]].get("catalog_status") == "documented"
     for item in linked:
@@ -159,6 +159,10 @@ def test_linked_and_documented_catalog_entries():
         assert entry.get("catalog_status") == "linked"
         assert entry["title"].startswith("【链接已有模型】")
         assert item["links_model"] in entry["summary"]
+    for eid in ("io_atomsk_frank_loop", "io_ovito_create_particles", "io_am_free_surface", "io_lmp_minimize"):
+        assert eid in BY_ID
+        assert BY_ID[eid].get("library_only") is not True
+        assert BY_ID[eid].get("catalog_status") != "documented"
 
 def test_native_tools_helpers_and_am_screw():
     from integrated_official_examples import NATIVE_PLANS, uses_native_tools, native_tools_plan
@@ -202,10 +206,15 @@ def test_new_ase_structure_examples_have_native_plans():
         assert old not in status
 
 
-def test_atomman_documented_leftovers_are_listed():
-    from integrated_official_examples import CATALOG
-    ids = {c["id"] for c in CATALOG if c["status"] == "documented"}
-    assert {"io_doc_am_free_surface", "io_doc_am_stacking_fault", "io_doc_am_point_defects"} <= ids
+def test_atomman_former_documented_are_buildable():
+    from integrated_official_examples import CATALOG, NATIVE_PLANS, uses_native_tools
+    from model_recipes import BY_ID
+    for eid in ("io_am_free_surface", "io_am_stacking_fault", "io_am_point_defects"):
+        assert eid in {c["id"] for c in CATALOG if c["status"] == "structure"}
+        assert uses_native_tools(eid)
+        assert eid in NATIVE_PLANS
+        assert eid in BY_ID
+        assert BY_ID[eid].get("library_only") is not True
 
 
 def test_library_only_examples_do_not_build(tmp_path=None):
@@ -213,7 +222,8 @@ def test_library_only_examples_do_not_build(tmp_path=None):
     from pathlib import Path
     from headless_runner import run_official_example
 
-    for eid, status in (("io_doc_ovito_pipeline", "documented"), ("io_link_atomsk_loop", "linked")):
+    # Linked entries remain library-only; documented tutorials were converted to buildable.
+    for eid, status in (("io_link_atomsk_loop", "linked"),):
         project = Path(tempfile.mkdtemp(prefix="asc12-lib-"))
         report = run_official_example(eid, project)
         assert report["success"] is False
@@ -227,3 +237,34 @@ def load_tests(loader, tests, pattern):
     import sys
 
     return function_suite(sys.modules[__name__])
+
+
+def test_former_documented_examples_are_buildable():
+    from integrated_official_examples import CATALOG, NATIVE_PLANS, uses_native_tools
+    from model_recipes import BY_ID
+    from tool_planner import validate
+
+    converted = {
+        "io_atomsk_frank_loop": False,
+        "io_atomsk_anisotropic": False,
+        "io_atomsk_inclusion": False,
+        "io_atomsk_polyx_multi": False,
+        "io_ovito_pipeline": True,
+        "io_ovito_export": True,
+        "io_ovito_create_particles": True,
+        "io_pmg_molecule": True,
+        "io_ase_molecule": True,
+        "io_am_free_surface": True,
+        "io_am_stacking_fault": True,
+        "io_am_point_defects": True,
+        "io_lmp_minimize": True,
+    }
+    status = {c["id"]: c["status"] for c in CATALOG}
+    for eid, native in converted.items():
+        assert status[eid] == "structure"
+        assert eid in BY_ID
+        assert BY_ID[eid].get("library_only") is not True
+        assert uses_native_tools(eid) is native
+        if native:
+            assert eid in NATIVE_PLANS
+            assert validate(NATIVE_PLANS[eid])

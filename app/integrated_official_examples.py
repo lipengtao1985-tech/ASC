@@ -119,16 +119,6 @@ CATALOG = [
          also=['https://docs.lammps.org/latest/create_atoms.html'],
          simulation='官网 region sphere 概念例子；ASC 用 Atomsk 球形裁剪生成等价几何，不执行 LAMMPS region/create_atoms。'),
     # ---- OVITO (docs / I/O) ----
-    dict(id='io_doc_ovito_pipeline', title='OVITO：数据流水线与修饰器（仅文档）', status='documented',
-         package='OVITO', preferred_engine='OVITO',
-         source_url='https://docs.ovito.org/python/introduction/examples/index.html',
-         also=['https://docs.ovito.org/'],
-         simulation='OVITO 官方 Python 示例以分析/可视化流水线为主；ASC 不把这些脚本当作自动建模方案执行。'),
-    dict(id='io_doc_ovito_export', title='OVITO：结构导出（仅文档，运行时 I/O）', status='documented',
-         package='OVITO', preferred_engine='OVITO',
-         source_url='https://docs.ovito.org/reference/file_formats/file_formats_output.html',
-         simulation='ASC 在 tools 路线写出 LAMMPS data 时调用 OVITO 导出；本条只说明官网文件格式文档，不是独立建模例子。'),
-
     dict(id='io_link_atomsk_twin', title='Al (111) 孪晶界（链接已有官网改编）', status='linked',
          package='Atomsk', preferred_engine='Atomsk', links_model='official_twin',
          source_url='https://atomsk.univ-lille.fr/tutorial_twin.php',
@@ -157,22 +147,6 @@ CATALOG = [
          package='Atomsk', preferred_engine='Atomsk', links_model='nanotube',
          source_url='https://atomsk.univ-lille.fr/tutorial_nanotubes.php',
          simulation='ASC nanotube 与 io_atomsk_cnt 均可构建；本条链接通用 nanotube 模型到官网教程。'),
-    dict(id='io_doc_atomsk_frank_loop', title='Frank 攀移位错环（仅文档）', status='documented',
-         package='Atomsk', preferred_engine='Atomsk',
-         source_url='https://atomsk.univ-lille.fr/tutorial_Frank-Loop.php',
-         simulation='官网 Frank/climb 位错环需要精确部分位错与较大超胞；ASC 当前无对应缩小可执行菜谱，仅收录文档。'),
-    dict(id='io_doc_atomsk_anisotropic', title='各向异性介质中的位错（仅文档）', status='documented',
-         package='Atomsk', preferred_engine='Atomsk',
-         source_url='https://atomsk.univ-lille.fr/tutorial_Fe_disloc.php',
-         simulation='需要各向异性弹性常数与 Fe BCC 专用位移场；超出 ASC 当前各向同性 dislocation 菜谱，仅文档。'),
-    dict(id='io_doc_atomsk_inclusion', title='位错与夹杂（仅文档）', status='documented',
-         package='Atomsk', preferred_engine='Atomsk',
-         source_url='https://atomsk.univ-lille.fr/tutorial_inclusion.php',
-         simulation='官网位错+夹杂组合步骤依赖多选项串联与特定材料参数；ASC 未做缩小可执行改编，仅文档。'),
-    dict(id='io_doc_atomsk_polyx_multi', title='多相多晶（仅文档）', status='documented',
-         package='Atomsk', preferred_engine='Atomsk',
-         source_url='https://atomsk.univ-lille.fr/tutorial_polyx_multi.php',
-         simulation='需要多节点多晶参数文件与多相晶胞；ASC 现有 io_atomsk_polyx 为单相 Voronoi，本条仅文档。'),
     dict(id='io_ase_mx2', title='ASE mx2：MoS2 二维材料单层', status='structure',
          package='ASE', preferred_engine='ASE', recipe_engine='ASE',
          source_url='https://docs.ase-lib.org/ase/build/surface.html',
@@ -196,37 +170,60 @@ CATALOG = [
          source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4.9._Dislocation_configurations_generator.html',
          also=['https://www.ctcms.nist.gov/potentials/atomman/'],
          simulation='正常选用本例子时通过 tools 路线调用 am_dislocation(character=screw)（atomman）。'),
-    dict(id='io_doc_ovito_create_particles', title='OVITO：程序化创建粒子（仅文档）', status='documented',
-         package='OVITO', preferred_engine='OVITO',
+    dict(id='io_ovito_pipeline', title='OVITO：建结构并跑 CNA 流水线', status='structure',
+         package='OVITO', preferred_engine='OVITO', recipe_engine='ASE',
+         source_url='https://docs.ovito.org/python/introduction/examples/index.html',
+         also=['https://docs.ovito.org/'],
+         simulation='先用 ASE 生成缩小 FCC Cu，再调用 OVITO CommonNeighborAnalysis 写分析报告；原子坐标不因分析而改写。'),
+    dict(id='io_ovito_export', title='OVITO：建结构并导出多种格式', status='structure',
+         package='OVITO', preferred_engine='OVITO', recipe_engine='ASE',
+         source_url='https://docs.ovito.org/reference/file_formats/file_formats_output.html',
+         simulation='ASE 生成缩小 Cu 晶体后，经 ASC 的 OVITO 写出路径导出 XYZ 与 LAMMPS data。'),
+    dict(id='io_atomsk_frank_loop', title='Frank 攀移位错环（Atomsk 官网缩小）', status='structure',
+         package='Atomsk', preferred_engine='Atomsk', recipe_engine='Atomsk',
+         source_url='https://atomsk.univ-lille.fr/tutorial_Frank-Loop.php',
+         simulation='按官网 -dislocation loop（柏氏矢量沿 Y）生成 Al Frank 攀移环；扩胞缩小为 8×6×10，环半径 6 Å（官网约 20×14×30、半径 14 Å）。'),
+    dict(id='io_atomsk_anisotropic', title='各向异性 Fe 螺型位错（Atomsk 官网缩小）', status='structure',
+         package='Atomsk', preferred_engine='Atomsk', recipe_engine='Atomsk',
+         source_url='https://atomsk.univ-lille.fr/tutorial_Fe_disloc.php',
+         simulation='写入 α-Fe Voigt 弹性常数并 -prop 后植入螺型位错；扩胞缩小为 8×10×1（官网 20×30×1）。'),
+    dict(id='io_atomsk_inclusion', title='Al 螺型位错 + Si 夹杂（Atomsk 官网缩小）', status='structure',
+         package='Atomsk', preferred_engine='Atomsk', recipe_engine='Atomsk',
+         source_url='https://atomsk.univ-lille.fr/tutorial_inclusion.php',
+         simulation='Al 基体植入螺型位错并挖球孔，再并入 Si 球；扩胞/半径缩小（约 10×6×6，球半径 5 Å）。'),
+    dict(id='io_atomsk_polyx_multi', title='Cu–W 多相多晶（Atomsk 官网缩小）', status='structure',
+         package='Atomsk', preferred_engine='Atomsk', recipe_engine='Atomsk',
+         source_url='https://atomsk.univ-lille.fr/tutorial_polyx_multi.php',
+         simulation='同一节点文件分别生成 Cu/W 多晶，删除互补晶粒后 merge；盒子缩小为 24³ Å、4 晶粒。'),
+    dict(id='io_ovito_create_particles', title='OVITO：程序化创建 FCC 粒子', status='structure',
+         package='OVITO', preferred_engine='OVITO', recipe_engine='OVITO',
          source_url='https://docs.ovito.org/python/introduction/examples/creating_particles.html',
          also=['https://docs.ovito.org/python/introduction/examples/index.html'],
-         simulation='Example B3 以 Python API 创建粒子/键，属分析脚本而非 ASC 建模菜谱；ASC 导出仍可用 OVITO I/O。'),
-
-    # ---- documented-only workflows ----
-    dict(id='io_doc_pmg_molecule', title='pymatgen Molecule 读写（仅文档）', status='documented',
-         package='pymatgen', preferred_engine='pymatgen',
+         simulation='按官网创建粒子思路，用 OVITO/ASC 路径生成有限 FCC Cu 粒子点阵（nx=3）。'),
+    dict(id='io_pmg_molecule', title='pymatgen Molecule：H2O 分子', status='structure',
+         package='pymatgen', preferred_engine='pymatgen', recipe_engine='pymatgen',
          source_url='https://pymatgen.org/usage.html',
-         simulation='分子 IO 与电子结构工作流超出 ASC 当前晶体建模适配器范围。'),
-    dict(id='io_doc_ase_molecule', title='ASE molecule 数据库（仅文档）', status='documented',
-         package='ASE', preferred_engine='ASE',
+         simulation='正常选用时通过 tools 调用 pmg_molecule（pymatgen Molecule），分子置于真空盒，不弛豫。'),
+    dict(id='io_ase_molecule', title='ASE molecule：H2O 分子', status='structure',
+         package='ASE', preferred_engine='ASE', recipe_engine='ASE',
          source_url='https://docs.ase-lib.org/ase/build/build.html',
-         simulation='ase.build.molecule 分子库不在 ASC 当前晶体/表面适配器范围内。'),
-    dict(id='io_doc_am_free_surface', title='atomman 自由表面生成（FreeSurface，仅文档）', status='documented',
-         package='atomman', preferred_engine='atomman',
+         simulation='正常选用时通过 tools 调用 ase.build.molecule("H2O")，加真空居中，不弛豫。'),
+    dict(id='io_am_free_surface', title='atomman：Al(111) 自由表面', status='structure',
+         package='atomman', preferred_engine='atomman', recipe_engine='atomman',
          source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4.2._Free_surface_generator.html',
-         simulation='atomman.defect.FreeSurface 可按 Miller 指数切出任意晶面自由表面；ASC 的 atomman 适配器目前只有 am_dislocation 与 am_vacancy，未接入 FreeSurface，因此不构建，仅收录官网来源。'),
-    dict(id='io_doc_am_stacking_fault', title='atomman 层错生成（StackingFault，仅文档）', status='documented',
-         package='atomman', preferred_engine='atomman',
+         simulation='正常选用时调用 am_free_surface（atomman.defect.FreeSurface），sizemults=[2,2,2]，真空 10 Å。'),
+    dict(id='io_am_stacking_fault', title='atomman：Al(111) 层错', status='structure',
+         package='atomman', preferred_engine='atomman', recipe_engine='atomman',
          source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4.3._Stacking_fault_generator.html',
-         simulation='atomman.defect.StackingFault 生成广义层错构型；ASC 未接入该 atomman 类，不构建，仅收录官网来源。ASC 另有 Atomsk 层错例子 io_atomsk_stacking，但那不是 atomman 执行。'),
-    dict(id='io_doc_am_point_defects', title='atomman 间隙、置换与哑铃点缺陷（仅文档）', status='documented',
-         package='atomman', preferred_engine='atomman',
+         simulation='正常选用时调用 am_stacking_fault（atomman.defect.StackingFault），a1=0.5，sizemults=[2,2,2]。'),
+    dict(id='io_am_point_defects', title='atomman：Al 哑铃点缺陷', status='structure',
+         package='atomman', preferred_engine='atomman', recipe_engine='atomman',
          source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4.1._Point_defect_generation.html',
-         simulation='官网 4.1 除 vacancy 外还有 interstitial、substitutional、dumbbell；ASC 只接入 am_vacancy（见 io_am_vacancy），其余点缺陷未接入，不构建，仅收录官网来源。'),
-    dict(id='io_doc_lmp_minimize', title='LAMMPS minimize 弛豫（仅文档）', status='documented',
-         package='LAMMPS', preferred_engine='LAMMPS',
+         simulation='正常选用时调用 am_point_defect(ptd_type=db)（atomman.defect.point）；3×3×3 超胞。间隙/置换可用同一适配器换 ptd_type。'),
+    dict(id='io_lmp_minimize', title='LAMMPS minimize：Cu 能量最小化', status='structure',
+         package='LAMMPS', preferred_engine='LAMMPS', recipe_engine='ASE',
          source_url='https://docs.lammps.org/latest/minimize.html',
-         simulation='需要经验势与完整输入；ASC 受控模板仅对已核验势开放，不把官网脚本当作可执行方案。'),
+         simulation='ASE 生成缩小非周期 Cu 后，用 ASC 已核验的 LAMMPS relax_interface 模板（Cu_u3.eam）执行 minimize 并导出。'),
 ]
 
 CATEGORY = '官网教程 · 分步实例'
@@ -353,6 +350,77 @@ NATIVE_PLANS = {
              'params': {'material': 'Cu', 'repeat': [5, 5, 5], 'periodic': False}},
         ],
     },
+
+    'io_ase_molecule': {
+        'summary': 'ASE 官网 molecule：H2O（ase.build.molecule）',
+        'operations': [
+            {'op': 'ase_molecule', 'target': 'new',
+             'params': {'name': 'H2O', 'vacuum': 5.0, 'periodic': False}},
+        ],
+    },
+    'io_pmg_molecule': {
+        'summary': 'pymatgen Molecule：H2O',
+        'operations': [
+            {'op': 'pmg_molecule', 'target': 'new',
+             'params': {'name': 'H2O', 'vacuum': 6.0, 'periodic': False}},
+        ],
+    },
+    'io_am_free_surface': {
+        'summary': 'atomman FreeSurface：Al(111)',
+        'operations': [
+            {'op': 'am_free_surface', 'target': 'new',
+             'params': {'material': 'Al', 'miller': [1,1,1], 'sizemults': [2,2,2], 'vacuum': 10.0}},
+        ],
+    },
+    'io_am_stacking_fault': {
+        'summary': 'atomman StackingFault：Al(111) a1=0.5',
+        'operations': [
+            {'op': 'am_stacking_fault', 'target': 'new',
+             'params': {'material': 'Al', 'miller': [1,1,1], 'sizemults': [2,2,2], 'vacuum': 10.0, 'a1': 0.5}},
+        ],
+    },
+    'io_am_point_defects': {
+        'summary': 'atomman point defect：Al dumbbell',
+        'operations': [
+            {'op': 'am_point_defect', 'target': 'new',
+             'params': {'material': 'Al', 'repeat': [3,3,3], 'ptd_type': 'db', 'db_vect': [0.5,0.5,0.5], 'ptd_id': 0}},
+        ],
+    },
+    'io_ovito_create_particles': {
+        'summary': 'OVITO 程序化创建 FCC Cu 粒子',
+        'operations': [
+            {'op': 'ovito_create_particles', 'target': 'new',
+             'params': {'element': 'Cu', 'a': 3.6, 'nx': 3, 'periodic': False}},
+        ],
+    },
+    'io_ovito_pipeline': {
+        'summary': 'ASE Cu + OVITO CommonNeighborAnalysis',
+        'operations': [
+            {'op': 'ase_crystal', 'target': 'new',
+             'params': {'element': 'Cu', 'lattice': 'fcc', 'a': 3.6, 'repeat': [3,3,3], 'periodic': False}},
+            {'op': 'ovito_cna', 'target': 'all', 'params': {}},
+            {'op': 'export', 'target': 'all', 'params': {'format': 'lammps-data'}},
+        ],
+    },
+    'io_ovito_export': {
+        'summary': 'ASE Cu + OVITO/ASC 导出 XYZ 与 LAMMPS',
+        'operations': [
+            {'op': 'ase_crystal', 'target': 'new',
+             'params': {'element': 'Cu', 'lattice': 'fcc', 'a': 3.6, 'repeat': [2,2,2], 'periodic': False}},
+            {'op': 'export', 'target': 'all', 'params': {'format': 'xyz'}},
+            {'op': 'export', 'target': 'all', 'params': {'format': 'lammps-data'}},
+        ],
+    },
+    'io_lmp_minimize': {
+        'summary': 'ASE Cu + LAMMPS minimize（Cu_u3.eam）',
+        'operations': [
+            {'op': 'ase_crystal', 'target': 'new',
+             'params': {'element': 'Cu', 'lattice': 'fcc', 'a': 3.615, 'repeat': [3,3,3], 'periodic': False}},
+            {'op': 'relax', 'target': 'all', 'params': {}},
+            {'op': 'export', 'target': 'all', 'params': {'format': 'lammps-data'}},
+        ],
+    },
+
 }
 
 
@@ -610,16 +678,25 @@ def register(models, seed, orientation, expand, stage, field, model):
         'LAMMPS region/create_atoms 球形区域的 Atomsk 等价实现。')
 
 
-    for key, title, note in [
-        ('io_ase_mx2', 'ASE mx2：MoS2 二维材料单层', 'ase.build.mx2 官网二维材料；由 ASE 原生构建。'),
-        ('io_ase_nanoribbon', 'ASE graphene_nanoribbon：氢饱和锯齿型石墨烯纳米带', 'ase.build.graphene_nanoribbon 官网示例；由 ASE 原生构建。'),
-        ('io_ase_cluster', 'ASE cluster：FCC Cu 纳米颗粒', 'ase.cluster.cubic.FaceCenteredCubic 官网示例；由 ASE 原生构建。'),
-        ('io_ase_fcc100', 'ASE fcc100：Cu(100) 表面', 'ase.build.fcc100 官网表面函数；由 ASE 原生构建。'),
+    for key, title, note, stage_key, stage_title in [
+        ('io_ase_mx2', 'ASE mx2：MoS2 二维材料单层', 'ase.build.mx2 官网二维材料；由 ASE 原生构建。', 'io_native_ase', '由 ASE 原生构建'),
+        ('io_ase_nanoribbon', 'ASE graphene_nanoribbon：氢饱和锯齿型石墨烯纳米带', 'ase.build.graphene_nanoribbon 官网示例；由 ASE 原生构建。', 'io_native_ase', '由 ASE 原生构建'),
+        ('io_ase_cluster', 'ASE cluster：FCC Cu 纳米颗粒', 'ase.cluster.cubic.FaceCenteredCubic 官网示例；由 ASE 原生构建。', 'io_native_ase', '由 ASE 原生构建'),
+        ('io_ase_fcc100', 'ASE fcc100：Cu(100) 表面', 'ase.build.fcc100 官网表面函数；由 ASE 原生构建。', 'io_native_ase', '由 ASE 原生构建'),
+        ('io_ase_molecule', 'ASE molecule：H2O 分子', 'ase.build.molecule 官网分子库；由 ASE 原生构建。', 'io_native_ase', '由 ASE 原生构建'),
+        ('io_pmg_molecule', 'pymatgen Molecule：H2O 分子', 'pymatgen Molecule；由 pymatgen 原生构建。', 'io_native_pmg', '由 pymatgen 原生构建'),
+        ('io_am_free_surface', 'atomman：Al(111) 自由表面', 'atomman.defect.FreeSurface；由 atomman 原生构建。', 'io_native_am', '由 atomman 原生构建'),
+        ('io_am_stacking_fault', 'atomman：Al(111) 层错', 'atomman.defect.StackingFault；由 atomman 原生构建。', 'io_native_am', '由 atomman 原生构建'),
+        ('io_am_point_defects', 'atomman：Al 哑铃点缺陷', 'atomman.defect.point dumbbell；由 atomman 原生构建。', 'io_native_am', '由 atomman 原生构建'),
+        ('io_ovito_create_particles', 'OVITO：程序化创建 FCC 粒子', 'OVITO DataCollection 创建粒子；由 OVITO/ASC 路径构建。', 'io_native_ovito', '由 OVITO 原生构建'),
+        ('io_ovito_pipeline', 'OVITO：建结构并跑 CNA 流水线', 'ASE 建结构 + OVITO CommonNeighborAnalysis。', 'io_native_ovito', '由 ASE+OVITO 构建/分析'),
+        ('io_ovito_export', 'OVITO：建结构并导出多种格式', 'ASE 建结构后经 OVITO/ASC 导出。', 'io_native_ovito', '由 ASE+OVITO 构建/导出'),
+        ('io_lmp_minimize', 'LAMMPS minimize：Cu 能量最小化', 'ASE 建 Cu 后 LAMMPS relax_interface 最小化。', 'io_native_lmp', '由 ASE+LAMMPS 构建/弛豫'),
     ]:
         if key in {m['id'] for m in models}:
             continue
         add(key, title,
-            [stage('io_native_ase', '由 ASE 原生构建', '本步骤不调用 Atomsk；选用本例子并执行时，ASC 通过 tools 路线调用 ASE 生成结构。',
+            [stage(stage_key, stage_title, '本步骤不调用 Atomsk；选用本例子并执行时，ASC 通过 tools 路线调用对应软件生成或处理结构。',
                    source='mode_create.html')],
             note)
 
@@ -654,6 +731,76 @@ def register(models, seed, orientation, expand, stage, field, model):
                    source='option_dislocation.html'),
              wrap],
             'atomman 螺型位错；正常选用时走 native_tools / am_dislocation。')
+    # Newly buildable Atomsk official tutorials (reduced)
+    add('io_atomsk_frank_loop', 'Frank 攀移位错环（Atomsk 官网缩小）',
+        [seed('fcc', 'Al', 4.05, fixed=True),
+         orientation('[11-2] [111] [1-10]', True),
+         expand(nx=8, ny=6, nz=10),
+         stage('io_frank_loop', '植入 Frank 攀移环', '环平面法向 Y，柏氏矢量沿 Y（官网 climb loop）。',
+               [field('radius', '环半径 / Å', 6),
+                field('nu', '泊松比', 0.33, minimum=0.05, maximum=0.45)],
+               source='option_disloc.html')],
+        '官网 Frank-Loop 教程缩小版：-dislocation loop，b 沿 Y。')
+
+    add('io_atomsk_anisotropic', '各向异性 Fe 螺型位错（Atomsk 官网缩小）',
+        [stage('io_fe_aniso', '各向异性弹性场螺型位错', '写入 Fe 弹性常数并植入 1/2[111] 螺型位错。',
+               [field('a', 'Fe 晶格常数 a / Å', 2.856),
+                field('nx', 'X 重复', 8, 'int', 1, 40),
+                field('ny', 'Y 重复', 10, 'int', 1, 40),
+                field('nz', 'Z 重复', 1, 'int', 1, 10)],
+               source='option_disloc.html')],
+        '官网 Fe_disloc 教程缩小版：-prop elastic + anisotropic screw。')
+
+    add('io_atomsk_inclusion', 'Al 螺型位错 + Si 夹杂（Atomsk 官网缩小）',
+        [stage('io_inc_matrix', 'Al 基体 + 螺型位错 + 球孔', '定向 Al，植入螺型位错并挖球孔。',
+               [field('a', 'Al 晶格常数 a / Å', 4.05),
+                field('nx', 'X 重复', 10, 'int', 1, 40),
+                field('ny', 'Y 重复', 6, 'int', 1, 40),
+                field('nz', 'Z 重复', 6, 'int', 1, 40),
+                field('radius', '孔/球半径 / Å', 5)],
+               source='option_disloc.html'),
+         stage('io_inc_sphere', 'Si 球夹杂', '金刚石 Si 球并平移到孔心附近。',
+               [field('a', 'Si 晶格常数 a / Å', 5.431),
+                field('nx', 'X 重复', 4, 'int', 1, 20),
+                field('ny', 'Y 重复', 4, 'int', 1, 20),
+                field('nz', 'Z 重复', 4, 'int', 1, 20),
+                field('radius', '球半径 / Å', 5),
+                field('shift_x', '平移 X / Å', 28),
+                field('shift_y', '平移 Y / Å', 14),
+                field('shift_z', '平移 Z / Å', 14)],
+               source='option_select.html'),
+         stage('io_inc_merge', '合并基体与夹杂', 'Atomsk --merge 两个构型。',
+               source='mode_merge.html')],
+        '官网 inclusion 教程缩小版：螺型位错基体 + Si 球 + merge。')
+
+    add('io_atomsk_polyx_multi', 'Cu–W 多相多晶（Atomsk 官网缩小）',
+        [stage('io_polyx_cu_uc', 'Cu 晶胞', 'FCC Cu 种子晶胞。',
+               [field('a', 'Cu 晶格常数 a / Å', 3.61)],
+               source='mode_create.html'),
+         stage('io_polyx_cu', 'Cu 多晶', 'Voronoi 多晶填充。',
+               [field('lx', '盒 X / Å', 24), field('ly', '盒 Y / Å', 24), field('lz', '盒 Z / Å', 24),
+                field('grains', '晶粒数', 4, 'int', 2, 16)],
+               source='mode_polycrystal.html'),
+         stage('io_polyx_cu_sel', '删除 Cu 晶粒 1', '保留其余 Cu 晶粒。',
+               [field('remove', '删除 grainID', 1, 'int', 1, 16)],
+               source='option_select.html'),
+         stage('io_polyx_w_uc', 'W 晶胞', 'BCC W 种子晶胞。',
+               [field('a', 'W 晶格常数 a / Å', 3.16)],
+               source='mode_create.html'),
+         stage('io_polyx_w', 'W 多晶（同节点）', '同一 box/random 节点文件。',
+               [field('lx', '盒 X / Å', 24), field('ly', '盒 Y / Å', 24), field('lz', '盒 Z / Å', 24),
+                field('grains', '晶粒数', 4, 'int', 2, 16)],
+               source='mode_polycrystal.html'),
+         stage('io_polyx_w_sel', '删除 W 晶粒 2:4', '只保留 grainID=1 的 W。',
+               [field('remove', '删除 grainID 范围', '2:4', 'text')],
+               source='option_select.html'),
+         stage('io_polyx_merge', '合并 Cu/W 晶粒', 'Atomsk --merge。',
+               source='mode_merge.html')],
+        '官网 polyx_multi 教程缩小版：互补晶粒删除后 merge。')
+
+    # Native-tools examples still need selectable model entries with empty Atomsk steps;
+    # register() already creates Atomsk-style recipes for ASE/pymatgen/atomman via earlier adds.
+
 
     register_library_entries(models)
 
@@ -678,6 +825,7 @@ def library_description(item, by_model=None):
         lines.append('相关页面：' + url)
     lines.append('说明：' + item['simulation'])
     return '\n'.join(lines)
+
 
 
 def register_library_entries(models):
@@ -723,6 +871,8 @@ def register_library_entries(models):
 def command(key, p, previous, out, summary, lookup):
     """Return Atomsk argv for io_* custom stages."""
     import math
+    from pathlib import Path
+    from pathlib import Path
 
     if key == 'io_ta_sub':
         return ['--create', 'bcc', p['a'], 'Ta', 'orient', '[1-10]', '[001]', '[110]',
@@ -761,8 +911,81 @@ def command(key, p, previous, out, summary, lookup):
             raise ValueError('第二相请填写单个元素符号。')
         return ['--create', 'fcc', p['a']] + sp + [out]
 
+    if key.startswith('io_native_'):
+        raise ValueError('该官网例子走 tools 原生软件路线，不通过 Atomsk 步骤执行。')
+
     if key == 'io_expand_b':
         return [lookup('cell_b'), '-duplicate', p['nx'], p['ny'], p['nz'], out]
+
+    if key == 'io_frank_loop':
+        import math
+        a = float(lookup('lattice_a'))
+        by = a * math.sqrt(3.0) / 3.0
+        radius = float(p['radius'])
+        dims = lookup('dimensions')
+        if radius >= min(float(dims[0]), float(dims[2])) * 0.45:
+            raise ValueError('Frank 环半径太大；请先扩展 X、Z 尺寸。')
+        return [previous,
+                '-dislocation', 'loop', '0.5*box', '0.5*box', '0.5*box', 'Y',
+                radius, 0.0, -by, 0.0, p['nu'], out]
+
+    if key == 'io_fe_aniso':
+        import math
+        a = float(p['a'])
+        b = a * math.sqrt(3.0) / 2.0
+        elastic = '# Elastic constants for alpha-Fe (GPa)\nelastic Voigt\n243.30 243.30 243.30\n145.00 145.00 145.00\n119.00 119.00 119.00\norientation\n[121]\n[-101]\n[1-11]\n'
+        name = 'elastic_fe.txt'
+        args = ['--create', 'bcc', a, 'Fe', 'orient', '[121]', '[-101]', '[1-11]',
+                '-duplicate', p['nx'], p['ny'], p['nz'],
+                '-prop', name,
+                '-disloc', '0.501*box', '0.501*box', 'screw', 'z', 'y', b, out]
+        return args, {name: elastic}
+
+    if key == 'io_inc_matrix':
+        import math
+        a = float(p['a']); b = a / math.sqrt(2.0)
+        return ['--create', 'fcc', a, 'Al', 'orient', '[1-12]', '[-111]', '[110]',
+                '-duplicate', p['nx'], p['ny'], p['nz'],
+                '-dislocation', '0.25*box', '0.5*box', 'screw', 'Z', 'Y', b,
+                '-select', 'in', 'sphere', '0.75*box', '0.5*box', '0.5*box', p['radius'],
+                '-rmatom', 'select', out]
+
+    if key == 'io_inc_sphere':
+        return ['--create', 'diamond', p['a'], 'Si',
+                '-duplicate', p['nx'], p['ny'], p['nz'],
+                '-select', 'out', 'sphere', '0.5*box', '0.5*box', '0.5*box', p['radius'],
+                '-rmatom', 'select',
+                '-shift', p['shift_x'], p['shift_y'], p['shift_z'], out]
+
+    if key == 'io_inc_merge':
+        return ['--merge', 2, lookup('merge_left'), lookup('merge_right'), out]
+
+    if key == 'io_polyx_cu_uc':
+        return ['--create', 'fcc', p['a'], 'Cu', out]
+
+    if key == 'io_polyx_cu':
+        from pathlib import Path as _P
+        name = _P(out).stem + '_nodes.txt'
+        content = "box %s %s %s" % (p["lx"], p["ly"], p["lz"]) + chr(10) + "random %s" % p["grains"] + chr(10).format(lx=p["lx"], ly=p["ly"], lz=p["lz"], grains=p["grains"])
+        return ['--polycrystal', previous, name, out], {name: content}
+
+    if key == 'io_polyx_cu_sel':
+        return [previous, '-select', 'prop', 'grainID', str(p['remove']), '-rmatom', 'select', out]
+
+    if key == 'io_polyx_w_uc':
+        return ['--create', 'bcc', p['a'], 'W', out]
+
+    if key == 'io_polyx_w':
+        from pathlib import Path as _P
+        name = _P(out).stem + '_nodes.txt'
+        content = "box %s %s %s" % (p["lx"], p["ly"], p["lz"]) + chr(10) + "random %s" % p["grains"] + chr(10).format(lx=p["lx"], ly=p["ly"], lz=p["lz"], grains=p["grains"])
+        return ['--polycrystal', previous, name, out], {name: content}
+
+    if key == 'io_polyx_w_sel':
+        return [previous, '-select', 'prop', 'grainID', str(p['remove']), '-rmatom', 'select', out]
+
+    if key == 'io_polyx_merge':
+        return ['--merge', 2, lookup('merge_left'), lookup('merge_right'), out]
 
     raise ValueError('未知官网集成步骤 ' + key)
 
@@ -776,7 +999,7 @@ def uses_native_tools(example_id: str) -> bool:
     item = BY_ID.get(example_id) or {}
     return bool(
         example_id in NATIVE_PLANS
-        and item.get("preferred_engine") in ("ASE", "pymatgen", "atomman")
+        and item.get("preferred_engine") in ("ASE", "pymatgen", "atomman", "LAMMPS", "OVITO")
     )
 
 

@@ -160,12 +160,12 @@ def build_command(model_id,steps,index,output):
         def io_lookup(name):
             if name=='dimensions':return np.diag(np.array(summary()['cell'])[:,:3])
             if name=='merge_left':
-                for k in ('io_ta_sub','expand','cell'):
+                for k in ('io_ta_sub','expand','cell','io_inc_matrix','io_polyx_cu_sel'):
                     try:return out(k)
                     except StopIteration:pass
                 raise ValueError('缺少拼接左侧结构')
             if name=='merge_right':
-                for k in ('io_cu_half','io_expand_b'):
+                for k in ('io_cu_half','io_expand_b','io_inc_sphere','io_polyx_w_sel'):
                     try:return out(k)
                     except StopIteration:pass
                 raise ValueError('缺少拼接右侧结构')
@@ -181,7 +181,12 @@ def build_command(model_id,steps,index,output):
         def io_summary(kind):
             if kind=='dimensions':return np.diag(np.array(summary()['cell'])[:,:3])
             raise ValueError(kind)
-        args=io_command(key,p,previous(),output,io_summary,io_lookup)
+        result=io_command(key,p,previous(),output,io_summary,io_lookup)
+        if isinstance(result, tuple):
+            args, more_files = result
+            files.update(more_files or {})
+        else:
+            args=result
     elif key=='cell':args=cell_args()+[output]
     elif key=='orient':
         if p.get('method')=='保持默认晶胞':args=[previous(),output]

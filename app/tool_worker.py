@@ -110,6 +110,22 @@ def execute(project,resume=False):
             if len(new['positions'])!=len(g['ids']) or not np.array_equal(new['species'],g['species']):raise ValueError('LAMMPS改变了原子身份或元素')
             g.update(new);g['pbc']=np.array([False]*3)
             audit.append({'operation':op,'physical_validation':result,'boundary_policy':'isolated f f f (existing verified template)'})
+        elif op=='ovito_cna':
+            from ovito.io import import_file
+            from ovito.modifiers import CommonNeighborAnalysisModifier
+            tmp=project/f'cna-input-{i}.lmp';write_structure(g,tmp)
+            pipeline=import_file(str(tmp))
+            pipeline.modifiers.append(CommonNeighborAnalysisModifier())
+            data=pipeline.compute()
+            # counts by structure type id
+            try:
+                arr=np.asarray(data.particles['Structure Type'])
+            except Exception:
+                arr=np.asarray(data.particles.structure_types)
+            uniq,counts=np.unique(arr,return_counts=True)
+            report={'operation':'ovito_cna','engine':'OVITO','structure_type_counts':{int(k):int(v) for k,v in zip(uniq,counts)},'atom_count':int(len(g['ids'])),'note':'CommonNeighborAnalysis on current structure; atoms unchanged'}
+            (project/f'ovito-cna-{i}.json').write_text(__import__('json').dumps(report,indent=2),encoding='utf-8')
+            audit.append(report)
         elif op=='export':
             if params['format']=='xyz':
                 from ase.io import write

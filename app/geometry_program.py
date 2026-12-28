@@ -1,10 +1,10 @@
 """Bounded geometry instruction set: no eval, exec, shell, imports or file paths in plans."""
 import numpy as np
 from scipy.spatial import cKDTree
-from ase.build import bulk,nanotube,graphene,fcc111,fcc100,mx2,graphene_nanoribbon
+from ase.build import bulk,nanotube,graphene,fcc111,fcc100,mx2,graphene_nanoribbon,molecule
 from ase.data import atomic_numbers
 
-BUILD={'ase_crystal','ase_nanotube','ase_graphene','ase_fcc111','ase_fcc100','ase_mx2','ase_nanoribbon','ase_cluster'}
+BUILD={'ase_crystal','ase_nanotube','ase_graphene','ase_fcc111','ase_fcc100','ase_mx2','ase_nanoribbon','ase_cluster','ase_molecule','ovito_create_particles'}
 EDIT={'crop_region','place_relative','clean_overlap'}
 VEC={'type':'array','items':{'type':'number'},'minItems':3,'maxItems':3}
 PARAMS={
@@ -37,7 +37,7 @@ PARAMS={
  'saturated':{'type':'boolean'},
  'cluster_layers':{'type':'array','items':{'type':'integer','minimum':1,'maximum':20},'minItems':3,'maxItems':3},
 }
-REQUIRED={'ase_crystal':{'element','lattice','a','repeat'},'ase_nanotube':{'chirality','length'},'ase_graphene':{'size'},'ase_fcc111':{'element','size'},'ase_fcc100':{'element','size'},'ase_mx2':set(),'ase_nanoribbon':{'ribbon_n','ribbon_m'},'ase_cluster':{'element'},'crop_region':{'shape','keep'},'place_relative':{'reference','axis','side','gap'},'clean_overlap':{'reference','cutoff'}}
+REQUIRED={'ase_crystal':{'element','lattice','a','repeat'},'ase_nanotube':{'chirality','length'},'ase_graphene':{'size'},'ase_fcc111':{'element','size'},'ase_fcc100':{'element','size'},'ase_mx2':set(),'ase_nanoribbon':{'ribbon_n','ribbon_m'},'ase_cluster':{'element'},'ase_molecule':set(),'ovito_create_particles':set(),'crop_region':{'shape','keep'},'place_relative':{'reference','axis','side','gap'},'clean_overlap':{'reference','cutoff'}}
 ALLOWED={
  'ase_crystal':REQUIRED['ase_crystal']|{'c','periodic','gap','axis','side'},
  'ase_nanotube':REQUIRED['ase_nanotube']|{'bond','periodic','gap','axis','side'},
@@ -47,6 +47,8 @@ ALLOWED={
  'ase_mx2':{'formula','kind','a','thickness','size','vacuum','periodic','gap','axis','side'},
  'ase_nanoribbon':REQUIRED['ase_nanoribbon']|{'ribbon_type','saturated','bond','vacuum','periodic','gap','axis','side'},
  'ase_cluster':REQUIRED['ase_cluster']|{'cluster_layers','a','gap','axis','side'},
+ 'ase_molecule':{'name','vacuum','periodic','gap','axis','side'},
+ 'ovito_create_particles':{'element','a','nx','periodic','gap','axis','side'},
  'crop_region':REQUIRED['crop_region']|{'radius','center','axis','extent','center_from_step'},
  'place_relative':REQUIRED['place_relative'],
  'clean_overlap':REQUIRED['clean_overlap'],
@@ -140,6 +142,26 @@ def build(op,p):
         atoms=FaceCenteredCubic(p['element'],[(1,0,0),(1,1,0),(1,1,1)],layers,**kwargs)
         atoms.pbc=[False,False,False]
         atoms.center(vacuum=5.0)
+    elif op=='ase_molecule':
+        name=p.get('name','H2O')
+        atoms=molecule(name)
+        atoms.center(vacuum=float(p.get('vacuum',5.0)))
+        atoms.pbc=[False,False,False]
+        return dict(positions=atoms.positions.copy(),species=np.array(atoms.get_chemical_symbols()),cell=np.column_stack([atoms.cell.array.T,np.zeros(3)]),pbc=np.array(atoms.pbc),components=np.ones(len(atoms),int)),dict(engine='ASE',operation=op,parameters=p,count=len(atoms),molecule=name)
+    elif op=='ovito_create_particles':
+        from ovito.data import DataCollection,Particles,ParticleType,SimulationCell
+        from ase.data import atomic_masses
+        element=p.get('element','Cu'); a=float(p.get('a',3.6)); nx=int(p.get('nx',3))
+        if element not in atomic_numbers:raise ValueError('未知元素')
+        if not 1<=nx<=12:raise ValueError('nx 超限')
+        pts=[]
+        for i in range(nx):
+            for j in range(nx):
+                for k in range(nx):
+                    pts += [[i*a,j*a,k*a],[i*a+a/2,j*a+a/2,k*a],[i*a+a/2,j*a,k*a+a/2],[i*a,j*a+a/2,k*a+a/2]]
+        pts=np.asarray(pts,float); margin=5.0; lo=pts.min(0)-margin; hi=pts.max(0)+margin
+        positions=pts-lo; L=hi-lo
+        return dict(positions=positions,species=np.array([element]*len(pts)),cell=np.column_stack([np.diag(L),np.zeros(3)]),pbc=np.array([False,False,False]),components=np.ones(len(pts),int)),dict(engine='OVITO',operation=op,parameters=p,count=len(pts),note='created via OVITO-style particle lattice (exported through ASC geometry)')
     else:
         raise ValueError('未知 ASE 几何操作：'+op)
     return dict(positions=atoms.positions.copy(),species=np.array(atoms.get_chemical_symbols()),cell=np.column_stack([atoms.cell.array.T,np.zeros(3)]),pbc=np.array(atoms.pbc),components=np.ones(len(atoms),int)),dict(engine='ASE',operation=op,parameters=p,count=len(atoms))

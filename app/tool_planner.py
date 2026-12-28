@@ -6,8 +6,8 @@ from material_operations import BUILDERS,ENGINES,RULES,PARAMS as MATERIAL_PARAMS
 OPS=['translate','rotate','substitute','remove','delete_sphere','repeat','wave','relax','export']
 PARAMS={'vector':{'type':'array','items':{'type':'number'},'minItems':3,'maxItems':3},'center':{'type':'array','items':{'type':'number'},'minItems':3,'maxItems':3},'angle':{'type':'number','minimum':-360,'maximum':360},'axis':{'type':'string','enum':['x','y','z']},'element':{'type':'string','pattern':'^[A-Z][a-z]?$'},'radius':{'type':'number','exclusiveMinimum':0,'maximum':10000},'repeat':{'type':'array','items':{'type':'integer','minimum':1,'maximum':100},'minItems':3,'maxItems':3},'amplitude':{'type':'number','minimum':0,'maximum':100},'wavelength':{'type':'number','minimum':.1,'maximum':10000},'format':{'type':'string','enum':['xyz','lammps-data']}}
 SCHEMA={'type':'object','properties':{'summary':{'type':'string','maxLength':1200},'operations':{'type':'array','minItems':1,'maxItems':32,'items':{'type':'object','properties':{'op':{'type':'string','enum':OPS},'target':{'type':'string'},'params':{'type':'object','properties':PARAMS,'additionalProperties':False}},'required':['op','target','params'],'additionalProperties':False}}},'required':['summary','operations'],'additionalProperties':False}
-REQUIRED={'translate':{'vector'},'rotate':{'angle','axis'},'substitute':{'element'},'remove':set(),'delete_sphere':{'radius'},'repeat':{'repeat'},'wave':{'amplitude','wavelength'},'relax':set(),'export':{'format'}}
-OPS.extend(MATERIAL_REQUIRED);PARAMS.update(MATERIAL_PARAMS);REQUIRED.update(MATERIAL_REQUIRED)
+REQUIRED={'translate':{'vector'},'rotate':{'angle','axis'},'substitute':{'element'},'remove':set(),'delete_sphere':{'radius'},'repeat':{'repeat'},'wave':{'amplitude','wavelength'},'relax':set(),'export':{'format'},'ovito_cna':set()}
+OPS.extend(MATERIAL_REQUIRED);OPS=list(dict.fromkeys(OPS));PARAMS.update(MATERIAL_PARAMS);REQUIRED.update(MATERIAL_REQUIRED)
 # Give the generator the same per-operation contracts enforced by the runner.
 # A shared parameter bag misleadingly offered dislocation `size` to bulk builders.
 SCHEMA['properties']['operations']['items']={'oneOf':[
@@ -24,7 +24,7 @@ def validate(plan):
         required=REQUIRED[op['op']];allowed=required|({'center'} if op['op'] in ['rotate','delete_sphere'] else set())
         if op['op'] in ALLOWED:allowed=ALLOWED[op['op']]
         if not required<=op['params'].keys() or op['params'].keys()-allowed:raise ValueError('操作参数不匹配：'+op['op'])
-        if op['op'] in ['repeat','wave','relax','export'] and op['target']!='all':raise ValueError('此操作目前只支持全结构：'+op['op'])
+        if op['op'] in ['repeat','wave','relax','export','ovito_cna'] and op['target']!='all':raise ValueError('此操作目前只支持全结构：'+op['op'])
         if op['op']=='remove' and op['target']=='all':raise ValueError('不能删除全部结构')
         if op['op'] in BUILDERS and op['target']!='new':raise ValueError('创建适配器target必须为new，不能覆盖已有组件')
         if op.get('name') and op['op'] not in BUILDERS:raise ValueError('只能为创建的对象命名')
