@@ -102,6 +102,8 @@ def _detected_elements(query):
 
 
 def _tool_role(stage_key, category):
+    if stage_key == "classic_build":
+        return "ASC：Python 构建结构、LAMMPS 模拟与 OVITO 分析"
     if stage_key == "check":
         return TOOL_ROLE_CHECK
     if stage_key == "export":
@@ -169,6 +171,9 @@ def search(query, limit=5, min_score=0.08):
     wanted = _terms(query)
     caps = _detected_capabilities(query)
     elements = {e.lower() for e in _detected_elements(query)}
+    from lammps_classic_examples import BY_ID as CLASSIC_BY_ID, resolve as resolve_classic
+    normalized = query.strip().casefold()
+    exact = resolve_classic(query.strip())
     ranked = []
     for card in index():
         overlap = len(wanted & card['terms']) / max(1, len(wanted | card['terms']))
@@ -205,6 +210,13 @@ def search(query, limit=5, min_score=0.08):
             score += 0.05
         if card["id"] in {"unitcell", "single"} and caps and not set(caps) <= {"unitcell"}:
             score -= 0.25
+        if card["id"] in CLASSIC_BY_ID:
+            title = CLASSIC_BY_ID[card["id"]]["title"].casefold()
+            if card["id"] == exact or normalized == title or normalized == card["title"].casefold():
+                score += 2.0
+            elif not any(word in normalized for word in ("经典", "进阶", "lammps", "ovito")):
+                # Preserve the ranking of the original modeling library for general requests.
+                score *= 0.5
         if score < min_score:
             continue
         ranked.append({
@@ -378,6 +390,8 @@ def integrate(query, hits=None):
         }
 
     primary = hits[0]
+    if primary["id"] in BY_ID and BY_ID[primary["id"]].get("execution_mode") == "lammps_classic":
+        caps = []
     primary_caps = set()
     for cap, spec in CAPABILITY_TAGS.items():
         if cap not in caps:
@@ -414,6 +428,8 @@ def integrate(query, hits=None):
                 seen2.add(s["id"])
         secondary = uniq
 
+    secondary = [c for c in secondary
+                 if BY_ID.get(c["id"], {}).get("execution_mode") != "lammps_classic"]
     selected = [primary] + secondary
     integrated_steps = []
     for card in selected:

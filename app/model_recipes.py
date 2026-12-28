@@ -77,6 +77,8 @@ from cavs_examples import register as cavs_register, command as cavs_command, CA
 cavs_register(MODELS,seed,orientation,expand,stage,field,model)
 from integrated_official_examples import register as io_register, command as io_command, CATALOG as IO_CATALOG
 io_register(MODELS,seed,orientation,expand,stage,field,model)
+from lammps_classic_examples import register as classic_register
+classic_register(MODELS)
 BY_ID={m['id']:m for m in MODELS}
 from five_recipe import definition
 BY_ID['five_step']=definition(field,stage,LATTICES)

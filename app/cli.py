@@ -41,6 +41,8 @@ def build_parser():
     p.add_argument("--plan-only", action="store_true", help="Only plan; do not execute.")
     p.add_argument("--json", action="store_true", help="Print JSON summary at the end.")
     p.add_argument("--example", default="", help="run official example id")
+    p.add_argument("--list-classic", action="store_true", help="list free classic LAMMPS examples as JSON")
+    p.add_argument("--example-params", default="", help="JSON object overriding parameters of a classic example")
     return p
 
 
@@ -208,16 +210,43 @@ def main(argv=None):
     _prepare_sys_path()
     parser = build_parser()
     args = parser.parse_args(argv)
+    if getattr(args, "list_classic", False):
+        from lammps_classic_examples import catalog_entries
+        from lammps_advanced_examples import INDEX
+        print(json.dumps({"examples": catalog_entries(), "second_collection": INDEX}, ensure_ascii=False, indent=2))
+        return 0
+    classic_params = None
+    if getattr(args, "example_params", ""):
+        from lammps_classic_examples import is_classic, BY_ID as CLASSIC_BY_ID, resolve, validate_params
+        if not args.example or not is_classic(args.example.strip()):
+            parser.error("--example-params requires a classic --example")
+        try:
+            classic_params = json.loads(args.example_params)
+            if not isinstance(classic_params, dict):
+                raise ValueError("参数必须是 JSON 对象")
+            validate_params(CLASSIC_BY_ID[resolve(args.example.strip())], classic_params)
+        except ValueError as exc:
+            parser.error(str(exc))
     if getattr(args, "example", ""):
         from model_recipes import BY_ID as MODEL_BY_ID
         from integrated_official_examples import BY_ID as IO_BY_ID
         from headless_runner import run_official_example
         example_id = args.example.strip()
+        from lammps_classic_examples import resolve as resolve_classic
+        example_id = resolve_classic(example_id)
         if example_id not in MODEL_BY_ID and example_id not in IO_BY_ID:
             raise SystemExit('unknown example id: ' + example_id)
         project = _make_project(args.output_dir)
-        report = run_official_example(example_id, project, engine=args.engine)
+        if classic_params is not None:
+            from lammps_classic_examples import build as build_classic
+            report = build_classic(example_id, project, classic_params, engine=args.engine)
+        else:
+            report = run_official_example(example_id, project, engine=args.engine)
         payload = {"example": example_id, "success": report.get("success", True), "atom_count": report.get("atom_count"), "project": str(project), "route": report.get("route"), "preferred_engine": report.get("preferred_engine")}
+        if report.get("route") == "lammps_classic":
+            for key in ("output_directory", "final_structure", "final_atom_count", "simulation_status",
+                        "analysis_status", "potential", "files", "elapsed_seconds"):
+                payload[key] = report.get(key)
         if report.get("route") == "library_only":
             payload["built"] = False
             payload["catalog_status"] = report.get("catalog_status")

@@ -219,6 +219,44 @@ class ModelWizard(QWidget):
         except Exception as ex:
             self.fail(str(ex))
 
+    def execute_classic_example(self):
+        self.record=f'run_classic_{time.time_ns()}'
+        self.logs='';self.log.clear();self.running_index=0
+        try:
+            params_name=self.record+'_params.json'
+            (self.project/params_name).write_text(json.dumps(self.steps[0]['params'],ensure_ascii=False),encoding='utf-8')
+            self.steps[0]['status']='running'
+            self.refresh_steps(0);self.persist()
+            self.status.setText('正在构建并运行 LAMMPS 经典案例…')
+            args=[str(BASE/'lammps_classic_examples.py'),self.model_id,str(self.project),'--params',str(self.project/params_name)]
+            self.command.setPlainText(subprocess.list2cmdline([sys.executable]+args))
+            self.launch(sys.executable,args,'lammps_classic')
+        except Exception as ex:
+            self.fail(str(ex))
+
+    def finish_classic_example(self,code):
+        if self.cancelled:
+            self.fail('任务已停止；保留已有检查点。',cancelled=True);return
+        if code:
+            self.fail('经典案例运行失败，请查看日志。');return
+        try:
+            report=json.loads((self.project/'cli-execution.json').read_text(encoding='utf-8'))
+            path=Path(report['final_structure'])
+            from preview import inspect_structure
+            preview_name=self.record+'_preview.json'
+            data=inspect_structure(path,cache_dir=self.project)
+            (self.project/preview_name).write_text(json.dumps(data,ensure_ascii=False),encoding='utf-8')
+            stat=path.stat()
+            self.steps[0].update(status='done',output=path.name,
+                summary={k:v for k,v in data.items() if k not in ['points','grains','species']},
+                preview=preview_name,size=stat.st_size,mtime_ns=stat.st_mtime_ns,log=self.record+'.log')
+            self.owner.current=path;self.running=False
+            self.refresh_steps(0);self.persist()
+            self.status.setText(f"经典案例完成：{report['atom_count']:,} 个原子。输出目录：{report['output_directory']}")
+            self.update_controls()
+        except Exception as ex:
+            self.fail('结果读取失败：'+str(ex))
+
     def finish_native_example(self, code):
         import json
         (self.project / (self.record + '.log')).write_text(self.logs, encoding='utf-8')
@@ -273,6 +311,9 @@ class ModelWizard(QWidget):
         if self.owner.busy() or not self.steps:return
         if not self.apply_parameters():return
         meta = BY_ID.get(self.model_id) or {}
+        if meta.get('execution_mode') == 'lammps_classic':
+            self.run_all=continuous;self.cancelled=False;self.running=True;self.update_controls()
+            self.execute_classic_example();return
         if meta.get('execution_mode') == 'native_tools' or (meta.get('has_native_plan') and meta.get('preferred_engine') in ('ASE', 'pymatgen', 'atomman')):
             self.run_all=continuous;self.cancelled=False;self.running=True;self.update_controls();self.execute_native_example();return
         self.run_all=continuous;self.cancelled=False;self.running=True;self.update_controls();self.execute_next()
@@ -334,6 +375,8 @@ class ModelWizard(QWidget):
         self.read_output();self.process.deleteLater();self.process=None;self.timer.stop()
         (self.project/(self.record+'.log')).write_text(self.logs,encoding='utf-8')
         if self.cancelled:self.fail('任务已停止；保留已有检查点。',cancelled=True);return
+        if self.phase=='lammps_classic':
+            self.finish_classic_example(code);return
         if code!=0 or re.search(r'\bERROR\b|X!X|FATAL',self.logs,re.I):self.fail('本步骤执行失败，请查看日志。');return
         if self.phase=='native_tools':
             self.finish_native_example(code);return

@@ -258,6 +258,10 @@ def run_recipe(plan, project, engine=None):
     from ai_planner import validate_plan, check_budget
     from model_recipes import BY_ID, build_command
 
+    if BY_ID.get(plan.get("route"), {}).get("execution_mode") == "lammps_classic":
+        from lammps_classic_examples import run_plan
+        return run_plan(plan, project, engine=engine)
+
     project = Path(project)
     engine = _engine_path(engine)
     route = plan["route"]
@@ -407,6 +411,9 @@ def run_official_example(example_id, project, engine=None):
     if example_id not in BY_ID:
         raise ValueError('unknown example id: ' + str(example_id))
     meta = BY_ID[example_id]
+    if meta.get('execution_mode') == 'lammps_classic':
+        from lammps_classic_examples import build
+        return build(example_id, project, engine=engine)
     if meta.get('library_only'):
         status = meta.get('catalog_status')
         report = {
