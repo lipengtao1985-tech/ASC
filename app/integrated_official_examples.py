@@ -15,6 +15,8 @@ tutorials are documented honestly and are not claimed as completed simulations.
 """
 from __future__ import annotations
 
+import json
+
 REVIEWED = '2026-12-28'
 
 # status: structure = recipe registered; documented = listed in-software, not auto-built.
@@ -64,47 +66,47 @@ CATALOG = [
          package='ASE', preferred_engine='ASE', recipe_engine='Atomsk',
          source_url='https://docs.ase-lib.org/ase/build/build.html',
          also=['https://ase-lib.org/', 'https://wiki.fysik.dtu.dk/ase/'],
-         simulation='原生路径调用 ase.build.bulk；菜谱路径为 Atomsk 等价 FCC 几何。'),
+         simulation='正常选用本例子时通过 tools 路线调用 ase.build.bulk（ASE）。'),
     dict(id='io_ase_nanotube', title='ASE nanotube：单壁碳管', status='structure',
          package='ASE', preferred_engine='ASE', recipe_engine='Atomsk',
          source_url='https://docs.ase-lib.org/ase/build/build.html',
          also=['https://ase-lib.org/'],
-         simulation='原生路径调用 ase.build.nanotube；菜谱路径为 Atomsk 管段等价几何。'),
+         simulation='正常选用本例子时通过 tools 路线调用 ase.build.nanotube（ASE）。'),
     dict(id='io_ase_graphene', title='ASE graphene：石墨烯片', status='structure',
          package='ASE', preferred_engine='ASE', recipe_engine='Atomsk',
          source_url='https://docs.ase-lib.org/ase/build/surface.html',
          also=['https://docs.ase-lib.org/ase/build/build.html'],
-         simulation='原生路径调用 ase.build.graphene；菜谱路径为石墨单层+真空的 Atomsk 等价几何。'),
+         simulation='正常选用本例子时通过 tools 路线调用 ase.build.graphene（ASE）。'),
     dict(id='io_ase_fcc111', title='ASE fcc111：Cu(111) 表面', status='structure',
          package='ASE', preferred_engine='ASE', recipe_engine='Atomsk',
          source_url='https://docs.ase-lib.org/ase/build/surface.html',
-         simulation='原生路径调用 ase.build.fcc111；菜谱路径为定向薄板 Atomsk 等价几何；未放置吸附物。'),
+         simulation='正常选用本例子时通过 tools 路线调用 ase.build.fcc111（ASE）；未放置吸附物。'),
     # ---- pymatgen (https://pymatgen.org/) ----
     dict(id='io_pmg_spacegroup_cu', title='pymatgen：Fm-3m Cu 晶胞', status='structure',
          package='pymatgen', preferred_engine='pymatgen', recipe_engine='Atomsk',
          source_url='https://pymatgen.org/usage.html',
          also=['https://pymatgen.org/pymatgen.core.html'],
-         simulation='原生路径调用 pmg_bulk（pymatgen Structure）；菜谱路径为 Atomsk FCC 等价几何。'),
+         simulation='正常选用本例子时通过 tools 路线调用 pmg_bulk（pymatgen）。'),
     dict(id='io_pmg_slab111', title='pymatgen：Cu(111) 薄板', status='structure',
          package='pymatgen', preferred_engine='pymatgen', recipe_engine='Atomsk',
          source_url='https://pymatgen.org/pymatgen.core.surface.html',
          also=['https://pymatgen.org/usage.html'],
-         simulation='原生路径调用 pmg_slab；菜谱路径为 Atomsk 定向薄板等价几何。'),
+         simulation='正常选用本例子时通过 tools 路线调用 pmg_slab（pymatgen）。'),
     dict(id='io_pmg_interface', title='pymatgen：共格界面双层', status='structure',
          package='pymatgen', preferred_engine='pymatgen', recipe_engine='Atomsk',
          source_url='https://pymatgen.org/pymatgen.analysis.interfaces.html',
-         simulation='原生路径调用 pmg_interface；菜谱路径为简化共格双层的 Atomsk 几何，未做完整应变匹配搜索。'),
+         simulation='正常选用本例子时通过 tools 路线调用 pmg_interface（pymatgen）。'),
     # ---- atomman (NIST) ----
     dict(id='io_am_al_edge', title='atomman：Al 刃型位错（NIST 教程）', status='structure',
          package='atomman', preferred_engine='atomman', recipe_engine='Atomsk',
-         source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4._Defect_creation_and_analysis.html',
+         source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4.9._Dislocation_configurations_generator.html',
          also=['https://www.ctcms.nist.gov/potentials/atomman/'],
-         simulation='原生路径调用 am_dislocation；菜谱路径为 Atomsk 刃型位错对等价几何。'),
+         simulation='正常选用本例子时通过 tools 路线调用 am_dislocation（atomman）。'),
     dict(id='io_am_vacancy', title='atomman：空位缺陷（NIST 教程）', status='structure',
          package='atomman', preferred_engine='atomman', recipe_engine='Atomsk',
          source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4._Defect_creation_and_analysis.html',
          also=['https://www.ctcms.nist.gov/potentials/atomman/'],
-         simulation='原生路径先建块体再调用 am_vacancy；菜谱路径为 Atomsk 删原子空位几何。'),
+         simulation='正常选用本例子时通过 tools 路线先 atomsk_bulk 再调用 am_vacancy（atomman）。'),
     # ---- LAMMPS docs (geometry equivalents) ----
     dict(id='io_lmp_fcc_box', title='LAMMPS：lattice + create_atoms 盒子', status='structure',
          package='LAMMPS', preferred_engine='Atomsk', recipe_engine='Atomsk',
@@ -119,13 +121,85 @@ CATALOG = [
     # ---- OVITO (docs / I/O) ----
     dict(id='io_doc_ovito_pipeline', title='OVITO：数据流水线与修饰器（仅文档）', status='documented',
          package='OVITO', preferred_engine='OVITO',
-         source_url='https://www.ovito.org/docs/current/python/introduction/examples/overview.html',
+         source_url='https://docs.ovito.org/python/introduction/examples/index.html',
          also=['https://docs.ovito.org/'],
          simulation='OVITO 官方 Python 示例以分析/可视化流水线为主；ASC 不把这些脚本当作自动建模方案执行。'),
     dict(id='io_doc_ovito_export', title='OVITO：结构导出（仅文档，运行时 I/O）', status='documented',
          package='OVITO', preferred_engine='OVITO',
-         source_url='https://www.ovito.org/docs/current/reference/file_formats/file_formats_output.html',
+         source_url='https://docs.ovito.org/reference/file_formats/file_formats_output.html',
          simulation='ASC 在 tools 路线写出 LAMMPS data 时调用 OVITO 导出；本条只说明官网文件格式文档，不是独立建模例子。'),
+
+    dict(id='io_link_atomsk_twin', title='Al (111) 孪晶界（链接已有官网改编）', status='linked',
+         package='Atomsk', preferred_engine='Atomsk', links_model='official_twin',
+         source_url='https://atomsk.univ-lille.fr/tutorial_twin.php',
+         simulation='ASC 已有 official_twin 模型对应 Atomsk 孪晶教程；在此收录官网链接，不重复注册菜谱。'),
+    dict(id='io_link_atomsk_box_pillar', title='Au 基底方柱（链接已有官网改编）', status='linked',
+         package='Atomsk', preferred_engine='Atomsk', links_model='official_box_pillar',
+         source_url='https://atomsk.univ-lille.fr/tutorial_nanopillars.php',
+         simulation='ASC 已有 official_box_pillar / cylinder / array 模型对应纳米柱教程。'),
+    dict(id='io_link_atomsk_cylinder_pillar', title='Au 基底圆柱（链接已有官网改编）', status='linked',
+         package='Atomsk', preferred_engine='Atomsk', links_model='official_cylinder_pillar',
+         source_url='https://atomsk.univ-lille.fr/tutorial_nanopillars.php',
+         simulation='对应 Atomsk 圆柱纳米柱教程；使用已有 official_cylinder_pillar。'),
+    dict(id='io_link_atomsk_bicrystal', title='双晶粒晶界（链接已有模型）', status='linked',
+         package='Atomsk', preferred_engine='Atomsk', links_model='bicrystal',
+         source_url='https://atomsk.univ-lille.fr/tutorial_bicrystal.php',
+         simulation='ASC 通用 bicrystal 模型覆盖双晶/倾转晶界几何；对应 Atomsk bicrystal 教程概念。'),
+    dict(id='io_link_atomsk_loop', title='FCC 滑移位错环（链接已有模型）', status='linked',
+         package='Atomsk', preferred_engine='Atomsk', links_model='loop',
+         source_url='https://atomsk.univ-lille.fr/tutorial_Al_loop.php',
+         simulation='ASC 已有 loop 模型对应 Atomsk Al 滑移位错环教程的缩小几何。'),
+    dict(id='io_link_atomsk_graphene', title='石墨烯单层（链接已有模型）', status='linked',
+         package='Atomsk', preferred_engine='Atomsk', links_model='graphene',
+         source_url='https://atomsk.univ-lille.fr/tutorial_nanotubes.php',
+         simulation='ASC graphene 模型对应 Atomsk 石墨烯/纳米管教程中的单层石墨步骤。'),
+    dict(id='io_link_atomsk_nanotube', title='单壁纳米管（链接已有模型）', status='linked',
+         package='Atomsk', preferred_engine='Atomsk', links_model='nanotube',
+         source_url='https://atomsk.univ-lille.fr/tutorial_nanotubes.php',
+         simulation='ASC nanotube 与 io_atomsk_cnt 均可构建；本条链接通用 nanotube 模型到官网教程。'),
+    dict(id='io_doc_atomsk_frank_loop', title='Frank 攀移位错环（仅文档）', status='documented',
+         package='Atomsk', preferred_engine='Atomsk',
+         source_url='https://atomsk.univ-lille.fr/tutorial_Frank-Loop.php',
+         simulation='官网 Frank/climb 位错环需要精确部分位错与较大超胞；ASC 当前无对应缩小可执行菜谱，仅收录文档。'),
+    dict(id='io_doc_atomsk_anisotropic', title='各向异性介质中的位错（仅文档）', status='documented',
+         package='Atomsk', preferred_engine='Atomsk',
+         source_url='https://atomsk.univ-lille.fr/tutorial_Fe_disloc.php',
+         simulation='需要各向异性弹性常数与 Fe BCC 专用位移场；超出 ASC 当前各向同性 dislocation 菜谱，仅文档。'),
+    dict(id='io_doc_atomsk_inclusion', title='位错与夹杂（仅文档）', status='documented',
+         package='Atomsk', preferred_engine='Atomsk',
+         source_url='https://atomsk.univ-lille.fr/tutorial_inclusion.php',
+         simulation='官网位错+夹杂组合步骤依赖多选项串联与特定材料参数；ASC 未做缩小可执行改编，仅文档。'),
+    dict(id='io_doc_atomsk_polyx_multi', title='多相多晶（仅文档）', status='documented',
+         package='Atomsk', preferred_engine='Atomsk',
+         source_url='https://atomsk.univ-lille.fr/tutorial_polyx_multi.php',
+         simulation='需要多节点多晶参数文件与多相晶胞；ASC 现有 io_atomsk_polyx 为单相 Voronoi，本条仅文档。'),
+    dict(id='io_doc_ase_mx2', title='ASE mx2 二维材料（仅文档）', status='documented',
+         package='ASE', preferred_engine='ASE',
+         source_url='https://docs.ase-lib.org/ase/build/build.html',
+         simulation='ase.build.mx2 未接入 ASC 当前适配器，仅文档。'),
+    dict(id='io_doc_ase_nanoribbon', title='ASE graphene_nanoribbon（仅文档）', status='documented',
+         package='ASE', preferred_engine='ASE',
+         source_url='https://docs.ase-lib.org/ase/build/build.html',
+         simulation='ase.build.graphene_nanoribbon 未接入 ASC 适配器，仅文档。'),
+    dict(id='io_doc_ase_cluster', title='ASE cluster 纳米颗粒（仅文档）', status='documented',
+         package='ASE', preferred_engine='ASE',
+         source_url='https://docs.ase-lib.org/ase/cluster.html',
+         simulation='ase.cluster 纳米颗粒模块未接入 ASC 适配器，仅文档。'),
+    dict(id='io_doc_ase_fcc100', title='ASE fcc100 等更多表面（仅文档）', status='documented',
+         package='ASE', preferred_engine='ASE',
+         source_url='https://docs.ase-lib.org/ase/build/surface.html',
+         simulation='ASC 已接入 ase.build.fcc111；fcc100/bcc/hcp 等表面函数尚未作为独立操作接入，仅文档。'),
+    dict(id='io_am_al_screw', title='atomman：Al 螺型位错（NIST 教程）', status='structure',
+         package='atomman', preferred_engine='atomman', recipe_engine='Atomsk',
+         source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4.9._Dislocation_configurations_generator.html',
+         also=['https://www.ctcms.nist.gov/potentials/atomman/'],
+         simulation='正常选用本例子时通过 tools 路线调用 am_dislocation(character=screw)（atomman）。'),
+    dict(id='io_doc_ovito_create_particles', title='OVITO：程序化创建粒子（仅文档）', status='documented',
+         package='OVITO', preferred_engine='OVITO',
+         source_url='https://docs.ovito.org/python/introduction/examples/creating_particles.html',
+         also=['https://docs.ovito.org/python/introduction/examples/index.html'],
+         simulation='Example B3 以 Python API 创建粒子/键，属分析脚本而非 ASC 建模菜谱；ASC 导出仍可用 OVITO I/O。'),
+
     # ---- documented-only workflows ----
     dict(id='io_doc_pmg_molecule', title='pymatgen Molecule 读写（仅文档）', status='documented',
          package='pymatgen', preferred_engine='pymatgen',
@@ -148,7 +222,7 @@ INDEX = {
     'pymatgen': 'https://pymatgen.org/',
     'atomman': 'https://www.ctcms.nist.gov/potentials/atomman/',
     'LAMMPS': 'https://docs.lammps.org/',
-    'OVITO': 'https://www.ovito.org/docs/current/python/introduction/examples/overview.html',
+    'OVITO': 'https://docs.ovito.org/python/introduction/examples/index.html',
 }
 
 BY_ID = {c['id']: c for c in CATALOG}
@@ -213,6 +287,13 @@ NATIVE_PLANS = {
              'params': {'material': 'Al', 'character': 'edge', 'size': [20.0, 40.0, 40.0]}},
         ],
     },
+    'io_am_al_screw': {
+        'summary': 'atomman NIST 教程相关：Al 螺型位错（am_dislocation screw）',
+        'operations': [
+            {'op': 'am_dislocation', 'target': 'new',
+             'params': {'material': 'Al', 'character': 'screw', 'size': [20.0, 40.0, 40.0]}},
+        ],
+    },
     'io_am_vacancy': {
         'summary': 'atomman NIST 教程相关：块体 + 空位（atomsk_bulk + am_vacancy）',
         'operations': [
@@ -248,7 +329,7 @@ def register(models, seed, orientation, expand, stage, field, model):
         if meta.get('preferred_engine') and meta.get('preferred_engine') != meta.get('recipe_engine'):
             engine_note = (
                 f" 本菜谱步骤走 {meta.get('recipe_engine', 'Atomsk')}；"
-                f"若要用 {meta['preferred_engine']} 原生适配器，请运行官网例子原生构建（native_official_runner）。"
+                f"正常选用本例子时将通过 tools 路线调用 {meta['preferred_engine']}；不再需要单独运行 native_official_runner。"
             )
         caution = (
             f"{meta['package']} 官网例子的缩小尺寸改编；原始教程仍在官网。"
@@ -267,6 +348,8 @@ def register(models, seed, orientation, expand, stage, field, model):
         m['reviewed'] = REVIEWED
         m['catalog_index'] = INDEX.get(meta['package'])
         m['has_native_plan'] = key in NATIVE_PLANS
+        if key in NATIVE_PLANS and meta.get('preferred_engine') in ('ASE', 'pymatgen', 'atomman'):
+            m['execution_mode'] = 'native_tools'
         if meta.get('also'):
             m['also_urls'] = list(meta['also'])
         for s in m['steps']:
@@ -479,6 +562,39 @@ def register(models, seed, orientation, expand, stage, field, model):
         'LAMMPS region/create_atoms 球形区域的 Atomsk 等价实现。')
 
 
+    # Enrich already-registered models referenced by linked catalog entries.
+    by_model = {m['id']: m for m in models}
+    for item in CATALOG:
+        if item.get('status') != 'linked':
+            continue
+        target = by_model.get(item.get('links_model') or '')
+        if not target:
+            continue
+        target.setdefault('official_links', [])
+        target['official_links'].append({
+            'catalog_id': item['id'],
+            'package': item['package'],
+            'source_url': item['source_url'],
+            'title': item['title'],
+        })
+        if not target.get('source_url'):
+            target['source_url'] = item['source_url']
+        target.setdefault('package', item['package'])
+
+    if 'io_am_al_screw' not in {m['id'] for m in models}:
+        add('io_am_al_screw', 'atomman：Al 螺型位错（NIST 教程）',
+            [seed('fcc', 'Al', 4.05, fixed=True),
+             orientation('[1-10] [111] [-1-12]', True),
+             expand(nx=8, ny=6, nz=4),
+             stage('io_screw', '植入螺型位错', 'NIST 教程相关的 FCC 螺型几何对照。',
+                   [field('x', '位错相对 X', 0.50, minimum=0.05, maximum=0.95),
+                    field('y', '滑移面相对 Y', 0.50, minimum=0.05, maximum=0.95),
+                    field('nu', '泊松比', 0.33, minimum=0.0, maximum=0.49)],
+                   source='option_dislocation.html'),
+             wrap],
+            'atomman 螺型位错；正常选用时走 native_tools / am_dislocation。')
+
+
 def command(key, p, previous, out, summary, lookup):
     """Return Atomsk argv for io_* custom stages."""
     import math
@@ -511,7 +627,7 @@ def command(key, p, previous, out, summary, lookup):
     if key == 'io_screw':
         b = lookup('lattice_a') / math.sqrt(2)
         return [previous,
-                '-dislocation', f"{p['x']}*box", f"{p['y']}*box", 'screw', 'z', b, p['nu'],
+                '-dislocation', f"{p['x']}*box", f"{p['y']}*box", 'screw', 'z', 'y', b,
                 out]
 
     if key == 'io_cell_b':
@@ -526,6 +642,73 @@ def command(key, p, previous, out, summary, lookup):
     raise ValueError('未知官网集成步骤 ' + key)
 
 
+
+def preferred_engine(example_id: str) -> str:
+    item = BY_ID.get(example_id) or {}
+    return item.get("preferred_engine") or item.get("package") or "Atomsk"
+
+def uses_native_tools(example_id: str) -> bool:
+    item = BY_ID.get(example_id) or {}
+    return bool(
+        example_id in NATIVE_PLANS
+        and item.get("preferred_engine") in ("ASE", "pymatgen", "atomman")
+    )
+
+
+def native_tools_plan(example_id: str) -> dict:
+    if example_id not in NATIVE_PLANS:
+        raise KeyError(example_id)
+    plan = dict(NATIVE_PLANS[example_id])
+    plan["route"] = "tools"
+    return plan
+
+
+def prepare_native_tools_project(example_id: str, project) -> dict:
+    """Write ai-plan.json so the normal tools route calls the real engine."""
+    from pathlib import Path
+    from material_operations import ENGINES
+
+    project = Path(project)
+    project.mkdir(parents=True, exist_ok=True)
+    plan = native_tools_plan(example_id)
+    tools = [
+        {"operation": op["op"], "engine": ENGINES.get(op["op"], op["op"])}
+        for op in plan["operations"]
+    ]
+    item = BY_ID.get(example_id) or {}
+    official = {
+        "id": example_id,
+        "package": item.get("package"),
+        "source_url": item.get("source_url"),
+        "preferred_engine": preferred_engine(example_id),
+    }
+    record = {
+        "plan": plan,
+        "model": example_id,
+        "tools": tools,
+        "source_url": official["source_url"],
+        "preferred_engine": official["preferred_engine"],
+        "official_example": official,
+    }
+    job = {
+        "plan": plan,
+        "source_project": None,
+        "source_sha256": None,
+        "auto_repair": False,
+        "official_example": official,
+    }
+    (project / "ai-plan.json").write_text(
+        json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (project / "tool-job.json").write_text(
+        json.dumps(job, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (project / "official-example.json").write_text(
+        json.dumps(official, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return record
+
+
 def catalog_for_methods():
     """Compact catalog for modeling_methods.retrieve."""
     return [
@@ -538,6 +721,12 @@ def catalog_for_methods():
             'simulation': c['simulation'],
             'preferred_engine': c.get('preferred_engine'),
             'has_native_plan': c['id'] in NATIVE_PLANS,
+            'links_model': c.get('links_model'),
+            'execution_mode': (
+                'native_tools'
+                if c['id'] in NATIVE_PLANS and c.get('preferred_engine') in ('ASE', 'pymatgen', 'atomman')
+                else None
+            ),
         }
         for c in CATALOG
     ]

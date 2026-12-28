@@ -149,9 +149,80 @@ class ModelWizard(QWidget):
         self.step_list.setEnabled(not active)
     def run_next(self):self.start_route(False)
     def run_remaining(self):self.start_route(True)
+    def execute_native_example(self):
+        """Build ASE/pymatgen/atomman official examples via the tools route."""
+        import json, time
+        from integrated_official_examples import prepare_native_tools_project, preferred_engine
+        self.record = f'run_native_{time.time_ns()}'
+        self.logs = ''
+        self.log.clear()
+        try:
+            prepare_native_tools_project(self.model_id, self.project)
+            self.status.setText(f'正在用 {preferred_engine(self.model_id)} 构建官网例子…')
+            self.command.setPlainText(f'tools route · {self.model_id} · {preferred_engine(self.model_id)}')
+            self.phase = 'native_tools'
+            self.running_index = 0
+            for s in self.steps:
+                if s['key'] not in ('check', 'export'):
+                    s['status'] = 'running'
+            self.refresh_steps(0)
+            self.persist()
+            self.launch(sys.executable, [str(BASE / 'tool_worker.py'), str(self.project)], 'native_tools')
+        except Exception as ex:
+            self.fail(str(ex))
+
+    def finish_native_example(self, code):
+        import json
+        (self.project / (self.record + '.log')).write_text(self.logs, encoding='utf-8')
+        if self.cancelled:
+            self.fail('任务已停止；保留已有检查点。', cancelled=True)
+            return
+        if code:
+            self.fail('官网例子原生构建失败，请查看日志。')
+            return
+        try:
+            result = json.loads((self.project / 'tool-result.json').read_text(encoding='utf-8'))
+            steps = result.get('steps') or []
+            final = None
+            summary = None
+            for s in reversed(steps):
+                if s.get('output'):
+                    final = s['output']
+                    summary = s.get('summary')
+                    break
+            if not final or not (self.project / final).is_file():
+                raise ValueError('未生成结构文件')
+            acceptance = json.loads((self.project / 'acceptance.json').read_text(encoding='utf-8'))
+            if not acceptance.get('passed'):
+                raise ValueError('需求验收未通过')
+            for s in self.steps:
+                s.update(status='done', output=final, summary=summary or {})
+            self.owner.current = self.project / final
+            self.running = False
+            self.refresh_steps(len(self.steps) - 1)
+            self.persist()
+            count = (summary or {}).get('count')
+            try:
+                from integrated_official_examples import preferred_engine as _pe
+                eng = _pe(self.model_id)
+            except Exception:
+                eng = None
+            msg = '官网例子构建完成'
+            if eng:
+                msg += f'（{eng}）'
+            if count is not None:
+                msg += f'：{count:,} 个原子'
+            self.status.setText(msg + '。')
+            self.update_controls()
+        except Exception as ex:
+            self.fail('结果读取失败：' + str(ex))
+
     def start_route(self,continuous):
         if self.owner.busy() or not self.steps:return
         if not self.apply_parameters():return
+        meta = BY_ID.get(self.model_id) or {}
+        if meta.get('execution_mode') == 'native_tools' or (meta.get('has_native_plan') and meta.get('preferred_engine') in ('ASE', 'pymatgen', 'atomman')):
+            self.run_all=continuous;self.cancelled=False;self.running=True;self.update_controls();self.execute_native_example();return
         self.run_all=continuous;self.cancelled=False;self.running=True;self.update_controls();self.execute_next()
     def execute_next(self):
         if not self.running:return
@@ -212,6 +283,8 @@ class ModelWizard(QWidget):
         (self.project/(self.record+'.log')).write_text(self.logs,encoding='utf-8')
         if self.cancelled:self.fail('任务已停止；保留已有检查点。',cancelled=True);return
         if code!=0 or re.search(r'\bERROR\b|X!X|FATAL',self.logs,re.I):self.fail('本步骤执行失败，请查看日志。');return
+        if self.phase=='native_tools':
+            self.finish_native_example(code);return
         if self.phase=='engine':
             if self.pending_commands:self.launch_pending();return
             if not (self.project/self.expected).is_file():self.fail('Atomsk 没有生成预期文件。');return

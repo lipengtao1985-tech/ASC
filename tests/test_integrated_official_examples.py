@@ -131,8 +131,43 @@ def test_native_plans_validate():
 def test_capability_tags_include_screw():
     from example_frameworks import CAPABILITY_TAGS
     assert "io_atomsk_al_screw" in CAPABILITY_TAGS["dislocation"]["ids"]
+    assert "io_am_al_screw" in CAPABILITY_TAGS["dislocation"]["ids"]
 
 
+
+
+def test_linked_and_documented_catalog_entries():
+    from integrated_official_examples import CATALOG
+    from model_recipes import BY_ID
+    linked = [c for c in CATALOG if c["status"] == "linked"]
+    assert linked
+    for item in linked:
+        assert item.get("links_model") in BY_ID
+        assert item["source_url"].startswith("http")
+    documented = [c for c in CATALOG if c["status"] == "documented"]
+    assert any(c["id"] == "io_doc_atomsk_frank_loop" for c in documented)
+    assert any(c["id"] == "io_doc_ovito_create_particles" for c in documented)
+    for item in documented:
+        assert item["id"] not in BY_ID
+
+def test_native_tools_helpers_and_am_screw():
+    from integrated_official_examples import NATIVE_PLANS, uses_native_tools, native_tools_plan
+    from model_recipes import BY_ID
+    assert uses_native_tools("io_ase_bulk_cu")
+    assert uses_native_tools("io_am_al_screw")
+    assert not uses_native_tools("io_atomsk_al_screw")
+    assert BY_ID["io_ase_bulk_cu"].get("execution_mode") == "native_tools"
+    assert "io_am_al_screw" in NATIVE_PLANS
+    assert NATIVE_PLANS["io_am_al_screw"]["operations"][0]["params"]["character"] == "screw"
+    plan = native_tools_plan("io_pmg_spacegroup_cu")
+    assert plan["route"] == "tools"
+
+def test_ovito_index_url_is_live_docs():
+    from integrated_official_examples import INDEX, CATALOG
+    assert "docs.ovito.org" in INDEX["OVITO"]
+    ovito = [c for c in CATALOG if c["package"] == "OVITO"]
+    assert ovito
+    assert all("docs.ovito.org" in c["source_url"] for c in ovito)
 def load_tests(loader, tests, pattern):
     from unittest_compat import function_suite
     import sys

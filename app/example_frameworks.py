@@ -37,7 +37,7 @@ CAPABILITY_TAGS = {
     "alloy": {"query": r"固溶|合金|alloy|置换", "ids": ("alloy",), "tokens": ("固溶", "合金", "alloy")},
     "gb": {"query": r"晶界|grain.?boundary|STGB|Sigma|Σ\d", "ids": ("bicrystal", "cavs_al_sigma5", "cavs_fe_stgb", "cavs_al_gb_research", "cavs_mg_gb"), "tokens": ("晶界", "boundary", "sigma", "stgb")},
     "strain": {"query": r"拉伸|压缩|应变|tension|compression|strain", "ids": ("strain", "cavs_al_tension", "cavs_al_compression", "cavs_mg_tension"), "tokens": ("拉伸", "压缩", "应变", "tension", "compression")},
-    "dislocation": {"query": r"位错|dislocation|刃型|螺型|edge.?disloc|screw.?disloc", "ids": ("edge", "cavs_al_edge", "io_atomsk_al_edge", "io_atomsk_al_screw", "io_am_al_edge"), "tokens": ("位错", "刃型", "螺型", "dislocation")},
+    "dislocation": {"query": r"位错|dislocation|刃型|螺型|edge.?disloc|screw.?disloc", "ids": ("edge", "cavs_al_edge", "io_atomsk_al_edge", "io_atomsk_al_screw", "io_am_al_edge", "io_am_al_screw"), "tokens": ("位错", "刃型", "螺型", "dislocation")},
     "stacking": {"query": r"层错|stacking.?fault|ISF", "ids": ("fault", "cavs_al_stacking", "cavs_ni_isf", "io_atomsk_stacking"), "tokens": ("层错", "stacking", "isf")},
     "bilayer": {"query": r"双层|bilayer|异质结", "ids": ("bilayer", "cavs_ni_al_bilayer", "io_pmg_interface", "io_atomsk_cuta"), "tokens": ("双层", "bilayer")},
     "pillar": {"query": r"纳米柱|pillar|阵列", "ids": ("official_box_pillar", "official_cylinder_pillar", "official_box_array", "official_cylinder_array"), "tokens": ("纳米柱", "pillar", "阵列")},

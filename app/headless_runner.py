@@ -263,6 +263,23 @@ def run_recipe(plan, project, engine=None):
     route = plan["route"]
     if route not in BY_ID:
         raise ValueError("未知模型路线：" + str(route))
+
+    # Official ASE/pymatgen/atomman examples: use tools route so the real engine runs.
+    try:
+        from integrated_official_examples import uses_native_tools, prepare_native_tools_project
+    except Exception:
+        uses_native_tools = None
+    if uses_native_tools and uses_native_tools(route):
+        prepare_native_tools_project(route, project)
+        report = run_tools(project)
+        report["route"] = "tools"
+        report["model"] = route
+        report["official_example"] = True
+        report["preferred_engine"] = (BY_ID[route].get("preferred_engine") if route in BY_ID else None)
+        (project / "cli-execution.json").write_text(
+            __import__("json").dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        return report
     steps = validate_plan(plan)
     ai_atom_limit = 5000000
 
@@ -380,6 +397,36 @@ def run_recipe(plan, project, engine=None):
     return report
 
 
+
+
+def run_official_example(example_id, project, engine=None):
+    """Run an official/integrated example by id with default parameters."""
+    from model_recipes import BY_ID, new_steps
+    from integrated_official_examples import uses_native_tools, prepare_native_tools_project
+
+    if example_id not in BY_ID:
+        raise ValueError('unknown example id: ' + str(example_id))
+    if uses_native_tools(example_id):
+        prepare_native_tools_project(example_id, project)
+        report = run_tools(project)
+        report['route'] = 'tools'
+        report['model'] = example_id
+        report['official_example'] = True
+        report['preferred_engine'] = BY_ID[example_id].get('preferred_engine')
+        (Path(project) / 'cli-execution.json').write_text(
+            json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8'
+        )
+        return report
+    steps = new_steps(example_id)
+    plan = {
+        'route': example_id,
+        'summary': BY_ID[example_id].get('title') or example_id,
+        'steps': {s['key']: dict(s['params']) for s in steps},
+        'decomposition': [],
+        'assumptions': [],
+        'questions': [],
+    }
+    return run_recipe(plan, project, engine=engine)
 def execute_plan(plan_record, project, engine=None):
     """Execute an ai-plan.json style record or a bare plan dict."""
     project = Path(project)
