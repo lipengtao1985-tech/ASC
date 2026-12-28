@@ -1196,6 +1196,21 @@ Linked rows (`io_link_*`) open the existing models already documented in §§16.
 - LAMMPS lattice/region **concept** examples do not pretend to have executed LAMMPS `create_atoms`; the entry text states the Atomsk equivalent geometry.
 - Reduced-size examples do **not** reproduce upstream default atom counts, radii, or grain counts; read each entry’s caution / simulation notes before comparing to the official page.
 
+<a id="builtin-lammps-examples"></a>
+### 16.11 Built-in LAMMPS examples (210)
+
+The current source includes **210 built-in LAMMPS examples**, in addition to the other modeling templates described above. In the Modeling Workbench, open the new-project templates (「新工程模板」), select an example from one of the categories below, and adjust its parameters.
+
+| Collection | Count | IDs | Desktop category | Details |
+| --- | ---: | --- | --- | --- |
+| Classic and advanced examples | 117 | `lc_*` (39), `la_*` (78) | 【LAMMPS经典 …】 and 【LAMMPS进阶 …】 | [Classic and advanced catalog](LAMMPS-CLASSIC-EXAMPLES.md) |
+| Original high-order examples | 39 | `ho_*` | 「高阶 LAMMPS 原创示例」 | List with `--list-high-order`; implementation in `app/lammps_high_order_examples.py` |
+| Original molecular simulation examples | 54 | `ms_01_…`–`ms_54_…` | 「LAMMPS 分子模拟原创示例」 | [Molecular simulation catalog](LAMMPS-MOLSIM-EXAMPLES.md) |
+
+- **Classic and advanced (117):** independent ASC teaching implementations of topics from the free sections of two public articles, covering modeling, melting, deformation, statistical analysis, and OVITO post-processing. No paid examples are included.
+- **High-order (39):** forming, impact, and complex structures (10); cutting, grinding, indentation, and friction (9); composites, interfaces, and pull-out (6); droplet wetting, evaporation, and fluids (6); lasers, heat conduction, and phase transitions (5); high-entropy alloys and mechanical deformation (3).
+- **Molecular simulation (54):** modeling and basic analysis (6); indentation, cutting, friction, and lubrication (12); tension, fracture, and dislocations (15); sintering, nanotubes, shock, lasers, deposition, thermal transport, interfaces, and welding (21).
+
 ## 17. Particle shapes and Cu–TiB₂ static composite models
 
 ### 17.1 Available particle shapes
@@ -1796,6 +1811,53 @@ Expected: exit code 2, with a message that you can supply the sizes or write 「
 - `tools`: for example Cu–TiB₂ from-scratch static composites and literally compiled ASE steps;
 - `commands`: for example combinations of dislocations and nanowires;
 - model recipe routes: for example `wire`, `sphere`, `poly`, `official_twin`, `cavs_al_edge`, `cavs_cu_vacancy`, `cavs_al_sigma5`.
+
+<a id="builtin-lammps-cli"></a>
+### 22.10 Finding, configuring, and building the 210 LAMMPS examples
+
+Run these commands from the repository root. See [§16.11](#builtin-lammps-examples) for the overview.
+
+**List and search**
+
+```bash
+python app/cli.py --list-classic
+python app/cli.py --list-high-order
+python app/cli.py --list-high-order bending --json
+python app/cli.py --list-molsim
+python app/cli.py --list-molsim welding --json
+```
+
+- `--list-classic` prints JSON for all 117 classic and advanced examples (`examples`), plus the 80-entry index of the second source article (`second_collection`, which includes reused entries). It does not take a search term; search the output or browse [LAMMPS-CLASSIC-EXAMPLES.md](LAMMPS-CLASSIC-EXAMPLES.md).
+- `--list-high-order [QUERY]` and `--list-molsim [QUERY]` list or search their collections. Quote a query containing spaces. Add `--json` to include parameter names and default values. Use the full IDs printed by these commands for `ho_*` and `ms_*` examples.
+
+**Set parameters**
+
+| Collection | `--set KEY=VALUE` | `--example-params 'JSON'` |
+| --- | --- | --- |
+| Classic and advanced | Not supported | Supported |
+| High-order | Supported | Not supported |
+| Molecular simulation | Supported | Supported |
+
+```bash
+# Classic and advanced: generate input only
+python app/cli.py --example lc_01 --example-params '{"run_steps": 100, "execution": "仅生成输入"}' -o projects
+
+# High-order: preview parameters, then build
+python app/cli.py --example ho_three_point_bending --set temperature=500 --set steps=100 --plan-only
+python app/cli.py --example ho_three_point_bending --set temperature=500 --set steps=100 -o projects
+
+# Molecular simulation: either parameter syntax
+python app/cli.py --example ms_08_wbg_multi_indenter --set material=SiC --set steps=100 --plan-only
+python app/cli.py --example ms_01_hex_twin_polycrystal --example-params '{"temperature": 500, "steps": 100}' -o projects
+```
+
+- Repeat `--set` for multiple parameters. `--example-params` takes a JSON object. If both are given for a molecular simulation example, `--set` overrides the same keys in the JSON object.
+- The commands above use single quotes, as supported by bash and PowerShell 7. On Windows PowerShell 5.1, native argument quoting can strip embedded double quotes; PowerShell 7 or the desktop parameter panel avoids this issue.
+- Classic and advanced examples use `size_scale`, `random_seed`, `run_steps`, `execution`, and `potential`. `execution` accepts `自动` (run when LAMMPS is available, otherwise generate input), `仅生成输入` (generate input only), or `必须运行` (require execution). High-order and molecular simulation examples use `steps` for the number of steps per stage, along with example-specific parameters.
+- For high-order and molecular simulation examples, `--plan-only` prints the resolved parameters without creating files. Without it, the CLI creates a timestamped project under `-o`/`--output-dir` containing the LAMMPS data file, an XYZ file, `in.<id>.lammps`, and JSON metadata. It does **not** run LAMMPS automatically: open the project directory printed by the CLI and run `lmp -in in.<id>.lammps`, using the `lammps_input` filename reported in the output.
+- LAMMPS must include the packages required by the selected example, such as `fix ttm`, `compute xrd`, or `fix atom/swap`. OVITO post-processing requires OVITO; `ms_52_dual_cylinder_hot_press_weld` generates `analyze_bonds_ovito.py`.
+
+These are reduced-size teaching examples. Pure-copper systems can use LAMMPS's `Cu_u3.eam` when available; many other systems use generic teaching potentials (Morse, Lennard-Jones, or harmonic). Check the generated input and metadata for the actual potential. Short default runs verify the workflow and do not establish converged results; use validated force fields and longer runs for quantitative research.
 
 ---
 

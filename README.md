@@ -13,6 +13,24 @@ In development tests, plans from a **local Qwen 3.5 4B model** successfully buil
 **Explore another version.** Select a completed result and click **Continue from this version** to try another design. After adding a gold sphere to a copper slab, for example, you can return to the original slab and cut a hole while keeping both results. ASC can also run fully parsed instructions when the local model is unavailable.
 
 
+## 210 built-in LAMMPS examples
+
+The current source includes **210 LAMMPS examples**: 117 classic and advanced examples, 39 original high-order examples, and 54 original molecular simulation examples. These may not be included in earlier downloadable releases.
+
+- [Classic and advanced examples (117)](docs/LAMMPS-CLASSIC-EXAMPLES.md)
+- [Original molecular simulation examples (54)](docs/LAMMPS-MOLSIM-EXAMPLES.md)
+- [English modeling manual](docs/MODELING-MANUAL.md#builtin-lammps-examples) · [中文建模操作手册](docs/MODELING-MANUAL.zh-CN.md#builtin-lammps-examples)
+
+```bash
+python app/cli.py --list-classic
+python app/cli.py --list-high-order bending --json
+python app/cli.py --list-molsim welding --json
+python app/cli.py --example ms_01_hex_twin_polycrystal --set temperature=500 --set steps=100 --plan-only
+python app/cli.py --example lc_01 --example-params '{"run_steps": 100, "execution": "仅生成输入"}' -o projects
+```
+
+See the [command-line guide](docs/MODELING-MANUAL.md#builtin-lammps-cli) for parameter support, output files, and potential limitations.
+
 ## Latest changes
 
 These changes are included in the v0.3.5-preview source package. Earlier v0.3.3-preview and v0.3.2-preview downloads remain available but do not contain the newest items below.
