@@ -11,10 +11,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   smoke:
-    # Prefer the common hosted label; macos-15 / macos-15-intel often stay queued
-    # without acquiring a runner. Keep the same test steps.
-    runs-on: macos-latest
-    timeout-minutes: 20
+    # macos-15 / macos-latest often stay queued without acquiring a hosted runner.
+    # macos-14 has been more available while keeping the same test steps.
+    runs-on: macos-14
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: macos-report-macos-latest
+          name: macos-report-macos-14
           path: clean-environment-test.json
           if-no-files-found: warn
           retention-days: 14
