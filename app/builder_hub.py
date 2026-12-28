@@ -40,6 +40,9 @@ class BuilderHub(QWidget):
             if meta.get('execution_mode') == 'high_order':
                 b.begin_model(route)
                 b.ai_atom_limit=None;self.stack.setCurrentWidget(b);return
+            if meta.get('execution_mode') == 'molsim':
+                b.begin_model(route)
+                b.ai_atom_limit=None;self.stack.setCurrentWidget(b);return
             if meta.get('library_only'):
                 b.show_library_entry(route)
                 if meta.get('catalog_status')=='linked' and meta.get('links_model') in BY_ID:

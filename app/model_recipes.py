@@ -79,6 +79,8 @@ from integrated_official_examples import register as io_register, command as io_
 io_register(MODELS,seed,orientation,expand,stage,field,model)
 from lammps_high_order_examples import register as high_order_register
 high_order_register(MODELS,stage,field,model)
+from lammps_molsim_examples import register as molsim_register
+molsim_register(MODELS,stage,field,model)
 from lammps_classic_examples import register as classic_register
 classic_register(MODELS)
 BY_ID={m['id']:m for m in MODELS}

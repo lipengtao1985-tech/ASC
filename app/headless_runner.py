@@ -268,6 +268,9 @@ def run_recipe(plan, project, engine=None):
     if route in BY_ID and BY_ID[route].get("execution_mode") == "high_order":
         from lammps_high_order_examples import run_plan
         return run_plan(plan, project)
+    if route in BY_ID and BY_ID[route].get("execution_mode") == "molsim":
+        from lammps_molsim_examples import run_plan
+        return run_plan(plan, project)
     if route not in BY_ID:
         raise ValueError("未知模型路线：" + str(route))
 
@@ -416,6 +419,9 @@ def run_official_example(example_id, project, engine=None):
     meta = BY_ID[example_id]
     if meta.get('execution_mode') == 'high_order':
         from lammps_high_order_examples import run_plan
+        return run_plan({'route': example_id, 'steps': {}}, project)
+    if meta.get('execution_mode') == 'molsim':
+        from lammps_molsim_examples import run_plan
         return run_plan({'route': example_id, 'steps': {}}, project)
     if meta.get('execution_mode') == 'lammps_classic':
         from lammps_classic_examples import build

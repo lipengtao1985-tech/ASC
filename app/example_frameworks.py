@@ -104,6 +104,8 @@ def _detected_elements(query):
 def _tool_role(stage_key, category):
     if stage_key == "high_order_build":
         return "ASC/NumPy：生成原子结构与 LAMMPS 输入脚本"
+    if stage_key == "molsim_build":
+        return "ASC/NumPy：生成分子模拟原子结构与 LAMMPS 输入脚本"
     if stage_key == "classic_build":
         return "ASC：Python 构建结构、LAMMPS 模拟与 OVITO 分析"
     if stage_key == "check":
@@ -179,8 +181,12 @@ def search(query, limit=5, min_score=0.08):
     ranked = []
     from lammps_high_order_examples import relevant_to_query
     include_high_order = relevant_to_query(query)
+    from lammps_molsim_examples import relevant_to_query as relevant_to_molsim
+    include_molsim = relevant_to_molsim(query)
     for card in index():
         if card["id"].startswith("ho_") and not include_high_order:
+            continue
+        if card["id"].startswith("ms_") and not include_molsim:
             continue
         overlap = len(wanted & card['terms']) / max(1, len(wanted | card['terms']))
         score = overlap
@@ -255,6 +261,13 @@ def search(query, limit=5, min_score=0.08):
                           matched_elements=_detected_elements(query))
                      for card in index() if card["id"] in exact]
         chosen = (preferred + [c for c in chosen if c["id"] not in exact])[:max(limit, len(preferred))]
+    from lammps_molsim_examples import exact_matches as exact_molsim
+    exact_ms = exact_molsim(query)
+    if exact_ms:
+        preferred_ms = [dict(card, score=10.0, matched_capabilities=caps,
+                             matched_elements=_detected_elements(query))
+                        for card in index() if card["id"] in exact_ms]
+        chosen = (preferred_ms + [c for c in chosen if c["id"] not in exact_ms])[:max(limit, len(preferred_ms))]
     return chosen
 
 def _measure(query, labels):
@@ -393,6 +406,10 @@ def integrate(query, hits=None):
     from lammps_high_order_examples import exact_matches
     exact = exact_matches(query)
     if exact and hits and hits[0]["id"] in exact:
+        hits = hits[:1]
+    from lammps_molsim_examples import exact_matches as exact_molsim
+    exact_ms = exact_molsim(query)
+    if exact_ms and hits and hits[0]["id"] in exact_ms:
         hits = hits[:1]
     caps = _detected_capabilities(query)
     if not hits:
