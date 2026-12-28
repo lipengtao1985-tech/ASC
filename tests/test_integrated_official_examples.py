@@ -1,0 +1,111 @@
+"""Tests for integrated official-site example catalog."""
+from __future__ import annotations
+
+
+def test_catalog_covers_integrated_packages():
+    from integrated_official_examples import CATALOG, INDEX
+
+    packages = {c["package"] for c in CATALOG}
+    assert packages >= {"Atomsk", "ASE", "pymatgen", "atomman", "LAMMPS"}
+    for name, url in INDEX.items():
+        assert url.startswith("http")
+
+
+def test_structure_recipes_registered_with_source_urls():
+    from integrated_official_examples import CATALOG
+    from model_recipes import BY_ID
+
+    structure_ids = [c["id"] for c in CATALOG if c["status"] == "structure"]
+    assert len(structure_ids) >= 15
+    for mid in structure_ids:
+        model = BY_ID[mid]
+        assert model["source_url"].startswith("http")
+        assert model.get("package")
+        assert any(s["key"] not in {"check", "export"} for s in model["steps"])
+
+
+def test_documented_entries_are_not_models():
+    from integrated_official_examples import CATALOG
+    from model_recipes import BY_ID
+
+    for item in CATALOG:
+        if item["status"] == "documented":
+            assert item["id"] not in BY_ID
+
+
+def _prepare(steps):
+    for step in steps:
+        step["params"] = {f["key"]: f["default"] for f in step.get("fields", [])}
+        step["output"] = f"{step['key']}.cfg"
+        step["summary"] = {
+            "cell": [[20.0, 0, 0], [0, 20.0, 0], [0, 0, 20.0]],
+            "count": 500,
+        }
+
+
+def test_build_command_for_simple_official_examples():
+    from model_recipes import build_command, new_steps
+
+    for mid in ["io_ase_bulk_cu", "io_lmp_fcc_box", "io_pmg_spacegroup_cu", "io_atomsk_orient"]:
+        steps = new_steps(mid)
+        _prepare(steps)
+        for i, step in enumerate(steps):
+            if step["key"] in {"check", "export"}:
+                continue
+            args, files = build_command(mid, steps, i, f"out-{i}.cfg")
+            assert args
+            assert all(a is not None for a in args)
+
+
+def test_cuta_edge_and_interface_custom_stages():
+    from model_recipes import build_command, new_steps
+
+    for mid in ["io_atomsk_cuta", "io_atomsk_al_edge", "io_pmg_interface", "io_ase_nanotube"]:
+        steps = new_steps(mid)
+        _prepare(steps)
+        for i, step in enumerate(steps):
+            if step["key"] in {"check", "export"}:
+                continue
+            args, files = build_command(mid, steps, i, f"out-{i}.cfg")
+            assert isinstance(args, list)
+            assert args
+
+
+def test_edge_official_models_registered():
+    from model_recipes import BY_ID
+    assert "io_atomsk_al_edge" in BY_ID
+    assert "io_am_al_edge" in BY_ID
+
+
+def test_capability_tags_include_new_official_ids():
+    from example_frameworks import CAPABILITY_TAGS
+
+    assert "io_atomsk_si_sphere" in CAPABILITY_TAGS["sphere"]["ids"]
+    assert "io_lmp_sphere" in CAPABILITY_TAGS["sphere"]["ids"]
+    assert "io_ase_nanotube" in CAPABILITY_TAGS["nanotube"]["ids"]
+    assert "io_atomsk_cnt" in CAPABILITY_TAGS["nanotube"]["ids"]
+    assert "io_ase_graphene" in CAPABILITY_TAGS["graphene"]["ids"]
+    assert "io_pmg_slab111" in CAPABILITY_TAGS["slab"]["ids"]
+    assert "io_ase_fcc111" in CAPABILITY_TAGS["slab"]["ids"]
+    assert "io_atomsk_polyx" in CAPABILITY_TAGS["poly"]["ids"]
+    assert "io_atomsk_stacking" in CAPABILITY_TAGS["stacking"]["ids"]
+    assert "io_am_vacancy" in CAPABILITY_TAGS["vacancy"]["ids"]
+    assert "io_pmg_interface" in CAPABILITY_TAGS["bilayer"]["ids"]
+    assert "io_ase_bulk_cu" in CAPABILITY_TAGS["unitcell"]["ids"]
+
+
+def test_modeling_methods_lists_integrated_catalog():
+    from modeling_methods import retrieve
+
+    data = retrieve("pymatgen slab ASE nanotube atomman dislocation LAMMPS")
+    integrated = data.get("integrated_official") or []
+    assert integrated, "modeling_methods.retrieve should expose integrated official catalog"
+    packages = {item.get("package") for item in integrated}
+    assert {"ASE", "pymatgen", "atomman", "LAMMPS"} & packages
+
+
+def load_tests(loader, tests, pattern):
+    from unittest_compat import function_suite
+    import sys
+
+    return function_suite(sys.modules[__name__])

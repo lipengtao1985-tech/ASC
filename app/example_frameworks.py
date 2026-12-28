@@ -23,24 +23,24 @@ CN_ELEMENTS = {
 
 CAPABILITY_TAGS = {
     "nanowire": {"query": r"纳米线|nanowire", "ids": ("wire", "cavs_mg_nanowire"), "tokens": ("纳米线", "nanowire", "圆柱")},
-    "sphere": {"query": r"球形|纳米颗粒|nanoparticle|sphere", "ids": ("sphere",), "tokens": ("球形", "纳米颗粒", "sphere")},
+    "sphere": {"query": r"球形|纳米颗粒|nanoparticle|sphere", "ids": ("sphere", "io_atomsk_si_sphere", "io_lmp_sphere"), "tokens": ("球形", "纳米颗粒", "sphere")},
     "void": {"query": r"孔洞|空腔|void|球形孔", "ids": ("void",), "tokens": ("孔洞", "void")},
-    "poly": {"query": r"多晶|voronoi|polycrystal", "ids": ("poly", "columnar", "bicrystal"), "tokens": ("多晶", "晶粒", "voronoi", "polycrystal")},
+    "poly": {"query": r"多晶|voronoi|polycrystal", "ids": ("poly", "columnar", "bicrystal", "io_atomsk_polyx"), "tokens": ("多晶", "晶粒", "voronoi", "polycrystal")},
     "twin": {"query": r"孪晶|twin", "ids": ("official_twin",), "tokens": ("孪晶", "twin", "镜像")},
     "edge": {"query": r"刃型位错|位错对|edge.?dislocation|异号位错|位错", "ids": ("edge", "cavs_al_edge"), "tokens": ("刃型", "位错", "dislocation", "edge")},
     "screw": {"query": r"螺型位错|screw.?dislocation", "ids": ("screw",), "tokens": ("螺型", "screw")},
-    "vacancy": {"query": r"空位|vacancy", "ids": ("vacancy", "cavs_cu_vacancy"), "tokens": ("空位", "vacancy")},
+    "vacancy": {"query": r"空位|vacancy", "ids": ("vacancy", "cavs_cu_vacancy", "io_atomsk_vacancy", "io_am_vacancy"), "tokens": ("空位", "vacancy")},
     "interstitial": {"query": r"间隙原子|interstitial", "ids": ("interstitial", "cavs_cu_interstitial"), "tokens": ("间隙", "interstitial")},
-    "graphene": {"query": r"石墨烯|graphene", "ids": ("graphene",), "tokens": ("石墨烯", "graphene")},
-    "nanotube": {"query": r"碳纳米管|纳米管|nanotube", "ids": ("nanotube",), "tokens": ("纳米管", "nanotube", "碳管")},
-    "slab": {"query": r"薄膜|自由表面|\\bslab\\b", "ids": ("slab",), "tokens": ("薄膜", "slab")},
+    "graphene": {"query": r"石墨烯|graphene", "ids": ("graphene", "io_ase_graphene"), "tokens": ("石墨烯", "graphene")},
+    "nanotube": {"query": r"碳纳米管|纳米管|nanotube", "ids": ("nanotube", "io_atomsk_cnt", "io_ase_nanotube"), "tokens": ("纳米管", "nanotube", "碳管")},
+    "slab": {"query": r"薄膜|自由表面|\\bslab\\b", "ids": ("slab", "io_ase_fcc111", "io_pmg_slab111"), "tokens": ("薄膜", "slab")},
     "alloy": {"query": r"固溶|合金|alloy|置换", "ids": ("alloy",), "tokens": ("固溶", "合金", "alloy")},
     "gb": {"query": r"晶界|grain.?boundary|STGB|Sigma|Σ\d", "ids": ("bicrystal", "cavs_al_sigma5", "cavs_fe_stgb", "cavs_al_gb_research", "cavs_mg_gb"), "tokens": ("晶界", "boundary", "sigma", "stgb")},
     "strain": {"query": r"拉伸|压缩|应变|tension|compression|strain", "ids": ("strain", "cavs_al_tension", "cavs_al_compression", "cavs_mg_tension"), "tokens": ("拉伸", "压缩", "应变", "tension", "compression")},
-    "stacking": {"query": r"层错|stacking.?fault|ISF", "ids": ("fault", "cavs_al_stacking", "cavs_ni_isf"), "tokens": ("层错", "stacking", "isf")},
-    "bilayer": {"query": r"双层|bilayer|异质结", "ids": ("bilayer", "cavs_ni_al_bilayer"), "tokens": ("双层", "bilayer")},
+    "stacking": {"query": r"层错|stacking.?fault|ISF", "ids": ("fault", "cavs_al_stacking", "cavs_ni_isf", "io_atomsk_stacking"), "tokens": ("层错", "stacking", "isf")},
+    "bilayer": {"query": r"双层|bilayer|异质结", "ids": ("bilayer", "cavs_ni_al_bilayer", "io_pmg_interface", "io_atomsk_cuta"), "tokens": ("双层", "bilayer")},
     "pillar": {"query": r"纳米柱|pillar|阵列", "ids": ("official_box_pillar", "official_cylinder_pillar", "official_box_array", "official_cylinder_array"), "tokens": ("纳米柱", "pillar", "阵列")},
-    "unitcell": {"query": r"晶胞|unit.?cell|原胞", "ids": ("unitcell", "cavs_al_cell"), "tokens": ("晶胞", "unitcell")},
+    "unitcell": {"query": r"晶胞|unit.?cell|原胞", "ids": ("unitcell", "cavs_al_cell", "io_ase_bulk_cu", "io_pmg_spacegroup_cu", "io_lmp_fcc_box", "io_atomsk_orient"), "tokens": ("晶胞", "unitcell")},
 }
 
 TOOL_ROLE_ATOMSK = "Atomsk：按阶段构建几何晶体并写出检查点"
