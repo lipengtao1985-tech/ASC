@@ -175,6 +175,21 @@ class HighOrderExamplesTest(unittest.TestCase):
             result = run_official_example("ho_moving_laser", Path(tmp)/"official")
             self.assertTrue(result["success"])
 
+    def test_headless_generated_examples_do_not_require_atomsk(self):
+        from unittest.mock import patch
+        import headless_runner
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = Path(tmp) / "missing-atomsk"
+            with patch.object(headless_runner, "ENGINE", missing):
+                for route in ("ho_three_point_bending", "ms_01_hex_twin_polycrystal"):
+                    with self.subTest(route=route):
+                        result = headless_runner.run_recipe(
+                            {"route": route, "steps": {}}, Path(tmp) / route)
+                        self.assertTrue(result["success"])
+                        self.assertTrue(Path(result["final_structure"]).is_file())
+                with self.assertRaisesRegex(ValueError, "Atomsk"):
+                    headless_runner.run_recipe({"route": "wire", "steps": []}, Path(tmp) / "wire")
+
     def test_framework_compiles_named_example(self):
         result = example_frameworks.compile_from_frameworks("Cu 三点弯曲")
         self.assertIsNotNone(result)
