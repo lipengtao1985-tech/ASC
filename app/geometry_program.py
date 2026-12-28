@@ -1,13 +1,24 @@
 """Bounded geometry instruction set: no eval, exec, shell, imports or file paths in plans."""
 import numpy as np
 from scipy.spatial import cKDTree
-from ase.build import bulk,nanotube
+from ase.build import bulk,nanotube,graphene,fcc111
 from ase.data import atomic_numbers
 
-BUILD={'ase_crystal','ase_nanotube'}
+BUILD={'ase_crystal','ase_nanotube','ase_graphene','ase_fcc111'}
 EDIT={'crop_region','place_relative','clean_overlap'}
 VEC={'type':'array','items':{'type':'number'},'minItems':3,'maxItems':3}
 PARAMS={
+ 'repeat':VEC,
+ 'chirality':{'type':'array','items':{'type':'integer','minimum':0,'maximum':30},'minItems':2,'maxItems':2},
+ 'bond':{'type':'number','minimum':0.5,'maximum':3},
+ 'a':{'type':'number','minimum':1,'maximum':20},
+ 'side':{'type':'integer','enum':[-1,1]},
+ 'gap':{'type':'number','minimum':0,'maximum':100},
+ 'periodic':{'type':'boolean'},
+ 'axis':{'type':'string','enum':['x','y','z']},
+ 'element':{'type':'string','pattern':'^[A-Z][a-z]?$'},
+ 'size':{'type':'array','items':{'type':'integer','minimum':1,'maximum':40},'minItems':2,'maxItems':3},
+ 'vacuum':{'type':'number','minimum':0,'maximum':100},
  'center_from_step':{'type':'integer','minimum':0,'maximum':31},
  'lattice':{'type':'string','enum':['fcc','bcc','diamond','hcp','sc']},
  'c':{'type':'number','minimum':1,'maximum':30},
@@ -18,10 +29,12 @@ PARAMS={
  'cutoff':{'type':'number','exclusiveMinimum':0,'maximum':5},
  'length':{'type':'number','minimum':2,'maximum':500},
 }
-REQUIRED={'ase_crystal':{'element','lattice','a','repeat'},'ase_nanotube':{'chirality','length'},'crop_region':{'shape','keep'},'place_relative':{'reference','axis','side','gap'},'clean_overlap':{'reference','cutoff'}}
+REQUIRED={'ase_crystal':{'element','lattice','a','repeat'},'ase_nanotube':{'chirality','length'},'ase_graphene':{'size'},'ase_fcc111':{'element','size'},'crop_region':{'shape','keep'},'place_relative':{'reference','axis','side','gap'},'clean_overlap':{'reference','cutoff'}}
 ALLOWED={
  'ase_crystal':REQUIRED['ase_crystal']|{'c','periodic','gap','axis','side'},
  'ase_nanotube':REQUIRED['ase_nanotube']|{'bond','periodic','gap','axis','side'},
+ 'ase_graphene':REQUIRED['ase_graphene']|{'vacuum','periodic','gap','axis','side'},
+ 'ase_fcc111':REQUIRED['ase_fcc111']|{'a','vacuum','periodic','gap','axis','side'},
  'crop_region':REQUIRED['crop_region']|{'radius','center','axis','extent','center_from_step'},
  'place_relative':REQUIRED['place_relative'],
  'clean_overlap':REQUIRED['clean_overlap'],
@@ -36,6 +49,8 @@ def fixed_center(project,step,target):
 RULES='''通用受限建模程序（逐步组合，不执行任意Python）：
 ase_crystal(target=new,element元素符号,lattice=fcc/bcc/diamond/hcp/sc,a晶格常数Å,repeat三个整数,c仅hcp可选,periodic默认false)建立任意合法元素的指定晶格，晶格常数必须有来源，不凭空声称稳定相；常规晶胞用于fcc/bcc/diamond，hcp用六方晶胞。
 ase_nanotube(target=new,chirality=[n,m],length目标长度Å,bond默认1.42,periodic默认false)创建开口单壁碳管，管轴z，按完整轴向周期取整。
+ase_graphene(target=new,size=[nx,ny],vacuum默认15Å,periodic默认false)用ase.build.graphene生成单层石墨烯并加法向真空。
+ase_fcc111(target=new,element,size=[nx,ny,nz],a可选,vacuum默认10Å,periodic默认false)用ase.build.fcc111生成(111)表面薄板。
 crop_region(target对象,shape=sphere/cylinder/box,keep=inside/outside,radius球/柱半径,axis圆柱轴默认z,extent盒三个边长,center可选默认目标包围盒中心)保留区域内/外原子。圆柱沿指定轴贯通。球粒、空心球、纳米线、孔洞和复杂形状可多次裁剪得到，其他对象不变。
 place_relative(target对象,reference另一个对象,axis=x/y/z,side=+1/-1,gap表面间距Å)将目标在参考对象上方/旁边定位，横向中心对齐；计算实际表面间距，不猜坐标。仅非周期。
 clean_overlap(target被清理对象,reference保持不变的另一个对象,cutoff阈值Å)只删除目标内离参考原子小于阈值的原子；不会修改参考对象。
@@ -52,13 +67,31 @@ def build(op,p):
         else:kwargs['cubic']=True
         atoms=bulk(p['element'],p['lattice'],**kwargs).repeat(p['repeat'])
         atoms.pbc=p.get('periodic',False)
-    else:
+    elif op=='ase_nanotube':
         n,m=p['chirality']
         if not 1<=n<=30 or not 0<=m<=n:raise ValueError('碳管要求1<=n<=30且0<=m<=n')
         bond=p.get('bond',1.42);unit=nanotube(n,m,bond=bond)
         repeats=max(1,round(p['length']/unit.cell[2,2]));atoms=nanotube(n,m,length=repeats,bond=bond)
         atoms.center(vacuum=8,axis=(0,1));atoms.pbc=[False,False,p.get('periodic',False)]
         if not p.get('periodic',False):atoms.center(vacuum=4,axis=2)
+    elif op=='ase_graphene':
+        nx,ny=p['size'][:2]
+        if not 1<=nx<=40 or not 1<=ny<=40:raise ValueError('石墨烯尺寸超限')
+        atoms=graphene(size=(nx,ny,1))
+        vac=p.get('vacuum',15.0)
+        atoms.center(vacuum=(vac/2.0 if vac else 0.0), axis=2)
+        atoms.pbc=[p.get('periodic',False),p.get('periodic',False),False]
+    elif op=='ase_fcc111':
+        if p['element'] not in atomic_numbers:raise ValueError('未知元素')
+        size=tuple(p['size'][:3])
+        if len(size)<3:raise ValueError('fcc111 需要 size=[nx,ny,nz]')
+        if int(np.prod(size))*4>500000:raise ValueError('单次表面创建上限50万原子')
+        kwargs={'size':size,'vacuum':p.get('vacuum',10.0)}
+        if 'a' in p:kwargs['a']=p['a']
+        atoms=fcc111(p['element'],**kwargs)
+        atoms.pbc=[p.get('periodic',False),p.get('periodic',False),False]
+    else:
+        raise ValueError('未知 ASE 几何操作：'+op)
     return dict(positions=atoms.positions.copy(),species=np.array(atoms.get_chemical_symbols()),cell=np.column_stack([atoms.cell.array.T,np.zeros(3)]),pbc=np.array(atoms.pbc),components=np.ones(len(atoms),int)),dict(engine='ASE',operation=op,parameters=p,count=len(atoms))
 
 def apply(g,op,mask,p):

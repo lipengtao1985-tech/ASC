@@ -1,8 +1,14 @@
 """Official-site example adaptations for every modeling package ASC integrates.
 
 Original tutorials remain on the official sites. ASC registers reduced atomistic
-geometries that can be built with the portable Atomsk path (and, where noted,
-with ASE / pymatgen / atomman adapters when those packages are installed).
+geometries that can be selected as in-software examples.
+
+When a native adapter exists (ASE / pymatgen / atomman), prefer that engine and
+record it. Atomsk-owned tutorials run on Atomsk. LAMMPS lattice/region examples
+keep Atomsk-equivalent geometry and are labeled honestly — ASC does not execute
+LAMMPS create_atoms for those catalog entries. OVITO examples that only document
+Python pipelines stay documented-only; ASC structure exports still use OVITO I/O
+when available.
 
 Energy minimization, MD loading, and electronic-structure workflows from the
 tutorials are documented honestly and are not claimed as completed simulations.
@@ -11,114 +17,126 @@ from __future__ import annotations
 
 REVIEWED = '2026-12-28'
 
-# status: structure = Atomsk recipe registered; documented = listed in-software, not auto-built.
+# status: structure = recipe registered; documented = listed in-software, not auto-built.
+# preferred_engine: engine ASC should use when building this example.
+# recipe_engine: engine used by the Atomsk-stage recipe path (often Atomsk even for ASE/pymatgen catalog entries).
 CATALOG = [
     # ---- Atomsk (https://atomsk.univ-lille.fr/) ----
     dict(id='io_atomsk_si_sphere', title='Si 金刚石纳米球（Atomsk 官网）', status='structure',
-         package='Atomsk',
+         package='Atomsk', preferred_engine='Atomsk', recipe_engine='Atomsk',
          source_url='https://atomsk.univ-lille.fr/tutorial_Si_sphere.php',
          simulation='不执行表面弛豫；仅按官网步骤生成缩小 Si 球几何。'),
     dict(id='io_atomsk_cuta', title='Ta 基底上的 Cu 半球（Atomsk 官网）', status='structure',
-         package='Atomsk',
+         package='Atomsk', preferred_engine='Atomsk', recipe_engine='Atomsk',
          source_url='https://atomsk.univ-lille.fr/tutorial_CuTa.php',
          simulation='不弛豫 Cu/Ta 界面；仅生成缩小基底+半球初始几何。'),
     dict(id='io_atomsk_cnt', title='单壁碳纳米管（Atomsk 官网）', status='structure',
-         package='Atomsk',
+         package='Atomsk', preferred_engine='Atomsk', recipe_engine='Atomsk',
          source_url='https://atomsk.univ-lille.fr/tutorial_nanotubes.php',
          simulation='官网纳米管教程的缩小管段；不执行力学加载。'),
     dict(id='io_atomsk_polyx', title='三维多晶（Atomsk 官网）', status='structure',
-         package='Atomsk',
+         package='Atomsk', preferred_engine='Atomsk', recipe_engine='Atomsk',
          source_url='https://atomsk.univ-lille.fr/tutorial_polycrystal.php',
          simulation='Voronoi 初始多晶；不保证平衡晶界。'),
     dict(id='io_atomsk_al_edge', title='Al FCC 刃型位错（Atomsk 官网）', status='structure',
-         package='Atomsk',
+         package='Atomsk', preferred_engine='Atomsk', recipe_engine='Atomsk',
          source_url='https://atomsk.univ-lille.fr/tutorial_Al_edge.php',
          simulation='各向同性弹性位移场初始模型；需后续弛豫与 DXA。'),
+    dict(id='io_atomsk_al_screw', title='Al FCC 螺型位错（Atomsk 官网）', status='structure',
+         package='Atomsk', preferred_engine='Atomsk', recipe_engine='Atomsk',
+         source_url='https://atomsk.univ-lille.fr/tutorial_Al_screw.php',
+         simulation='官网 Al_screw 教程的缩小螺型位错几何；需后续弛豫与分析。'),
     dict(id='io_atomsk_stacking', title='FCC 层错（Atomsk 官网）', status='structure',
-         package='Atomsk',
+         package='Atomsk', preferred_engine='Atomsk', recipe_engine='Atomsk',
          source_url='https://atomsk.univ-lille.fr/tutorial_stackingfault.php',
          simulation='几何层错初始构型；不计算层错能。'),
     dict(id='io_atomsk_vacancy', title='点缺陷空位（Atomsk 官网）', status='structure',
-         package='Atomsk',
+         package='Atomsk', preferred_engine='Atomsk', recipe_engine='Atomsk',
          source_url='https://atomsk.univ-lille.fr/tutorial_pointdefects.php',
          simulation='仅删除原子生成空位几何；不计算形成能。'),
     dict(id='io_atomsk_orient', title='定向 Al 超胞（Atomsk 官网）', status='structure',
-         package='Atomsk',
+         package='Atomsk', preferred_engine='Atomsk', recipe_engine='Atomsk',
          source_url='https://atomsk.univ-lille.fr/tutorial_orient.php',
+         also=['https://atomsk.univ-lille.fr/tutorial_unitcells.php'],
          simulation='仅构造定向超胞几何。'),
-    # ---- ASE (https://wiki.fysik.dtu.dk/ase/ , https://ase-lib.org/) ----
+    # ---- ASE (https://docs.ase-lib.org/) ----
     dict(id='io_ase_bulk_cu', title='ASE bulk：FCC Cu 晶体', status='structure',
-         package='ASE',
-         source_url='https://gitlab.com/ase/ase/-/blob/master/ase/build/bulk.py',
-         also=['https://wiki.fysik.dtu.dk/ase/', 'https://ase-lib.org/'],
-         simulation='对应 ase.build.bulk；ASC 用 Atomsk 生成等价 FCC 几何，本机有 ASE 时可对照。'),
+         package='ASE', preferred_engine='ASE', recipe_engine='Atomsk',
+         source_url='https://docs.ase-lib.org/ase/build/build.html',
+         also=['https://ase-lib.org/', 'https://wiki.fysik.dtu.dk/ase/'],
+         simulation='原生路径调用 ase.build.bulk；菜谱路径为 Atomsk 等价 FCC 几何。'),
     dict(id='io_ase_nanotube', title='ASE nanotube：单壁碳管', status='structure',
-         package='ASE',
-         source_url='https://gitlab.com/ase/ase/-/blob/master/ase/build/tube.py',
-         also=['https://wiki.fysik.dtu.dk/ase/', 'https://ase-lib.org/'],
-         simulation='对应 ase.build.nanotube；ASC 生成缩小开口管段。'),
+         package='ASE', preferred_engine='ASE', recipe_engine='Atomsk',
+         source_url='https://docs.ase-lib.org/ase/build/build.html',
+         also=['https://ase-lib.org/'],
+         simulation='原生路径调用 ase.build.nanotube；菜谱路径为 Atomsk 管段等价几何。'),
     dict(id='io_ase_graphene', title='ASE graphene：石墨烯片', status='structure',
-         package='ASE',
-         source_url='https://gitlab.com/ase/ase/-/blob/master/ase/build/surface.py',
-         also=['https://wiki.fysik.dtu.dk/ase/', 'https://ase-lib.org/'],
-         simulation='对应 ase.build.graphene / 表面构建；ASC 生成单层石墨片并加真空。'),
+         package='ASE', preferred_engine='ASE', recipe_engine='Atomsk',
+         source_url='https://docs.ase-lib.org/ase/build/surface.html',
+         also=['https://docs.ase-lib.org/ase/build/build.html'],
+         simulation='原生路径调用 ase.build.graphene；菜谱路径为石墨单层+真空的 Atomsk 等价几何。'),
     dict(id='io_ase_fcc111', title='ASE fcc111：Cu(111) 表面', status='structure',
-         package='ASE',
-         source_url='https://gitlab.com/ase/ase/-/blob/master/ase/build/surface.py',
-         also=['https://wiki.fysik.dtu.dk/ase/', 'https://ase-lib.org/'],
-         simulation='对应 ase.build.fcc111；ASC 用定向+真空生成 (111) 薄板，不做吸附/弛豫。'),
+         package='ASE', preferred_engine='ASE', recipe_engine='Atomsk',
+         source_url='https://docs.ase-lib.org/ase/build/surface.html',
+         simulation='原生路径调用 ase.build.fcc111；菜谱路径为定向薄板 Atomsk 等价几何；未放置吸附物。'),
     # ---- pymatgen (https://pymatgen.org/) ----
     dict(id='io_pmg_spacegroup_cu', title='pymatgen：Fm-3m Cu 晶胞', status='structure',
-         package='pymatgen',
-         source_url='https://pymatgen.org/pymatgen.core.html',
-         also=['https://pymatgen.org/usage.html', 'https://materialsproject.github.io/pymatgen/'],
-         simulation='对应 Structure.from_spacegroup 思路；ASC 用 FCC Cu 几何等价实现。可选 pymatgen 适配器 pmg_bulk。'),
+         package='pymatgen', preferred_engine='pymatgen', recipe_engine='Atomsk',
+         source_url='https://pymatgen.org/usage.html',
+         also=['https://pymatgen.org/pymatgen.core.html'],
+         simulation='原生路径调用 pmg_bulk（pymatgen Structure）；菜谱路径为 Atomsk FCC 等价几何。'),
     dict(id='io_pmg_slab111', title='pymatgen：Cu(111) 薄板', status='structure',
-         package='pymatgen',
-         source_url='https://pymatgen.org/pymatgen.core.html',
-         also=['https://pymatgen.org/usage.html', 'https://materialsproject.github.io/pymatgen/'],
-         simulation='对应 SlabGenerator 表面薄板思路；ASC 生成缩小 (111) 薄板。可选 pmg_slab。'),
-    dict(id='io_pmg_interface', title='pymatgen：共格界面双层（文档化结构）', status='structure',
-         package='pymatgen',
-         source_url='https://pymatgen.org/pymatgen.analysis.interfaces.html',
+         package='pymatgen', preferred_engine='pymatgen', recipe_engine='Atomsk',
+         source_url='https://pymatgen.org/pymatgen.core.surface.html',
          also=['https://pymatgen.org/usage.html'],
-         simulation='界面匹配搜索的简化共格双层；不声称最优匹配。可选 pmg_interface。'),
-    # ---- atomman / NIST (https://www.ctcms.nist.gov/potentials/atomman/) ----
+         simulation='原生路径调用 pmg_slab；菜谱路径为 Atomsk 定向薄板等价几何。'),
+    dict(id='io_pmg_interface', title='pymatgen：共格界面双层', status='structure',
+         package='pymatgen', preferred_engine='pymatgen', recipe_engine='Atomsk',
+         source_url='https://pymatgen.org/pymatgen.analysis.interfaces.html',
+         simulation='原生路径调用 pmg_interface；菜谱路径为简化共格双层的 Atomsk 几何，未做完整应变匹配搜索。'),
+    # ---- atomman (NIST) ----
     dict(id='io_am_al_edge', title='atomman：Al 刃型位错（NIST 教程）', status='structure',
-         package='atomman',
-         source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4._Defect_creation_and_analysis.html',
-         also=['https://www.ctcms.nist.gov/potentials/atomman/',
-               'https://www.ctcms.nist.gov/potentials/atomman/tutorial/4.6._Dislocation_analysis_tools.html'],
-         simulation='NIST atomman 缺陷教程相关几何；ASC 生成缩小 Al 刃型位错对。可选 am_dislocation。'),
-    dict(id='io_am_vacancy', title='atomman：空位缺陷（NIST 教程）', status='structure',
-         package='atomman',
+         package='atomman', preferred_engine='atomman', recipe_engine='Atomsk',
          source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4._Defect_creation_and_analysis.html',
          also=['https://www.ctcms.nist.gov/potentials/atomman/'],
-         simulation='仅生成含空位的超胞几何；不计算形成能。可选 am_vacancy。'),
-    # ---- LAMMPS official docs ----
+         simulation='原生路径调用 am_dislocation；菜谱路径为 Atomsk 刃型位错对等价几何。'),
+    dict(id='io_am_vacancy', title='atomman：空位缺陷（NIST 教程）', status='structure',
+         package='atomman', preferred_engine='atomman', recipe_engine='Atomsk',
+         source_url='https://www.ctcms.nist.gov/potentials/atomman/tutorial/4._Defect_creation_and_analysis.html',
+         also=['https://www.ctcms.nist.gov/potentials/atomman/'],
+         simulation='原生路径先建块体再调用 am_vacancy；菜谱路径为 Atomsk 删原子空位几何。'),
+    # ---- LAMMPS docs (geometry equivalents) ----
     dict(id='io_lmp_fcc_box', title='LAMMPS：lattice + create_atoms 盒子', status='structure',
-         package='LAMMPS',
+         package='LAMMPS', preferred_engine='Atomsk', recipe_engine='Atomsk',
          source_url='https://docs.lammps.org/latest/create_atoms.html',
-         also=['https://docs.lammps.org/latest/lattice.html'],
-         simulation='对应 lattice fcc + create_atoms box；ASC 生成等价 FCC 超胞，不运行 LAMMPS 输入脚本。'),
+         also=['https://docs.lammps.org/lattice.html'],
+         simulation='官网 lattice/create_atoms 盒子填充的概念例子；ASC 用 Atomsk/atomsk_bulk 生成等价 FCC 超胞，不执行 LAMMPS create_atoms。'),
     dict(id='io_lmp_sphere', title='LAMMPS：region sphere 颗粒', status='structure',
-         package='LAMMPS',
-         source_url='https://docs.lammps.org/latest/region.html',
-         also=['https://docs.lammps.org/latest/create_atoms.html',
-               'https://docs.lammps.org/latest/lattice.html'],
-         simulation='对应 region sphere + create_atoms region；ASC 用母体裁剪生成球，不执行任意 LAMMPS 脚本。'),
-    # Documented-only entries (cannot be faithfully auto-built as ASC recipes yet)
+         package='LAMMPS', preferred_engine='Atomsk', recipe_engine='Atomsk',
+         source_url='https://docs.lammps.org/region.html',
+         also=['https://docs.lammps.org/latest/create_atoms.html'],
+         simulation='官网 region sphere 概念例子；ASC 用 Atomsk 球形裁剪生成等价几何，不执行 LAMMPS region/create_atoms。'),
+    # ---- OVITO (docs / I/O) ----
+    dict(id='io_doc_ovito_pipeline', title='OVITO：数据流水线与修饰器（仅文档）', status='documented',
+         package='OVITO', preferred_engine='OVITO',
+         source_url='https://www.ovito.org/docs/current/python/introduction/examples/overview.html',
+         also=['https://docs.ovito.org/'],
+         simulation='OVITO 官方 Python 示例以分析/可视化流水线为主；ASC 不把这些脚本当作自动建模方案执行。'),
+    dict(id='io_doc_ovito_export', title='OVITO：结构导出（仅文档，运行时 I/O）', status='documented',
+         package='OVITO', preferred_engine='OVITO',
+         source_url='https://www.ovito.org/docs/current/reference/file_formats/file_formats_output.html',
+         simulation='ASC 在 tools 路线写出 LAMMPS data 时调用 OVITO 导出；本条只说明官网文件格式文档，不是独立建模例子。'),
+    # ---- documented-only workflows ----
     dict(id='io_doc_pmg_molecule', title='pymatgen Molecule 读写（仅文档）', status='documented',
-         package='pymatgen',
+         package='pymatgen', preferred_engine='pymatgen',
          source_url='https://pymatgen.org/usage.html',
-         simulation='分子对象 I/O 教程；ASC 当前建模入口以晶体/纳米结构为主，不自动构建任意分子。'),
+         simulation='分子 IO 与电子结构工作流超出 ASC 当前晶体建模适配器范围。'),
     dict(id='io_doc_ase_molecule', title='ASE molecule 数据库（仅文档）', status='documented',
-         package='ASE',
-         source_url='https://gitlab.com/ase/ase/-/blob/master/ase/build/molecule.py',
-         also=['https://wiki.fysik.dtu.dk/ase/', 'https://ase-lib.org/'],
-         simulation='ASE 分子库例子；ASC 不自动抓取 G2 分子集。'),
+         package='ASE', preferred_engine='ASE',
+         source_url='https://docs.ase-lib.org/ase/build/build.html',
+         simulation='ase.build.molecule 分子库不在 ASC 当前晶体/表面适配器范围内。'),
     dict(id='io_doc_lmp_minimize', title='LAMMPS minimize 弛豫（仅文档）', status='documented',
-         package='LAMMPS',
+         package='LAMMPS', preferred_engine='LAMMPS',
          source_url='https://docs.lammps.org/latest/minimize.html',
          simulation='需要经验势与完整输入；ASC 受控模板仅对已核验势开放，不把官网脚本当作可执行方案。'),
 ]
@@ -126,40 +144,129 @@ CATALOG = [
 CATEGORY = '官网教程 · 分步实例'
 INDEX = {
     'Atomsk': 'https://atomsk.univ-lille.fr/tutorials.php',
-    'ASE': 'https://wiki.fysik.dtu.dk/ase/',
+    'ASE': 'https://docs.ase-lib.org/',
     'pymatgen': 'https://pymatgen.org/',
     'atomman': 'https://www.ctcms.nist.gov/potentials/atomman/',
     'LAMMPS': 'https://docs.lammps.org/',
+    'OVITO': 'https://www.ovito.org/docs/current/python/introduction/examples/overview.html',
+}
+
+BY_ID = {c['id']: c for c in CATALOG}
+
+# Native tools plans: only examples that actually invoke the named package.
+NATIVE_PLANS = {
+    'io_ase_bulk_cu': {
+        'summary': 'ASE 官网 bulk 例子：FCC Cu 晶体（ase.build.bulk）',
+        'operations': [
+            {'op': 'ase_crystal', 'target': 'new',
+             'params': {'element': 'Cu', 'lattice': 'fcc', 'a': 3.6, 'repeat': [3, 3, 3], 'periodic': False}},
+        ],
+    },
+    'io_ase_nanotube': {
+        'summary': 'ASE 官网 nanotube 例子：单壁碳管（ase.build.nanotube）',
+        'operations': [
+            {'op': 'ase_nanotube', 'target': 'new',
+             'params': {'chirality': [6, 6], 'length': 8.0, 'bond': 1.42, 'periodic': False}},
+        ],
+    },
+    'io_ase_graphene': {
+        'summary': 'ASE 官网 graphene 例子：石墨烯片（ase.build.graphene）',
+        'operations': [
+            {'op': 'ase_graphene', 'target': 'new',
+             'params': {'size': [4, 4], 'vacuum': 15.0, 'periodic': False}},
+        ],
+    },
+    'io_ase_fcc111': {
+        'summary': 'ASE 官网 fcc111 例子：Cu(111) 表面（ase.build.fcc111）',
+        'operations': [
+            {'op': 'ase_fcc111', 'target': 'new',
+             'params': {'element': 'Cu', 'size': [4, 4, 3], 'a': 3.615, 'vacuum': 10.0, 'periodic': False}},
+        ],
+    },
+    'io_pmg_spacegroup_cu': {
+        'summary': 'pymatgen 官网用法：Fm-3m Cu 晶胞（pmg_bulk）',
+        'operations': [
+            {'op': 'pmg_bulk', 'target': 'new',
+             'params': {'material': 'Cu', 'a': 3.6, 'repeat': [2, 2, 2], 'periodic': False}},
+        ],
+    },
+    'io_pmg_slab111': {
+        'summary': 'pymatgen 薄板：Cu(111)（pmg_slab）',
+        'operations': [
+            {'op': 'pmg_slab', 'target': 'new',
+             'params': {'material': 'Cu', 'miller': [1, 1, 1], 'thickness': 10.0, 'vacuum': 12.0,
+                        'repeat': [2, 2, 1], 'periodic': False}},
+        ],
+    },
+    'io_pmg_interface': {
+        'summary': 'pymatgen 共格界面：Cu(001)/Ni(001)（pmg_interface）',
+        'operations': [
+            {'op': 'pmg_interface', 'target': 'new',
+             'params': {'material': 'Cu', 'film': 'Ni', 'miller': [0, 0, 1], 'film_miller': [0, 0, 1],
+                        'thickness': 8.0, 'film_thickness': 8.0, 'gap': 2.0, 'periodic': False}},
+        ],
+    },
+    'io_am_al_edge': {
+        'summary': 'atomman NIST 教程相关：Al 刃型位错（am_dislocation）',
+        'operations': [
+            {'op': 'am_dislocation', 'target': 'new',
+             'params': {'material': 'Al', 'character': 'edge', 'size': [20.0, 40.0, 40.0]}},
+        ],
+    },
+    'io_am_vacancy': {
+        'summary': 'atomman NIST 教程相关：块体 + 空位（atomsk_bulk + am_vacancy）',
+        'operations': [
+            {'op': 'atomsk_bulk', 'target': 'new',
+             'params': {'material': 'Al', 'repeat': [4, 4, 4], 'periodic': False}},
+            {'op': 'am_vacancy', 'target': 'component_1', 'params': {}},
+        ],
+    },
+    # Honest Atomsk geometry for LAMMPS-concept examples (not LAMMPS create_atoms execution)
+    'io_lmp_fcc_box': {
+        'summary': 'LAMMPS lattice/create_atoms 概念对应的 FCC 盒子（atomsk_bulk，非 LAMMPS 执行）',
+        'operations': [
+            {'op': 'atomsk_bulk', 'target': 'new',
+             'params': {'material': 'Cu', 'repeat': [5, 5, 5], 'periodic': False}},
+        ],
+    },
 }
 
 
 def _meta(key):
-    for item in CATALOG:
-        if item['id'] == key:
-            return item
-    raise KeyError(key)
+    if key not in BY_ID:
+        raise KeyError(key)
+    return BY_ID[key]
 
 
 def register(models, seed, orientation, expand, stage, field, model):
     """Register structure recipes into model_recipes.MODELS."""
     wrap = stage('wrap', '包裹周期坐标', '将原子映射回周期晶胞；不改变模拟程序中的边界类型。', source='option_wrap.html')
-    clean = stage('clean', '清理晶界重叠', '删除距离小于阈值的重叠原子。', [field('distance', '重叠阈值 / Å', 1.5)], source='option_rmd.html')
 
     def add(key, title, steps, note):
         meta = _meta(key)
+        engine_note = ''
+        if meta.get('preferred_engine') and meta.get('preferred_engine') != meta.get('recipe_engine'):
+            engine_note = (
+                f" 本菜谱步骤走 {meta.get('recipe_engine', 'Atomsk')}；"
+                f"若要用 {meta['preferred_engine']} 原生适配器，请运行官网例子原生构建（native_official_runner）。"
+            )
         caution = (
             f"{meta['package']} 官网例子的缩小尺寸改编；原始教程仍在官网。"
             + meta['simulation']
+            + engine_note
             + ' 不复制教程脚本全文。参数不是材料数据库，输出需进一步弛豫与结构分析。'
         )
         model(key, title, CATEGORY, note, steps, caution)
         m = models[-1]
         m['source_url'] = meta['source_url']
         m['package'] = meta['package']
+        m['preferred_engine'] = meta.get('preferred_engine')
+        m['recipe_engine'] = meta.get('recipe_engine', 'Atomsk')
         m['adaptation'] = note
         m['simulation_status'] = meta['simulation']
         m['reviewed'] = REVIEWED
         m['catalog_index'] = INDEX.get(meta['package'])
+        m['has_native_plan'] = key in NATIVE_PLANS
         if meta.get('also'):
             m['also_urls'] = list(meta['also'])
         for s in m['steps']:
@@ -174,7 +281,6 @@ def register(models, seed, orientation, expand, stage, field, model):
                source='option_select.html')],
         '官网 Si 球教程：金刚石晶胞 → 扩胞 → 球形裁剪；尺寸缩小便于学习。')
 
-    # Atomsk Cu half-sphere on Ta (reduced)
     add('io_atomsk_cuta', 'Ta 基底上的 Cu 半球（Atomsk 官网）',
         [stage('io_ta_sub', '建立 BCC Ta 基底', '取向 [1-10]/[001]/[110]，(110) 表面朝上。',
                [field('a', 'Ta 晶格常数 a / Å', 3.31),
@@ -193,7 +299,6 @@ def register(models, seed, orientation, expand, stage, field, model):
                source='mode_merge.html')],
         '官网 Cu/Ta 教程的缩小改编：定向 Ta 基底 + Cu 半球 + 沿 Z 合并。')
 
-    # Atomsk nanotube
     add('io_atomsk_cnt', '单壁碳纳米管（Atomsk 官网）',
         [stage('tube', '创建石墨纳米管', '按手性指数生成单壁管段。',
                [field('bond', 'C-C 键长 / Å', 1.42),
@@ -201,32 +306,32 @@ def register(models, seed, orientation, expand, stage, field, model):
                 field('n', '手性指数 n', 6, 'int', 0, 40),
                 field('species', '元素', 'C', 'text')],
                source='mode_create.html'),
-         stage('length', '沿管轴延长', '沿 Z 重复管段。',
-               [field('nz', '沿管轴重复数', 3, 'int', 1, 40)],
+         stage('length', '沿管轴延长', '沿 Z 重复。',
+               [field('nz', '沿管轴重复数', 2, 'int', 1, 40)],
                source='option_duplicate.html'),
-         stage('tube_vacuum', '添加横向真空', '在垂直管轴方向加入隔离真空。',
-               [field('vacuum', '横向真空总厚度 / Å', 16)],
+         stage('tube_vacuum', '添加横向真空', '隔离管与周期像。',
+               [field('vacuum', '横向真空总厚度 / Å', 12)],
                source='option_add-atom.html')],
-        '官网 nanotubes 教程的缩小 (6,6) 管段。')
+        '官网 nanotubes 教程的缩小管段。')
 
-    # Atomsk polycrystal
     add('io_atomsk_polyx', '三维多晶（Atomsk 官网）',
         [seed('fcc', 'Al', 4.05, fixed=True),
-         stage('grains', 'Voronoi 多晶填充', '随机节点填充。',
-               [field('lx', '盒子 X / Å', 40),
-                field('ly', '盒子 Y / Å', 40),
-                field('lz', '盒子 Z / Å', 40),
-                field('grains', '晶粒数', 4, 'int', 2, 64)],
+         stage('polycrystal', 'Voronoi 多晶填充', '随机晶粒取向填充盒子。',
+               [field('grains', '晶粒数', 8, 'int', 2, 64),
+                field('nx', '盒 X / Å', 40),
+                field('ny', '盒 Y / Å', 40),
+                field('nz', '盒 Z / Å', 40)],
                source='mode_polycrystal.html'),
-         wrap, clean],
-        '官网 polycrystal 教程的缩小 Al 多晶。')
+         stage('clean', '清理晶界重叠', '删除距离小于阈值的重叠原子。',
+               [field('distance', '重叠阈值 / Å', 1.5)],
+               source='option_rmd.html')],
+        '官网 polycrystal 教程的缩小三维多晶。')
 
-    # Atomsk Al edge
     add('io_atomsk_al_edge', 'Al FCC 刃型位错（Atomsk 官网）',
         [seed('fcc', 'Al', 4.05, fixed=True),
          orientation('[1-10] [111] [-1-12]', True),
          expand(nx=8, ny=6, nz=4),
-         stage('io_edge', '植入刃型位错对', '异号刃型位错对；柏氏矢量沿 X。',
+         stage('io_edge', '植入刃型位错对', '各向同性弹性场刃型位错对。',
                [field('x1', '位错1 相对 X', 0.30, minimum=0.05, maximum=0.95),
                 field('x2', '位错2 相对 X', 0.70, minimum=0.05, maximum=0.95),
                 field('y', '滑移面相对 Y', 0.50, minimum=0.05, maximum=0.95),
@@ -235,7 +340,18 @@ def register(models, seed, orientation, expand, stage, field, model):
          wrap],
         '官网 Al_edge 教程的缩小刃型位错对。')
 
-    # Atomsk stacking fault
+    add('io_atomsk_al_screw', 'Al FCC 螺型位错（Atomsk 官网）',
+        [seed('fcc', 'Al', 4.05, fixed=True),
+         orientation('[1-10] [111] [-1-12]', True),
+         expand(nx=8, ny=6, nz=4),
+         stage('io_screw', '植入螺型位错', '官网 Al_screw 教程相关的螺型几何。',
+               [field('x', '位错相对 X', 0.50, minimum=0.05, maximum=0.95),
+                field('y', '滑移面相对 Y', 0.50, minimum=0.05, maximum=0.95),
+                field('nu', '泊松比', 0.33, minimum=0.0, maximum=0.49)],
+               source='option_dislocation.html'),
+         wrap],
+        '官网 Al_screw 教程的缩小螺型位错。')
+
     add('io_atomsk_stacking', 'FCC 层错（Atomsk 官网）',
         [seed('fcc', 'Al', 4.05, fixed=True),
          orientation('[11-2] [111] [1-10]', True),
@@ -246,7 +362,6 @@ def register(models, seed, orientation, expand, stage, field, model):
          wrap],
         '官网 stackingfault 教程的缩小层错几何。')
 
-    # Atomsk point defect vacancy
     add('io_atomsk_vacancy', '点缺陷空位（Atomsk 官网）',
         [seed('fcc', 'Cu', 3.615, fixed=True),
          expand(nx=4, ny=4, nz=4),
@@ -255,20 +370,17 @@ def register(models, seed, orientation, expand, stage, field, model):
                source='option_rmatom.html')],
         '官网 pointdefects 教程的空位几何缩小版。')
 
-    # Atomsk orient
     add('io_atomsk_orient', '定向 Al 超胞（Atomsk 官网）',
         [seed('fcc', 'Al', 4.05, fixed=True),
          orientation('[110] [001] [1-10]', True),
          expand(nx=4, ny=4, nz=4)],
-        '官网 orient 教程：指定立方晶向后扩胞。')
+        '官网 orient / unitcells 教程：指定立方晶向后扩胞。')
 
-    # ASE bulk Cu
     add('io_ase_bulk_cu', 'ASE bulk：FCC Cu 晶体',
         [seed('fcc', 'Cu', 3.6, fixed=True),
          expand(nx=3, ny=3, nz=3)],
-        'ase.build.bulk("Cu", "fcc") 的等价缩小超胞；默认 a=3.6 与 ASE 示例常用值一致。')
+        'ase.build.bulk("Cu", "fcc") 的菜谱等价缩小超胞；原生构建请用 ASE 适配器。')
 
-    # ASE nanotube
     add('io_ase_nanotube', 'ASE nanotube：单壁碳管',
         [stage('tube', '创建碳纳米管', '手性与 ase.build.nanotube 对应。',
                [field('bond', 'C-C 键长 / Å', 1.42),
@@ -282,9 +394,8 @@ def register(models, seed, orientation, expand, stage, field, model):
          stage('tube_vacuum', '添加横向真空', '隔离管与周期像。',
                [field('vacuum', '横向真空总厚度 / Å', 12)],
                source='option_add-atom.html')],
-        'ase.build.nanotube(6,6,length=2) 的等价缩小管段。')
+        'ase.build.nanotube(6,6) 的菜谱等价缩小管段。')
 
-    # ASE graphene
     add('io_ase_graphene', 'ASE graphene：石墨烯片',
         [seed('graphite', 'C', 2.46, 6.7, True),
          stage('monolayer', '截取单层', '去掉多余石墨层，保留单层。', source='option_cut.html'),
@@ -292,9 +403,8 @@ def register(models, seed, orientation, expand, stage, field, model):
          stage('vacuum_z', '添加法向真空', '沿 Z 加入真空。',
                [field('vacuum', '真空总厚度 / Å', 15)],
                source='option_add-atom.html')],
-        'ase.build.graphene 思路的单层片；ASC 用石墨晶格+真空实现。')
+        'ase.build.graphene 思路的菜谱单层片；原生构建请用 ASE graphene 适配器。')
 
-    # ASE fcc111
     add('io_ase_fcc111', 'ASE fcc111：Cu(111) 表面',
         [seed('fcc', 'Cu', 3.615, fixed=True),
          orientation('[11-2] [111] [1-10]', True),
@@ -302,15 +412,13 @@ def register(models, seed, orientation, expand, stage, field, model):
          stage('vacuum_z', '添加 (111) 法向真空', '形成自由表面薄板。',
                [field('vacuum', '真空总厚度 / Å', 15)],
                source='option_add-atom.html')],
-        'ase.build.fcc111 的等价定向薄板；未放置吸附物。')
+        'ase.build.fcc111 的菜谱等价定向薄板；原生构建请用 ASE fcc111 适配器。')
 
-    # pymatgen spacegroup Cu
     add('io_pmg_spacegroup_cu', 'pymatgen：Fm-3m Cu 晶胞',
         [seed('fcc', 'Cu', 3.6, fixed=True),
          expand(nx=2, ny=2, nz=2)],
-        'Structure.from_spacegroup("Fm-3m", ...) 思路的 FCC Cu；装有 pymatgen 时也可用 pmg_bulk。')
+        'Structure.from_spacegroup 思路的菜谱 FCC Cu；原生构建请用 pmg_bulk。')
 
-    # pymatgen slab
     add('io_pmg_slab111', 'pymatgen：Cu(111) 薄板',
         [seed('fcc', 'Cu', 3.615, fixed=True),
          orientation('[11-2] [111] [1-10]', True),
@@ -318,10 +426,9 @@ def register(models, seed, orientation, expand, stage, field, model):
          stage('vacuum_z', '添加表面真空', 'SlabGenerator 风格的真空层。',
                [field('vacuum', '真空总厚度 / Å', 12)],
                source='option_add-atom.html')],
-        'SlabGenerator (111) 思路的缩小薄板；装有 pymatgen 时也可用 pmg_slab。')
+        'SlabGenerator (111) 思路的菜谱薄板；原生构建请用 pmg_slab。')
 
-    # pymatgen interface simplified bilayer
-    add('io_pmg_interface', 'pymatgen：共格界面双层（文档化结构）',
+    add('io_pmg_interface', 'pymatgen：共格界面双层',
         [seed('fcc', 'Ni', 3.52, fixed=True),
          expand(nx=4, ny=4, nz=3),
          stage('io_cell_b', '建立第二相 FCC 晶胞', '与基底共用近似晶格常数（共格近似）。',
@@ -335,9 +442,8 @@ def register(models, seed, orientation, expand, stage, field, model):
                source='option_duplicate.html'),
          stage('io_merge_z', '沿 Z 合并为双层', '简化共格界面；未做应变匹配搜索。',
                source='mode_merge.html')],
-        'pymatgen 界面分析的简化共格双层；完整匹配请用 pmg_interface 适配器。')
+        'pymatgen 界面分析的简化共格双层菜谱；原生构建请用 pmg_interface。')
 
-    # atomman Al edge
     add('io_am_al_edge', 'atomman：Al 刃型位错（NIST 教程）',
         [seed('fcc', 'Al', 4.05, fixed=True),
          orientation('[1-10] [111] [-1-12]', True),
@@ -349,24 +455,21 @@ def register(models, seed, orientation, expand, stage, field, model):
                 field('nu', '泊松比', 0.33, minimum=0.0, maximum=0.49)],
                source='option_dislocation.html'),
          wrap],
-        'atomman 缺陷教程相关的 Al 刃型位错对；装有 atomman 时也可用 am_dislocation。')
+        'atomman 缺陷教程相关的菜谱刃型位错对；原生构建请用 am_dislocation。')
 
-    # atomman vacancy
     add('io_am_vacancy', 'atomman：空位缺陷（NIST 教程）',
         [seed('fcc', 'Al', 4.05, fixed=True),
          expand(nx=4, ny=4, nz=4),
          stage('vacancy', '删除原子生成空位', '生成空位几何。',
                [field('number', '空位数', 1, 'int', 1, 100)],
                source='option_rmatom.html')],
-        'atomman 缺陷教程相关的空位几何；装有 atomman 时也可用 am_vacancy。')
+        'atomman 缺陷教程相关的菜谱空位几何；原生构建请用 am_vacancy。')
 
-    # LAMMPS create_atoms box
     add('io_lmp_fcc_box', 'LAMMPS：lattice + create_atoms 盒子',
         [seed('fcc', 'Cu', 3.615, fixed=True),
          expand(nx=5, ny=5, nz=5)],
-        'docs.lammps.org lattice/create_atoms 盒子填充的等价 FCC 超胞。')
+        'docs.lammps.org lattice/create_atoms 盒子填充的 Atomsk 等价 FCC 超胞。')
 
-    # LAMMPS region sphere
     add('io_lmp_sphere', 'LAMMPS：region sphere 颗粒',
         [seed('fcc', 'Cu', 3.615, fixed=True),
          expand(nx=8, ny=8, nz=8),
@@ -405,6 +508,12 @@ def command(key, p, previous, out, summary, lookup):
         args += [out]
         return args
 
+    if key == 'io_screw':
+        b = lookup('lattice_a') / math.sqrt(2)
+        return [previous,
+                '-dislocation', f"{p['x']}*box", f"{p['y']}*box", 'screw', 'z', b, p['nu'],
+                out]
+
     if key == 'io_cell_b':
         sp = str(p['species']).split()
         if len(sp) != 1:
@@ -417,7 +526,6 @@ def command(key, p, previous, out, summary, lookup):
     raise ValueError('未知官网集成步骤 ' + key)
 
 
-
 def catalog_for_methods():
     """Compact catalog for modeling_methods.retrieve."""
     return [
@@ -428,6 +536,8 @@ def catalog_for_methods():
             'package': c['package'],
             'source_url': c['source_url'],
             'simulation': c['simulation'],
+            'preferred_engine': c.get('preferred_engine'),
+            'has_native_plan': c['id'] in NATIVE_PLANS,
         }
         for c in CATALOG
     ]

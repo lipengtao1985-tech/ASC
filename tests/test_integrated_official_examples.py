@@ -104,6 +104,35 @@ def test_modeling_methods_lists_integrated_catalog():
     assert {"ASE", "pymatgen", "atomman", "LAMMPS"} & packages
 
 
+
+
+def test_catalog_includes_ovito_and_screw():
+    from integrated_official_examples import CATALOG, NATIVE_PLANS, BY_ID
+    packages = {c["package"] for c in CATALOG}
+    assert "OVITO" in packages
+    assert "io_atomsk_al_screw" in BY_ID
+    assert BY_ID["io_atomsk_al_screw"]["status"] == "structure"
+    assert "io_ase_bulk_cu" in NATIVE_PLANS
+    assert "io_pmg_spacegroup_cu" in NATIVE_PLANS
+    assert "io_am_al_edge" in NATIVE_PLANS
+    assert NATIVE_PLANS["io_pmg_spacegroup_cu"]["operations"][0]["op"] == "pmg_bulk"
+    assert NATIVE_PLANS["io_am_al_edge"]["operations"][0]["op"] == "am_dislocation"
+    assert NATIVE_PLANS["io_ase_bulk_cu"]["operations"][0]["op"] == "ase_crystal"
+
+
+def test_native_plans_validate():
+    from integrated_official_examples import NATIVE_PLANS
+    from tool_planner import validate
+    for eid, plan in NATIVE_PLANS.items():
+        steps = validate(plan)
+        assert steps, eid
+
+
+def test_capability_tags_include_screw():
+    from example_frameworks import CAPABILITY_TAGS
+    assert "io_atomsk_al_screw" in CAPABILITY_TAGS["dislocation"]["ids"]
+
+
 def load_tests(loader, tests, pattern):
     from unittest_compat import function_suite
     import sys
