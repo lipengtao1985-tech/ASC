@@ -102,6 +102,12 @@ def _detected_elements(query):
 
 
 def _tool_role(stage_key, category):
+    if stage_key == "high_order_build":
+        return "ASC/NumPy：生成原子结构与 LAMMPS 输入脚本"
+    if stage_key == "molsim_build":
+        return "ASC/NumPy：生成分子模拟原子结构与 LAMMPS 输入脚本"
+    if stage_key == "classic_build":
+        return "ASC：Python 构建结构、LAMMPS 模拟与 OVITO 分析"
     if stage_key == "check":
         return TOOL_ROLE_CHECK
     if stage_key == "export":
@@ -169,8 +175,19 @@ def search(query, limit=5, min_score=0.08):
     wanted = _terms(query)
     caps = _detected_capabilities(query)
     elements = {e.lower() for e in _detected_elements(query)}
+    from lammps_classic_examples import BY_ID as CLASSIC_BY_ID, resolve as resolve_classic
+    normalized = query.strip().casefold()
+    exact = resolve_classic(query.strip())
     ranked = []
+    from lammps_high_order_examples import relevant_to_query
+    include_high_order = relevant_to_query(query)
+    from lammps_molsim_examples import relevant_to_query as relevant_to_molsim
+    include_molsim = relevant_to_molsim(query)
     for card in index():
+        if card["id"].startswith("ho_") and not include_high_order:
+            continue
+        if card["id"].startswith("ms_") and not include_molsim:
+            continue
         overlap = len(wanted & card['terms']) / max(1, len(wanted | card['terms']))
         score = overlap
         for cap in caps:
@@ -205,6 +222,13 @@ def search(query, limit=5, min_score=0.08):
             score += 0.05
         if card["id"] in {"unitcell", "single"} and caps and not set(caps) <= {"unitcell"}:
             score -= 0.25
+        if card["id"] in CLASSIC_BY_ID:
+            title = CLASSIC_BY_ID[card["id"]]["title"].casefold()
+            if card["id"] == exact or normalized == title or normalized == card["title"].casefold():
+                score += 2.0
+            elif not any(word in normalized for word in ("经典", "进阶", "lammps", "ovito")):
+                # Preserve the ranking of the original modeling library for general requests.
+                score *= 0.5
         if score < min_score:
             continue
         ranked.append({
@@ -230,6 +254,20 @@ def search(query, limit=5, min_score=0.08):
                     have.add(card["id"])
                     break
         chosen.sort(key=lambda c: (-c["score"], c["id"]))
+    from lammps_high_order_examples import exact_matches
+    exact = exact_matches(query)
+    if exact:
+        preferred = [dict(card, score=10.0, matched_capabilities=caps,
+                          matched_elements=_detected_elements(query))
+                     for card in index() if card["id"] in exact]
+        chosen = (preferred + [c for c in chosen if c["id"] not in exact])[:max(limit, len(preferred))]
+    from lammps_molsim_examples import exact_matches as exact_molsim
+    exact_ms = exact_molsim(query)
+    if exact_ms:
+        preferred_ms = [dict(card, score=10.0, matched_capabilities=caps,
+                             matched_elements=_detected_elements(query))
+                        for card in index() if card["id"] in exact_ms]
+        chosen = (preferred_ms + [c for c in chosen if c["id"] not in exact_ms])[:max(limit, len(preferred_ms))]
     return chosen
 
 def _measure(query, labels):
@@ -365,6 +403,14 @@ def _critical_questions(query, card, bindings):
 def integrate(query, hits=None):
     """Select and merge frameworks for the current task."""
     hits = list(hits if hits is not None else search(query))
+    from lammps_high_order_examples import exact_matches
+    exact = exact_matches(query)
+    if exact and hits and hits[0]["id"] in exact:
+        hits = hits[:1]
+    from lammps_molsim_examples import exact_matches as exact_molsim
+    exact_ms = exact_molsim(query)
+    if exact_ms and hits and hits[0]["id"] in exact_ms:
+        hits = hits[:1]
     caps = _detected_capabilities(query)
     if not hits:
         return {
@@ -378,6 +424,8 @@ def integrate(query, hits=None):
         }
 
     primary = hits[0]
+    if primary["id"] in BY_ID and BY_ID[primary["id"]].get("execution_mode") == "lammps_classic":
+        caps = []
     primary_caps = set()
     for cap, spec in CAPABILITY_TAGS.items():
         if cap not in caps:
@@ -414,6 +462,8 @@ def integrate(query, hits=None):
                 seen2.add(s["id"])
         secondary = uniq
 
+    secondary = [c for c in secondary
+                 if BY_ID.get(c["id"], {}).get("execution_mode") != "lammps_classic"]
     selected = [primary] + secondary
     integrated_steps = []
     for card in selected:

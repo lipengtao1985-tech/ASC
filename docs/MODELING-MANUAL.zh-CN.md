@@ -1186,6 +1186,21 @@ python -m app --example io_atomsk_frank_loop -o projects --json
 - LAMMPS 的 lattice/region **概念**例子不会假装执行了 LAMMPS `create_atoms`；条目说明里写明了 Atomsk 等价几何。
 - 缩小尺寸例子的原子数、环半径、晶粒数 **不等于** 官网原文默认值；对照官网时请先读本条目的 caution / simulation 说明。
 
+<a id="builtin-lammps-examples"></a>
+### 16.11 内置 LAMMPS 示例（210 项）
+
+当前源码在上述其他建模模板之外，还内置了 **210 个 LAMMPS 示例**。在建模工作台的「新工程模板」中，按下表分类选择示例，载入后调整参数。
+
+| 示例集 | 数量 | ID | 桌面界面分类 | 详细说明 |
+| --- | ---: | --- | --- | --- |
+| 经典与进阶示例 | 117 | `lc_*`（39）、`la_*`（78） | 【LAMMPS经典 …】、【LAMMPS进阶 …】 | [经典与进阶案例目录](LAMMPS-CLASSIC-EXAMPLES.md) |
+| 原创高阶示例 | 39 | `ho_*` | 「高阶 LAMMPS 原创示例」 | 使用 `--list-high-order` 列出；实现见 `app/lammps_high_order_examples.py` |
+| 原创分子模拟示例 | 54 | `ms_01_…`–`ms_54_…` | 「LAMMPS 分子模拟原创示例」 | [分子模拟案例目录](LAMMPS-MOLSIM-EXAMPLES.md) |
+
+- **经典与进阶（117）：** ASC 根据两篇公开文章的免费案例主题独立编写的教学实现，涵盖建模、熔化、变形、统计分析及 OVITO 后处理，不包含付费案例。
+- **高阶（39）：** 成形、冲击与复杂结构（10）；切削、磨削、压痕与摩擦（9）；复合材料、界面与拉拔（6）；液滴润湿、蒸发与流体（6）；激光、热传导与相变（5）；高熵合金与力学变形（3）。
+- **分子模拟（54）：** 建模与基础分析（6）；压痕、切削、摩擦与润滑（12）；拉伸、断裂与位错（15）；烧结、纳米管、冲击、激光、沉积、热传导、界面与焊接（21）。
+
 ## 17. 颗粒形状与 Cu–TiB₂ 静态复合模型
 
 ### 17.1 可用的颗粒形状
@@ -1780,6 +1795,53 @@ Windows 命令提示符中用 `echo %ERRORLEVEL%` 查看上一条命令的退出
 - `tools`：例如 Cu–TiB₂ 从零静态复合、原文编译的 ASE 步骤；
 - `commands`：例如位错与纳米线的组合；
 - 模型配方路线：例如 `wire`、`sphere`、`poly`、`official_twin`、`cavs_al_edge`、`cavs_cu_vacancy`、`cavs_al_sigma5`。
+
+<a id="builtin-lammps-cli"></a>
+### 22.10 检索、设置参数并构建 210 个 LAMMPS 示例
+
+在仓库根目录运行以下命令。示例概览见 [16.11 节](#builtin-lammps-examples)。
+
+**列出与检索**
+
+```bash
+python app/cli.py --list-classic
+python app/cli.py --list-high-order
+python app/cli.py --list-high-order 三点弯曲 --json
+python app/cli.py --list-molsim
+python app/cli.py --list-molsim 焊接 --json
+```
+
+- `--list-classic` 以 JSON 输出全部 117 个经典与进阶示例（`examples`），以及第二篇来源文章的 80 条索引（`second_collection`，其中含复用条目）。该选项不接受检索词；可在输出中查找，或浏览 [LAMMPS-CLASSIC-EXAMPLES.md](LAMMPS-CLASSIC-EXAMPLES.md)。
+- `--list-high-order [QUERY]` 和 `--list-molsim [QUERY]` 用于列出或检索对应示例集。检索词含空格时请加引号。添加 `--json` 可同时查看参数名和默认值。`ho_*` 和 `ms_*` 示例请使用这些命令输出的完整 ID。
+
+**设置参数**
+
+| 示例集 | `--set KEY=VALUE` | `--example-params 'JSON'` |
+| --- | --- | --- |
+| 经典与进阶 | 不支持 | 支持 |
+| 高阶 | 支持 | 不支持 |
+| 分子模拟 | 支持 | 支持 |
+
+```bash
+# 经典与进阶：仅生成输入
+python app/cli.py --example lc_01 --example-params '{"run_steps": 100, "execution": "仅生成输入"}' -o projects
+
+# 高阶：先查看参数，再构建
+python app/cli.py --example ho_three_point_bending --set temperature=500 --set steps=100 --plan-only
+python app/cli.py --example ho_three_point_bending --set temperature=500 --set steps=100 -o projects
+
+# 分子模拟：两种参数写法
+python app/cli.py --example ms_08_wbg_multi_indenter --set material=SiC --set steps=100 --plan-only
+python app/cli.py --example ms_01_hex_twin_polycrystal --example-params '{"temperature": 500, "steps": 100}' -o projects
+```
+
+- 设置多个参数时重复使用 `--set`。`--example-params` 接受 JSON 对象。分子模拟示例同时使用两种写法时，`--set` 会覆盖 JSON 中的同名参数。
+- 上述命令使用 bash 和 PowerShell 7 支持的单引号。Windows PowerShell 5.1 向原生程序传递参数时可能去掉其中的双引号；可改用 PowerShell 7 或桌面界面的参数面板。
+- 经典与进阶示例使用 `size_scale`、`random_seed`、`run_steps`、`execution` 和 `potential`。`execution` 可设为 `自动`（有 LAMMPS 时运行，否则仅生成输入）、`仅生成输入` 或 `必须运行`。高阶和分子模拟示例用 `steps` 设置每阶段步数，并提供各示例特有的参数。
+- 对高阶和分子模拟示例，`--plan-only` 只输出解析后的参数，不创建文件。不加该选项时，命令行会在 `-o`/`--output-dir` 下创建带时间戳的工程，写入 LAMMPS 数据文件、XYZ 文件、`in.<id>.lammps` 和 JSON 元数据。命令行**不会自动运行**这两类示例的 LAMMPS 模拟：请进入输出中给出的工程目录，运行 `lmp -in in.<id>.lammps`，文件名以输出中的 `lammps_input` 为准。
+- LAMMPS 需包含所选示例所需的功能，例如 `fix ttm`、`compute xrd` 或 `fix atom/swap`。OVITO 后处理需要安装 OVITO；`ms_52_dual_cylinder_hot_press_weld` 会生成 `analyze_bonds_ovito.py`。
+
+这些是缩小尺寸的教学示例。纯铜体系在可用时可使用 LAMMPS 随附的 `Cu_u3.eam`；许多其他体系使用通用教学势（Morse、Lennard-Jones 或谐振子势）。实际势函数以生成的输入文件和元数据为准。默认的短步数运行用于验证流程，不代表结果已经收敛；定量研究请使用经过验证的力场并增加运行步数。
 
 ---
 

@@ -9,6 +9,24 @@ ASC 是一款在本机运行的原子结构建模工具。你可以在同一个�
 [安装与启动](#安装与启动) · [动手构建铜晶体单空位](#试试两轮对话构建一个单空位) · [查看建模案例](#ai-建模成功案例) · [了解测试范围](#预览版的测试范围)
 
 
+## 210 个内置 LAMMPS 示例
+
+当前源码内置 **210 个 LAMMPS 示例**：117 个经典与进阶示例、39 个原创高阶示例，以及 54 个原创分子模拟示例。较早发布的下载包可能不包含这些示例。
+
+- [经典与进阶案例（117 项）](docs/LAMMPS-CLASSIC-EXAMPLES.md)
+- [原创分子模拟案例（54 项）](docs/LAMMPS-MOLSIM-EXAMPLES.md)
+- [中文建模操作手册](docs/MODELING-MANUAL.zh-CN.md#builtin-lammps-examples) · [English modeling manual](docs/MODELING-MANUAL.md#builtin-lammps-examples)
+
+```bash
+python app/cli.py --list-classic
+python app/cli.py --list-high-order 三点弯曲 --json
+python app/cli.py --list-molsim 焊接 --json
+python app/cli.py --example ms_01_hex_twin_polycrystal --set temperature=500 --set steps=100 --plan-only
+python app/cli.py --example lc_01 --example-params '{"run_steps": 100, "execution": "仅生成输入"}' -o projects
+```
+
+参数支持范围、输出文件和势函数限制见[命令行说明](docs/MODELING-MANUAL.zh-CN.md#builtin-lammps-cli)。
+
 ## 最新修改
 
 下面这些修改已经包含在 v0.3.5-preview 源码包中。此前的 v0.3.3-preview 与 v0.3.2-preview 下载包仍然保留，但不含下列最新内容。
